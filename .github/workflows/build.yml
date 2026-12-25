@@ -36,6 +36,17 @@ jobs:
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
 
+      - name: Fetch the pinned ZCJIT sources (as zContainer's own build does)
+        run: |
+          COMMIT="$(awk '$1 == "commit" { print $2 }' Scripts/zc/zcjit-pin.txt)"
+          mkdir -p ZCJIT
+          for f in ZCJIT.swift ZCJIT-Bridging-Header.h ZCJIT.framework.module.json; do
+            curl -sSfL "https://raw.githubusercontent.com/Jonny-Zhou/LCTweaks/$COMMIT/ZCJIT/$f" -o "ZCJIT/$f"
+            want="$(awk -v f="$f" '$1 == f { print $2 }' Scripts/zc/zcjit-pin.txt)"
+            got="$(shasum -a 256 "ZCJIT/$f" | cut -d' ' -f1)"
+            test "$want" = "$got" || { echo "Checksum mismatch for $f"; exit 1; }
+          done
+
       - name: Archive
         run: |
           set -o pipefail
