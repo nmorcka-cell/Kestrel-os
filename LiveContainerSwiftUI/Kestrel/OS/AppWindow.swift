@@ -1,5 +1,6 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 struct AppWindow: View {
     let app: AppID
     @EnvironmentObject private var os: OSState
@@ -30,6 +31,7 @@ struct AppWindow: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct HomeBar: View {
     var body: some View {
         Capsule()
@@ -43,6 +45,7 @@ struct HomeBar: View {
     }
 }
 
+@available(iOS 26.0, *)
 extension AppID {
     @ViewBuilder
     var content: some View {

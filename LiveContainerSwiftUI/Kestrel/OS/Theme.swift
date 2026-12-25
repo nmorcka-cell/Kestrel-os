@@ -1,11 +1,13 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 struct Wallpaper {
     let name: String
     let colors: [Color]
     let glow: Color
 }
 
+@available(iOS 26.0, *)
 enum Theme {
     static let wallpapers: [Wallpaper] = [
         Wallpaper(name: "Dusk", colors: [Color(red: 0.16, green: 0.12, blue: 0.43), Color(red: 0.08, green: 0.62, blue: 0.70)], glow: Color(red: 1.0, green: 0.62, blue: 0.45)),
@@ -42,6 +44,7 @@ enum Theme {
     }
 }
 
+@available(iOS 26.0, *)
 struct WallpaperView: View {
     let index: Int
 
@@ -66,6 +69,7 @@ struct WallpaperView: View {
     }
 }
 
+@available(iOS 26.0, *)
 enum TimeText {
     static func time(_ date: Date, use24h: Bool, seconds: Bool = false, zone: TimeZone = .current) -> String {
         let f = DateFormatter()
@@ -101,6 +105,7 @@ enum TimeText {
     }
 }
 
+@available(iOS 26.0, *)
 struct PressableStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -109,6 +114,7 @@ struct PressableStyle: ButtonStyle {
     }
 }
 
+@available(iOS 26.0, *)
 enum Direction {
     case up, down, left, right
 

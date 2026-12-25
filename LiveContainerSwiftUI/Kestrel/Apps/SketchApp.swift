@@ -2,6 +2,7 @@ import SwiftUI
 import PencilKit
 
 /// Lets SwiftUI buttons reach the PencilKit canvas for undo, redo and clear.
+@available(iOS 26.0, *)
 @MainActor
 final class CanvasController: ObservableObject {
     weak var canvas: PKCanvasView?
@@ -11,6 +12,7 @@ final class CanvasController: ObservableObject {
     func clear() { canvas?.drawing = PKDrawing() }
 }
 
+@available(iOS 26.0, *)
 struct SketchApp: View {
     enum Tool: String, CaseIterable, Identifiable {
         case pen, marker, pencil, eraser
@@ -98,6 +100,7 @@ struct SketchApp: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct PencilCanvas: UIViewRepresentable {
     let controller: CanvasController
     let initialData: Data

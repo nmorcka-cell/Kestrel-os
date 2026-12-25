@@ -1,5 +1,6 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 enum FakeBattery {
     /// Drains slowly from 100% over about three hours of use.
     static func level(at date: Date) -> Double {
@@ -8,6 +9,7 @@ enum FakeBattery {
     }
 }
 
+@available(iOS 26.0, *)
 struct StatusBar: View {
     var foreground: Color = .white
     @AppStorage(SettingsKey.use24h) private var use24h = false
@@ -42,6 +44,7 @@ struct StatusBar: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct BatteryView: View {
     let level: Double
     let color: Color

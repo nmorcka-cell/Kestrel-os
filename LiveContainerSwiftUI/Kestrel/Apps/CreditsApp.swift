@@ -8,6 +8,7 @@
 
 import SwiftUI
 
+@available(iOS 26.0, *)
 enum KestrelCredits {
     static let liveContainerRepo = URL(string: "https://github.com/LiveContainer/LiveContainer")!
     static let liveContainerDocs = URL(string: "https://livecontainer.github.io/docs/intro")!
@@ -36,6 +37,7 @@ enum KestrelCredits {
     ]
 }
 
+@available(iOS 26.0, *)
 struct CreditsApp: View {
     @Environment(\.openURL) private var openURL
 
@@ -130,6 +132,7 @@ struct CreditsApp: View {
 }
 
 /// Shown only for an instant: opening "Apps" switches to LiveContainer's manager.
+@available(iOS 26.0, *)
 struct AppsLauncherApp: View {
     var body: some View {
         VStack(spacing: 16) {

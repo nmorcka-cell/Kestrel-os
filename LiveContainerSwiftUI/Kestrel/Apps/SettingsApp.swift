@@ -1,5 +1,6 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 struct SettingsApp: View {
     @EnvironmentObject private var os: OSState
     @AppStorage(SettingsKey.wallpaper) private var wallpaper = 0

@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// How Liquid Glass looks across Kestrel OS. Picked in Settings > Liquid Glass.
+@available(iOS 26.0, *)
 enum GlassLook: Int, CaseIterable, Identifiable {
     case frosted = 0
     case clear = 1
@@ -23,6 +24,7 @@ enum GlassLook: Int, CaseIterable, Identifiable {
 }
 
 /// Home screen icon looks, in the style of the newest systems.
+@available(iOS 26.0, *)
 enum IconStyle: Int, CaseIterable, Identifiable {
     case standard = 0
     case dark = 1
@@ -42,6 +44,7 @@ enum IconStyle: Int, CaseIterable, Identifiable {
 }
 
 /// Lock screen clock looks.
+@available(iOS 26.0, *)
 enum LockClockStyle: Int, CaseIterable, Identifiable {
     case frosted = 0
     case solid = 1
@@ -57,6 +60,7 @@ enum LockClockStyle: Int, CaseIterable, Identifiable {
 }
 
 /// Applies the real Liquid Glass material, in the look chosen in Settings.
+@available(iOS 26.0, *)
 struct KestrelGlass<S: Shape>: ViewModifier {
     let shape: S
     var tint: Color? = nil
@@ -79,6 +83,7 @@ struct KestrelGlass<S: Shape>: ViewModifier {
     }
 }
 
+@available(iOS 26.0, *)
 extension View {
     /// Liquid Glass behind this view, in Kestrel's chosen look.
     func kestrelGlass<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
@@ -92,6 +97,7 @@ extension View {
 }
 
 /// A round glass button, like the controls in Control Center.
+@available(iOS 26.0, *)
 struct GlassCircleButton: View {
     let symbol: String
     var size: CGFloat = 60

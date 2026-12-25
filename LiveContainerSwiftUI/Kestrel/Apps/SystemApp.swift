@@ -1,5 +1,6 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 struct SystemApp: View {
     @EnvironmentObject private var os: OSState
     @AppStorage(SettingsKey.deviceName) private var deviceName = "Kestrel"

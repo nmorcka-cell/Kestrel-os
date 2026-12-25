@@ -1,5 +1,6 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 struct Note: Identifiable, Codable, Equatable {
     var id = UUID()
     var title: String
@@ -7,6 +8,7 @@ struct Note: Identifiable, Codable, Equatable {
     var updated: Date
 }
 
+@available(iOS 26.0, *)
 struct NotesApp: View {
     @AppStorage("app.notes") private var storedNotes = Data()
     @State private var notes: [Note] = []
@@ -78,6 +80,7 @@ struct NotesApp: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct NoteEditor: View {
     @Binding var note: Note
 

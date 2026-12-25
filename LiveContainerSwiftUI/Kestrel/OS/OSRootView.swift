@@ -1,5 +1,6 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 struct OSRootView: View {
     @StateObject private var os = OSState()
     @AppStorage(SettingsKey.wallpaper) private var wallpaper = 0
@@ -93,6 +94,7 @@ struct OSRootView: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct BootView: View {
     @State private var progress: CGFloat = 0
     @State private var glow = false
@@ -124,6 +126,7 @@ struct BootView: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct KestrelLogo: View {
     var size: CGFloat
 

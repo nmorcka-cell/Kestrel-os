@@ -1,5 +1,6 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 struct ClockApp: View {
     enum Tab: String, CaseIterable, Identifiable {
         case world = "World"
@@ -30,6 +31,7 @@ struct ClockApp: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct WorldClockView: View {
     @AppStorage(SettingsKey.use24h) private var use24h = false
 
@@ -85,6 +87,7 @@ struct WorldClockView: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct StopwatchView: View {
     @State private var startDate: Date? = nil
     @State private var accumulated: TimeInterval = 0
@@ -137,6 +140,7 @@ struct StopwatchView: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct CountdownView: View {
     @State private var minutes = 5
     @State private var seconds = 0
@@ -222,6 +226,7 @@ struct CountdownView: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct CircleButton: View {
     let title: String
     let color: Color

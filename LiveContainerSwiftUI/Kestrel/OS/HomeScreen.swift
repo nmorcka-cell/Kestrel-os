@@ -1,5 +1,6 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 struct HomeScreen: View {
     @EnvironmentObject private var os: OSState
     @AppStorage(SettingsKey.showLabels) private var showLabels = true
@@ -78,6 +79,7 @@ struct HomeScreen: View {
 }
 
 /// Search across the apps, opened from the glass pill above the dock.
+@available(iOS 26.0, *)
 struct SearchPanel: View {
     @EnvironmentObject private var os: OSState
     @State private var query = ""
@@ -135,6 +137,7 @@ struct SearchPanel: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct AppIcon: View {
     let app: AppID
     let size: CGFloat
@@ -182,6 +185,7 @@ struct AppIcon: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct AppIconButton: View {
     @EnvironmentObject private var os: OSState
     let app: AppID
@@ -214,6 +218,7 @@ struct AppIconButton: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct Dock: View {
     let apps: [AppID]
     let iconSize: CGFloat
@@ -230,6 +235,7 @@ struct Dock: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct ClockWidget: View {
     @AppStorage(SettingsKey.use24h) private var use24h = false
 
@@ -254,6 +260,7 @@ struct ClockWidget: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct WeatherWidget: View {
     @EnvironmentObject private var os: OSState
     @AppStorage("app.weather.city") private var cityIndex = 0
@@ -289,6 +296,7 @@ struct WeatherWidget: View {
 }
 
 /// A month view, with today picked out in the accent colour.
+@available(iOS 26.0, *)
 struct CalendarWidget: View {
     @AppStorage(SettingsKey.accent) private var accent = 0
 
@@ -318,6 +326,7 @@ struct CalendarWidget: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct CalendarDayCell: View {
     let number: Int
     let isToday: Bool
@@ -336,6 +345,7 @@ struct CalendarDayCell: View {
 }
 
 /// The pretend battery as a ring.
+@available(iOS 26.0, *)
 struct BatteryWidget: View {
     @AppStorage(SettingsKey.deviceName) private var deviceName = "Kestrel"
 
@@ -369,6 +379,7 @@ struct BatteryWidget: View {
 }
 
 /// The next few things on the Checklist.
+@available(iOS 26.0, *)
 struct ChecklistWidget: View {
     @EnvironmentObject private var os: OSState
     @AppStorage("app.checklist") private var stored = Data()
@@ -407,6 +418,7 @@ struct ChecklistWidget: View {
     }
 }
 
+@available(iOS 26.0, *)
 extension View {
     func widgetCard(interactive: Bool = false) -> some View {
         self

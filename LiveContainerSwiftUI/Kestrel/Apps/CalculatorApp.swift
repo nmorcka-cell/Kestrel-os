@@ -1,5 +1,6 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 struct CalculatorApp: View {
     @State private var display = "0"
     @State private var stored: Double? = nil

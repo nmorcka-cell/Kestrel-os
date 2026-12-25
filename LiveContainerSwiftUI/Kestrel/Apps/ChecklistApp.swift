@@ -1,11 +1,13 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 struct ChecklistItem: Identifiable, Codable, Equatable {
     var id = UUID()
     var text: String
     var done: Bool = false
 }
 
+@available(iOS 26.0, *)
 struct ChecklistApp: View {
     @AppStorage("app.checklist") private var stored = Data()
     @State private var items: [ChecklistItem] = []

@@ -1,5 +1,6 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 struct TilesApp: View {
     @AppStorage("app.tiles.best") private var best = 0
     @State private var grid: [[Int]] = Array(repeating: Array(repeating: 0, count: 4), count: 4)
@@ -159,6 +160,7 @@ struct TilesApp: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct TileView: View {
     let value: Int
     let size: CGFloat
@@ -195,6 +197,7 @@ struct TileView: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct ScoreBox: View {
     let title: String
     let value: Int

@@ -1,5 +1,6 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 struct LockNote: Identifiable, Equatable {
     let id: Int
     let app: String
@@ -8,6 +9,7 @@ struct LockNote: Identifiable, Equatable {
     let message: String
 }
 
+@available(iOS 26.0, *)
 struct LockScreen: View {
     @EnvironmentObject private var os: OSState
     @AppStorage(SettingsKey.use24h) private var use24h = false
@@ -138,6 +140,7 @@ struct LockScreen: View {
 }
 
 /// The big lock screen clock, which grows when there are no notifications.
+@available(iOS 26.0, *)
 struct LockClockText: View {
     let text: String
     let size: CGFloat
@@ -170,6 +173,7 @@ struct LockClockText: View {
 }
 
 /// Small glass widgets under the lock screen clock.
+@available(iOS 26.0, *)
 struct LockWidgets: View {
     @AppStorage("app.weather.city") private var cityIndex = 0
     @AppStorage("app.checklist") private var stored = Data()
@@ -207,6 +211,7 @@ struct LockWidgets: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct NotificationCard: View {
     let note: LockNote
     let onDismiss: () -> Void
