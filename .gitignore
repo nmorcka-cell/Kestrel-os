@@ -16,3 +16,5 @@ __pycache__/
 Payload/
 *.ipa
 ZCJIT/
+!Resources/SourceBox/SourceBox.ipa
+!Resources/Frameworks/SideStoreApp.framework/SideBackup.ipa

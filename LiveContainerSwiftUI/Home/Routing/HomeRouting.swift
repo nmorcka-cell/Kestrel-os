@@ -54,7 +54,7 @@ struct HomeRouting: ViewModifier {
             }
             .onOpenURL { url in
                 // Kestrel OS: links and files for zContainer bring it to the front.
-                KestrelBridge.shared.openContainer()
+                if #available(iOS 26.0, *) { KestrelBridge.shared.openContainer() }
                 if let route = router.dispatchURL(url) {
                     onRoute(route)
                 }

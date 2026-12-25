@@ -122,7 +122,7 @@ final class HostHomeButtonController {
             return false
         }
         // Kestrel OS: hidden while the Kestrel desktop is in front.
-        if !KestrelBridge.shared.showContainer {
+        if #available(iOS 26.0, *), !KestrelBridge.shared.showContainer {
             return false
         }
         let toggle = LCUtils.appGroupUserDefault.bool(forKey: HomeButtonSetting.key)

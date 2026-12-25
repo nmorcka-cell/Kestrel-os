@@ -2,6 +2,7 @@ import SwiftUI
 
 /// Made-up weather. Each city's numbers come from its own seed and the date,
 /// so they stay steady through the day and change from day to day.
+@available(iOS 26.0, *)
 enum WeatherData {
     struct City {
         let name: String
@@ -75,6 +76,7 @@ enum WeatherData {
     }
 }
 
+@available(iOS 26.0, *)
 struct WeatherApp: View {
     @AppStorage("app.weather.city") private var cityIndex = 0
 
@@ -160,6 +162,7 @@ struct WeatherApp: View {
     }
 }
 
+@available(iOS 26.0, *)
 extension View {
     func weatherPanel() -> some View {
         self

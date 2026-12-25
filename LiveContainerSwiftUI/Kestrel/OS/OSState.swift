@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// Every app that lives inside Kestrel OS.
+@available(iOS 26.0, *)
 enum AppID: String, CaseIterable, Identifiable {
     case apps, calculator, notes, clock, sketch, snake, tiles, weather, checklist, settings, about, credits
 
@@ -59,11 +60,13 @@ enum AppID: String, CaseIterable, Identifiable {
 }
 
 /// When this run of the app started, for uptime and the pretend battery.
+@available(iOS 26.0, *)
 enum SystemClock {
     static let launchDate = Date()
 }
 
 /// The "kernel" of the fake OS: boot, lock and which app is open.
+@available(iOS 26.0, *)
 @MainActor
 final class OSState: ObservableObject {
     @Published var isBooting = true
@@ -164,6 +167,7 @@ final class OSState: ObservableObject {
 }
 
 /// Keys for settings that every part of the OS reads.
+@available(iOS 26.0, *)
 enum SettingsKey {
     static let wallpaper = "os.wallpaper"
     static let accent = "os.accent"

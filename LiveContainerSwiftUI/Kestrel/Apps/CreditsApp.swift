@@ -9,6 +9,7 @@
 
 import SwiftUI
 
+@available(iOS 26.0, *)
 enum KestrelCredits {
     static let zContainerRepo = URL(string: "https://github.com/Jonny-Zhou/zContainer")!
     static let zeusRepo = URL(string: "https://github.com/getzeusapp/LiveContainer")!
@@ -45,6 +46,7 @@ enum KestrelCredits {
     ]
 }
 
+@available(iOS 26.0, *)
 struct CreditsApp: View {
     @Environment(\.openURL) private var openURL
 
@@ -155,6 +157,7 @@ struct CreditsApp: View {
 }
 
 /// Shown only for an instant: opening "Apps" switches to zContainer's desktop.
+@available(iOS 26.0, *)
 struct AppsLauncherApp: View {
     var body: some View {
         VStack(spacing: 16) {

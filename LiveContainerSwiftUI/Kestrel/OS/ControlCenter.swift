@@ -1,6 +1,7 @@
 import SwiftUI
 
 /// A glass Control Center that slides down from the top edge.
+@available(iOS 26.0, *)
 struct ControlCenterView: View {
     @EnvironmentObject private var os: OSState
     @AppStorage(SettingsKey.appearance) private var appearance = 0
@@ -153,6 +154,7 @@ struct ControlCenterView: View {
 }
 
 /// A tall glass slider, like brightness and volume.
+@available(iOS 26.0, *)
 struct GlassSlider: View {
     @Binding var value: Double
     let symbol: String

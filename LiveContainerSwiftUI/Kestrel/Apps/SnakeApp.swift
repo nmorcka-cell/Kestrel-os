@@ -1,10 +1,12 @@
 import SwiftUI
 
+@available(iOS 26.0, *)
 struct GridPoint: Hashable {
     var x: Int
     var y: Int
 }
 
+@available(iOS 26.0, *)
 struct SnakeApp: View {
     private let columns = 18
     private let rows = 18
@@ -163,6 +165,7 @@ struct SnakeApp: View {
     }
 }
 
+@available(iOS 26.0, *)
 struct DPad: View {
     let action: (Direction) -> Void
 
