@@ -62,6 +62,9 @@ struct SketchApp: View {
                 Button { controller.redo() } label: { Image(systemName: "arrow.uturn.forward").font(.title3) }
                 Button(role: .destructive) { confirmClear = true } label: { Image(systemName: "trash").font(.title3) }
             }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 6)
+            .kestrelGlass(Capsule())
             .padding(.vertical, 8)
 
             ScrollView(.horizontal, showsIndicators: false) {

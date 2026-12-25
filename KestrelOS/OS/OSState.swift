@@ -64,11 +64,30 @@ final class OSState: ObservableObject {
     @Published var isLocked = true
     @Published var openApp: AppID? = nil
 
+    // Control Center and search
+    @Published var showControlCenter = false
+    @Published var showSearch = false
+    @Published var brightness: Double = 1
+    @Published var volume: Double = 0.6
+    @Published var wifiOn = true
+    @Published var bluetoothOn = true
+    @Published var airplaneOn = false
+    @Published var focusOn = false
+    @Published var flashlightOn = false
+    @Published var radioPlaying = false
+
+    /// Where the tapped icon sat, so apps zoom open from it and close back into it.
+    @Published var launchAnchor: UnitPoint = .center
+    /// The whole screen's frame, to turn an icon's frame into a launch point.
+    var screenFrame: CGRect = .zero
+
     private let appSpring = Animation.spring(response: 0.42, dampingFraction: 0.86)
 
     func boot() {
         isBooting = true
         openApp = nil
+        showControlCenter = false
+        showSearch = false
         isLocked = true
         Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: 2_200_000_000)
@@ -87,19 +106,43 @@ final class OSState: ObservableObject {
     func lock() {
         withAnimation(.easeInOut(duration: 0.35)) {
             openApp = nil
+            showControlCenter = false
+            showSearch = false
             isLocked = true
         }
     }
 
-    func open(_ app: AppID) {
+    func open(_ app: AppID, from iconFrame: CGRect? = nil) {
+        if let iconFrame, screenFrame.width > 0, screenFrame.height > 0 {
+            let x = (iconFrame.midX - screenFrame.minX) / screenFrame.width
+            let y = (iconFrame.midY - screenFrame.minY) / screenFrame.height
+            launchAnchor = UnitPoint(x: min(max(x, 0), 1), y: min(max(y, 0), 1))
+        } else {
+            launchAnchor = .center
+        }
         withAnimation(appSpring) {
+            showSearch = false
+            showControlCenter = false
             openApp = app
         }
     }
 
     func goHome() {
         withAnimation(appSpring) {
+            showControlCenter = false
             openApp = nil
+        }
+    }
+
+    func toggleControlCenter(_ show: Bool) {
+        withAnimation(.spring(response: 0.38, dampingFraction: 0.82)) {
+            showControlCenter = show
+        }
+    }
+
+    func toggleSearch(_ show: Bool) {
+        withAnimation(.bouncy(duration: 0.4)) {
+            showSearch = show
         }
     }
 }
@@ -112,7 +155,11 @@ enum SettingsKey {
     static let use24h = "os.use24h"
     static let showLabels = "os.showLabels"
     static let deviceName = "os.deviceName"
+    static let glassLook = "os.glassLook"
+    static let iconStyle = "os.iconStyle"
+    static let lockClock = "os.lockClock"
 
     static let all = [wallpaper, accent, appearance, use24h, showLabels, deviceName,
+                      glassLook, iconStyle, lockClock,
                       "app.notes", "app.sketch", "app.snake.best", "app.tiles.best", "app.checklist", "app.weather.city"]
 }

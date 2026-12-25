@@ -233,9 +233,9 @@ struct CircleButton: View {
                 .font(.headline)
                 .foregroundStyle(.white)
                 .frame(width: 84, height: 84)
-                .background(color, in: Circle())
-                .overlay(Circle().stroke(color.opacity(0.5), lineWidth: 3).padding(-5))
+                .contentShape(Circle())
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(.plain)
+        .kestrelGlass(Circle(), tint: color, interactive: true)
     }
 }

@@ -28,10 +28,51 @@ struct OSRootView: View {
                 if let app = os.openApp {
                     AppWindow(app: app)
                         .id(app)
-                        .transition(.scale(scale: 0.15).combined(with: .opacity))
+                        .transition(.scale(scale: 0.12, anchor: os.launchAnchor).combined(with: .opacity))
                         .zIndex(1)
                 }
+
+                if os.showControlCenter {
+                    ControlCenterView()
+                        .transition(.asymmetric(
+                            insertion: .scale(scale: 0.85, anchor: .top).combined(with: .opacity),
+                            removal: .scale(scale: 0.9, anchor: .top).combined(with: .opacity)))
+                        .zIndex(4)
+                } else {
+                    // Pull down from the top edge to open Control Center.
+                    VStack {
+                        Color.clear
+                            .frame(height: 34)
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
+                            .gesture(
+                                DragGesture(minimumDistance: 10)
+                                    .onEnded { value in
+                                        if value.translation.height > 40 {
+                                            os.toggleControlCenter(true)
+                                        }
+                                    }
+                            )
+                            .accessibilityLabel("Open Control Center")
+                            .accessibilityAddTraits(.isButton)
+                            .accessibilityAction { os.toggleControlCenter(true) }
+                        Spacer()
+                    }
+                    .zIndex(4)
+                }
             }
+
+            // Brightness from Control Center dims the whole screen.
+            Color.black
+                .opacity((1 - os.brightness) * 0.75)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+                .zIndex(10)
+        }
+        .onGeometryChange(for: CGRect.self) { proxy in
+            proxy.frame(in: .global)
+        } action: { frame in
+            os.screenFrame = frame
         }
         .environmentObject(os)
         .tint(Theme.accent(accent))

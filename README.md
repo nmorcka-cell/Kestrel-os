@@ -61,4 +61,4 @@ KestrelOS/Apps                  The ten apps
 KestrelOS/Assets.xcassets       App icon and accent colour
 ```
 
-The app needs iOS/iPadOS 17 or later.
+The app needs iOS/iPadOS 26 or later, because it uses the real Liquid Glass material (glassEffect, GlassEffectContainer and the glass button styles).

@@ -11,7 +11,7 @@ struct SystemApp: View {
                     VStack(spacing: 10) {
                         KestrelLogo(size: 90)
                         Text("Kestrel OS").font(.title.bold())
-                        Text("Version 1.0 (Build K26)").foregroundStyle(.secondary)
+                        Text("Version 2.0 (Build K26 Glass)").foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)

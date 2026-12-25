@@ -51,10 +51,11 @@ struct CalculatorApp: View {
                                 Text(label)
                                     .font(.system(size: key * 0.38, weight: .medium, design: .rounded))
                                     .frame(width: label == "0" ? key * 2 + spacing : key, height: key)
-                                    .background(color(for: label), in: Capsule())
                                     .foregroundStyle(textColor(for: label))
+                                    .contentShape(Capsule())
                             }
-                            .buttonStyle(PressableStyle())
+                            .buttonStyle(.plain)
+                            .kestrelGlass(Capsule(), tint: glassTint(for: label), interactive: true)
                         }
                     }
                 }
@@ -74,6 +75,14 @@ struct CalculatorApp: View {
         }
         if ["AC", "±", "%"].contains(label) { return Color(.systemGray3) }
         return Color(.secondarySystemBackground)
+    }
+
+    /// Number keys are plain glass; the rest are tinted glass.
+    private func glassTint(for label: String) -> Color? {
+        if ["÷", "×", "−", "+", "=", "AC", "±", "%"].contains(label) {
+            return color(for: label)
+        }
+        return nil
     }
 
     private func textColor(for label: String) -> Color {

@@ -11,6 +11,7 @@ enum FakeBattery {
 struct StatusBar: View {
     var foreground: Color = .white
     @AppStorage(SettingsKey.use24h) private var use24h = false
+    @EnvironmentObject private var os: OSState
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -18,9 +19,19 @@ struct StatusBar: View {
                 Text(TimeText.time(context.date, use24h: use24h))
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .monospacedDigit()
+                if os.focusOn {
+                    Image(systemName: "moon.fill")
+                        .transition(.scale.combined(with: .opacity))
+                }
                 Spacer()
-                Image(systemName: "antenna.radiowaves.left.and.right")
-                Image(systemName: "wifi")
+                if os.airplaneOn {
+                    Image(systemName: "airplane")
+                } else {
+                    Image(systemName: "antenna.radiowaves.left.and.right")
+                }
+                if os.wifiOn {
+                    Image(systemName: "wifi")
+                }
                 BatteryView(level: FakeBattery.level(at: context.date), color: foreground)
             }
             .font(.system(size: 13, weight: .semibold))

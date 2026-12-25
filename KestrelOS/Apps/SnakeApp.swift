@@ -50,12 +50,11 @@ struct SnakeApp: View {
             } label: {
                 Text(running ? "Restart" : (gameOver ? "Play Again" : "Start"))
                     .font(.headline)
-                    .padding(.horizontal, 30)
-                    .padding(.vertical, 12)
-                    .background(Color.green, in: Capsule())
-                    .foregroundStyle(.white)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 4)
             }
-            .buttonStyle(PressableStyle())
+            .buttonStyle(.glassProminent)
+            .tint(.green)
             Spacer(minLength: 0)
         }
         .padding(.top, 8)
@@ -96,7 +95,7 @@ struct SnakeApp: View {
                 }
                 .foregroundStyle(.white)
                 .padding(24)
-                .background(.black.opacity(0.6), in: RoundedRectangle(cornerRadius: 20))
+                .kestrelGlass(RoundedRectangle(cornerRadius: 24, style: .continuous), tint: .black.opacity(0.35))
             } else if !running {
                 Text("Swipe, use the arrows, or press Start")
                     .font(.headline)
@@ -185,8 +184,9 @@ struct DPad: View {
             Image(systemName: symbol)
                 .font(.title2.bold())
                 .frame(width: 54, height: 54)
-                .background(Color(.secondarySystemBackground), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
         }
-        .buttonStyle(PressableStyle())
+        .buttonStyle(.plain)
+        .kestrelGlass(RoundedRectangle(cornerRadius: 16, style: .continuous), interactive: true)
     }
 }

@@ -165,6 +165,6 @@ extension View {
         self
             .padding()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+            .kestrelGlass(RoundedRectangle(cornerRadius: 24, style: .continuous))
     }
 }

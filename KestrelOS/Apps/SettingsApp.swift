@@ -8,6 +8,9 @@ struct SettingsApp: View {
     @AppStorage(SettingsKey.use24h) private var use24h = false
     @AppStorage(SettingsKey.showLabels) private var showLabels = true
     @AppStorage(SettingsKey.deviceName) private var deviceName = "Kestrel"
+    @AppStorage(SettingsKey.glassLook) private var glassLook = 0
+    @AppStorage(SettingsKey.iconStyle) private var iconStyle = 0
+    @AppStorage(SettingsKey.lockClock) private var lockClock = 0
     @State private var confirmReset = false
 
     var body: some View {
@@ -19,7 +22,7 @@ struct SettingsApp: View {
                         VStack(alignment: .leading) {
                             TextField("Device name", text: $deviceName)
                                 .font(.title3.weight(.semibold))
-                            Text("Kestrel OS 1.0").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Kestrel OS 2.0").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .padding(.vertical, 4)
@@ -77,6 +80,55 @@ struct SettingsApp: View {
                     }
 
                     Toggle("Show app names", isOn: $showLabels)
+                }
+
+                Section {
+                    Picker("Glass", selection: $glassLook) {
+                        ForEach(GlassLook.allCases) { look in
+                            Text(look.name).tag(look.rawValue)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text("Icon style")
+                        HStack(spacing: 14) {
+                            ForEach(IconStyle.allCases) { style in
+                                Button {
+                                    withAnimation(.bouncy) { iconStyle = style.rawValue }
+                                } label: {
+                                    VStack(spacing: 6) {
+                                        ZStack {
+                                            WallpaperView(index: wallpaper)
+                                            AppIcon(app: .weather, size: 46, styleOverride: style)
+                                        }
+                                        .frame(width: 66, height: 66)
+                                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                                .stroke(iconStyle == style.rawValue ? Theme.accent(accent) : Color.clear, lineWidth: 3)
+                                        )
+                                        Text(style.name)
+                                            .font(.caption)
+                                            .foregroundStyle(.primary)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("\(style.name) icons")
+                            }
+                        }
+                    }
+                    .padding(.vertical, 4)
+
+                    Picker("Lock screen clock", selection: $lockClock) {
+                        ForEach(LockClockStyle.allCases) { style in
+                            Text(style.name).tag(style.rawValue)
+                        }
+                    }
+                } header: {
+                    Text("Liquid Glass")
+                } footer: {
+                    Text("Frosted glass is easier to read. Clear glass shows more of your wallpaper. Pull down from the top edge for Control Center.")
                 }
 
                 Section("Date & Time") {

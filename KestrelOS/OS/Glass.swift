@@ -1,0 +1,113 @@
+import SwiftUI
+
+/// How Liquid Glass looks across Kestrel OS. Picked in Settings > Liquid Glass.
+enum GlassLook: Int, CaseIterable, Identifiable {
+    case frosted = 0
+    case clear = 1
+
+    var id: Int { rawValue }
+
+    var name: String {
+        switch self {
+        case .frosted: return "Frosted"
+        case .clear: return "Clear"
+        }
+    }
+
+    var glass: Glass {
+        switch self {
+        case .frosted: return .regular
+        case .clear: return .clear
+        }
+    }
+}
+
+/// Home screen icon looks, in the style of the newest systems.
+enum IconStyle: Int, CaseIterable, Identifiable {
+    case standard = 0
+    case dark = 1
+    case clear = 2
+    case tinted = 3
+
+    var id: Int { rawValue }
+
+    var name: String {
+        switch self {
+        case .standard: return "Default"
+        case .dark: return "Dark"
+        case .clear: return "Clear"
+        case .tinted: return "Tinted"
+        }
+    }
+}
+
+/// Lock screen clock looks.
+enum LockClockStyle: Int, CaseIterable, Identifiable {
+    case frosted = 0
+    case solid = 1
+
+    var id: Int { rawValue }
+
+    var name: String {
+        switch self {
+        case .frosted: return "Glass"
+        case .solid: return "Solid"
+        }
+    }
+}
+
+/// Applies the real Liquid Glass material, in the look chosen in Settings.
+struct KestrelGlass<S: Shape>: ViewModifier {
+    let shape: S
+    var tint: Color? = nil
+    var interactive: Bool = false
+    @AppStorage(SettingsKey.glassLook) var look = 0
+
+    func body(content: Content) -> some View {
+        content.glassEffect(makeGlass(), in: shape)
+    }
+
+    private func makeGlass() -> Glass {
+        var glass = (GlassLook(rawValue: look) ?? .frosted).glass
+        if let tint {
+            glass = glass.tint(tint)
+        }
+        if interactive {
+            glass = glass.interactive(true)
+        }
+        return glass
+    }
+}
+
+extension View {
+    /// Liquid Glass behind this view, in Kestrel's chosen look.
+    func kestrelGlass<S: Shape>(_ shape: S, tint: Color? = nil, interactive: Bool = false) -> some View {
+        modifier(KestrelGlass(shape: shape, tint: tint, interactive: interactive))
+    }
+
+    /// Liquid Glass in a capsule, the default shape.
+    func kestrelGlass(tint: Color? = nil, interactive: Bool = false) -> some View {
+        modifier(KestrelGlass(shape: Capsule(), tint: tint, interactive: interactive))
+    }
+}
+
+/// A round glass button, like the controls in Control Center.
+struct GlassCircleButton: View {
+    let symbol: String
+    var size: CGFloat = 60
+    var isOn: Bool = false
+    var onTint: Color = .accentColor
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: size * 0.36, weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: size, height: size)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .kestrelGlass(Circle(), tint: isOn ? onTint : nil, interactive: true)
+    }
+}

@@ -15,7 +15,7 @@ struct TilesApp: View {
                 ScoreBox(title: "BEST", value: best)
                 Spacer()
                 Button("New Game") { newGame() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(.glassProminent)
             }
             .frame(maxWidth: 480)
             .padding(.horizontal)
@@ -49,10 +49,10 @@ struct TilesApp: View {
                             Button(won ? "Keep Going" : "Try Again") {
                                 if won { withAnimation { won = false } } else { newGame() }
                             }
-                            .buttonStyle(.borderedProminent)
+                            .buttonStyle(.glassProminent)
                         }
                         .padding(24)
-                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16))
+                        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
                     }
                 }
                 .frame(width: side, height: side)
