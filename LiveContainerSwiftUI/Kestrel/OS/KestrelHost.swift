@@ -20,16 +20,43 @@ import SwiftUI
 final class KestrelBridge: ObservableObject {
     static let shared = KestrelBridge()
 
-    private static let key = "kestrel.showContainer"
-
     /// True while zContainer's desktop is on screen.
-    /// Remembered, so coming back from a guest app lands where you left off.
-    @Published var showContainer: Bool {
-        didSet { UserDefaults.standard.set(showContainer, forKey: Self.key) }
-    }
+    /// Not remembered: leaving an app with the floating button, or opening
+    /// Kestrel OS again, always lands on the Kestrel OS home screen.
+    @Published var showContainer = false
+
+    /// Installs .ipa files through zContainer's own installer.
+    /// Set by the desktop host once zContainer's home model exists; Perch uses it
+    /// for app packages.
+    var installIPAs: (([URL]) -> Void)?
 
     private init() {
-        showContainer = UserDefaults.standard.bool(forKey: Self.key)
+        UserDefaults.standard.removeObject(forKey: "kestrel.showContainer")
+        // A guest app in a window (multitasking) asks the host to go home with
+        // this notification when its floating button is tapped. zContainer
+        // minimizes the window; Kestrel OS also comes to the front.
+        CFNotificationCenterAddObserver(
+            CFNotificationCenterGetDarwinNotifyCenter(),
+            nil,
+            { _, _, _, _, _ in
+                DispatchQueue.main.async {
+                    KestrelBridge.shared.closeContainer()
+                }
+            },
+            "com.kdt.livecontainer.goHome" as CFString,
+            nil,
+            .deliverImmediately
+        )
+    }
+
+    /// Turns zContainer's floating exit button on in apps the first time
+    /// Kestrel OS runs. It can still be turned off in zContainer's Settings.
+    static func enableExitButtonByDefault() {
+        HomeButtonSetting.migrateIfNeeded()
+        let shared = LCUtils.appGroupUserDefault
+        if shared.object(forKey: HomeButtonSetting.key) == nil {
+            shared.set(true, forKey: HomeButtonSetting.key)
+        }
     }
 
     func openContainer() {
@@ -53,6 +80,7 @@ struct KestrelHostView: View {
 
     var body: some View {
         if #available(iOS 26.0, *) {
+            let _ = KestrelBridge.enableExitButtonByDefault()
             if !Self.safeMode && DataManager.shared.model.multiLCStatus != 2 {
                 KestrelDesktopHost()
             } else {
@@ -86,6 +114,7 @@ enum KestrelLaunchGuard {
 @available(iOS 26.0, *)
 struct KestrelDesktopHost: View {
     @ObservedObject private var bridge = KestrelBridge.shared
+    @Environment(HomeScreenModel.self) private var home
 
     var body: some View {
         ZStack {
@@ -110,6 +139,12 @@ struct KestrelDesktopHost: View {
         // so it is shown only while zContainer is in front.
         .onChange(of: bridge.showContainer) { _, _ in
             HostHomeButtonController.shared.refreshSurface()
+        }
+        .onAppear {
+            let model = home
+            bridge.installIPAs = { urls in
+                model.installPickedFiles(urls)
+            }
         }
     }
 }

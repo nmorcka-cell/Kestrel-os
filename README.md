@@ -1,14 +1,17 @@
-# Kestrel OS 3.2
+# Kestrel OS 3.3
 
 Kestrel OS is a pretend operating system for iPad and iPhone, with a Liquid Glass
-desktop, lock screen, Control Center and built-in apps. It can also install and run
+desktop, lock screen and Control Center. From 3.3 the only built-in apps are Apps,
+Perch, Settings and Credits (the license notices). It can also install and run
 **real .ipa apps** inside it: its **Apps** icon opens a real app desktop.
 
 ## Perch tweak store
 
 **Perch** is a tweak store in the spirit of Sileo. It reads normal Cydia/Sileo (APT)
-repos, lets you browse and search their packages, and installs **app tweaks** into the
-apps you run in Kestrel, using LiveContainer's built-in TweakLoader.
+repos, lets you browse and search their packages, adds **jailbreak apps** (packages with
+an `.app` in `Applications`) to Kestrel through zContainer's installer, and installs
+**app tweaks** into the apps you run in Kestrel, using LiveContainer's built-in TweakLoader.
+Jailbreak apps that need root or system files may not open or may only partly work.
 
 - **Sources:** tap + and type a repo address. No repo is added until you add it.
 - **Get:** Perch downloads the .deb, finds the tweak libraries in it
@@ -22,6 +25,13 @@ apps you run in Kestrel, using LiveContainer's built-in TweakLoader.
   daemons or Apple's own apps, themes, and anything else that needs a jailbroken device.
   Paid packages can't be bought or installed. Settings panes for the jailbreak Settings app
   don't show. Shared apps can't take tweaks (LiveContainer's own rule); make them private first.
+
+## Leaving an app
+
+A floating button shows over every app you run (zContainer's Home button, on by default
+in Kestrel). Drag it to any edge; it remembers where you put it and fades when you leave
+it alone. Tap it to go back to the Kestrel OS home screen. Long-press closes all apps.
+It can be turned off in zContainer's Settings > Appearance.
 
 ## Credits
 

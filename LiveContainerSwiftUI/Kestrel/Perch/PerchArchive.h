@@ -33,6 +33,12 @@ NS_ASSUME_NONNULL_BEGIN
 + (nullable NSDictionary<NSString *, id> *)prepareMachOAtPath:(NSString *)path
                                                         error:(NSError **)error;
 
+/// Packs an unpacked .app bundle into an .ipa (Payload/<App>.app) at
+/// `ipaPath`, so zContainer's installer can add it like any other app.
++ (BOOL)packAppAtPath:(NSString *)appPath
+                toIPA:(NSString *)ipaPath
+                error:(NSError **)error;
+
 @end
 
 NS_ASSUME_NONNULL_END

@@ -175,7 +175,8 @@ static BOOL UnpackData(NSData *member, NSString *folder, NSUInteger *count, NSSt
             archive_read_free(a);
             return NO;
         }
-        chmod(target.fileSystemRepresentation, 0644);
+        // Keep execute bits (an app's main binary needs them), owner can always read and write.
+        chmod(target.fileSystemRepresentation, (archive_entry_perm(entry) & 0755) | 0644);
         (*count)++;
     }
     if (r != ARCHIVE_EOF) {
@@ -232,6 +233,70 @@ static BOOL UnpackData(NSData *member, NSString *folder, NSUInteger *count, NSSt
         return nil;
     }
     return control ?: @"";
+}
+
+#pragma mark - Packing apps
+
++ (BOOL)packAppAtPath:(NSString *)appPath toIPA:(NSString *)ipaPath error:(NSError **)error {
+    NSFileManager *fm = NSFileManager.defaultManager;
+    NSString *appName = appPath.lastPathComponent;
+    [fm removeItemAtPath:ipaPath error:nil];
+    struct archive *w = archive_write_new();
+    archive_write_set_format_zip(w);
+    if (archive_write_open_filename(w, ipaPath.fileSystemRepresentation) != ARCHIVE_OK) {
+        if (error) *error = PerchError(ArchiveMessage(w, @"Couldn't make the app file"));
+        archive_write_free(w);
+        return NO;
+    }
+    NSMutableArray<NSString *> *items = [NSMutableArray arrayWithObject:@""];
+    NSDirectoryEnumerator *walker = [fm enumeratorAtPath:appPath];
+    for (NSString *relative in walker) {
+        [items addObject:relative];
+    }
+    BOOL ok = YES;
+    for (NSString *relative in items) {
+        NSString *full = relative.length ? [appPath stringByAppendingPathComponent:relative] : appPath;
+        NSDictionary *attrs = [fm attributesOfItemAtPath:full error:nil];
+        if (!attrs) continue;
+        NSString *type = attrs.fileType;
+        BOOL isDir = [type isEqualToString:NSFileTypeDirectory];
+        BOOL isFile = [type isEqualToString:NSFileTypeRegular];
+        if (!isDir && !isFile) continue;
+        NSString *inside = relative.length
+            ? [NSString stringWithFormat:@"Payload/%@/%@", appName, relative]
+            : [NSString stringWithFormat:@"Payload/%@", appName];
+        if (isDir) inside = [inside stringByAppendingString:@"/"];
+        struct archive_entry *entry = archive_entry_new();
+        archive_entry_set_pathname(entry, inside.UTF8String);
+        archive_entry_set_filetype(entry, isDir ? AE_IFDIR : AE_IFREG);
+        archive_entry_set_perm(entry, isDir ? 0755 : (((mode_t)attrs.filePosixPermissions & 0755) | 0644));
+        archive_entry_set_size(entry, isDir ? 0 : (la_int64_t)attrs.fileSize);
+        if (archive_write_header(w, entry) != ARCHIVE_OK) {
+            archive_entry_free(entry);
+            ok = NO;
+            break;
+        }
+        if (isFile) {
+            NSInputStream *stream = [NSInputStream inputStreamWithFileAtPath:full];
+            [stream open];
+            uint8_t buffer[64 * 1024];
+            NSInteger n;
+            while ((n = [stream read:buffer maxLength:sizeof(buffer)]) > 0) {
+                if (archive_write_data(w, buffer, (size_t)n) < 0) {
+                    ok = NO;
+                    break;
+                }
+            }
+            [stream close];
+        }
+        archive_entry_free(entry);
+        if (!ok) break;
+    }
+    if (!ok && error) *error = PerchError(ArchiveMessage(w, @"Couldn't make the app file"));
+    archive_write_close(w);
+    archive_write_free(w);
+    if (!ok) [fm removeItemAtPath:ipaPath error:nil];
+    return ok;
 }
 
 #pragma mark - Mach-O

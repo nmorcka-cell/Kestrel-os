@@ -88,9 +88,9 @@ struct PerchNoticeCard: View {
                 .font(.title3)
                 .foregroundStyle(PerchStyle.accent)
             VStack(alignment: .leading, spacing: 4) {
-                Text("App tweaks only")
+                Text("Apps and app tweaks")
                     .font(.subheadline.weight(.semibold))
-                Text("Perch puts tweaks into apps you run in Kestrel. Tweaks for SpringBoard, the Lock Screen, Control Center or the system need a jailbroken device, so they won't work here.")
+                Text("Perch adds jailbreak apps to Kestrel and puts tweaks into apps you run here. Tweaks for SpringBoard, the Lock Screen, Control Center or the system need a jailbroken device, so they won't work here.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -414,8 +414,20 @@ struct PerchInstallSheet: View {
     @State private var installing = false
     @State private var doneNotes: [String]?
     @State private var problem: String?
+    @State private var addingApp: String?
 
     private var apps: [LCAppModel] { store.guestApps }
+
+    private var contentsLine: String {
+        var parts: [String] = []
+        if !staged.tweaks.isEmpty {
+            parts.append(staged.tweaks.count == 1 ? "1 tweak library" : "\(staged.tweaks.count) tweak libraries")
+        }
+        if !staged.apps.isEmpty {
+            parts.append(staged.apps.count == 1 ? "1 app" : "\(staged.apps.count) apps")
+        }
+        return parts.joined(separator: " and ")
+    }
 
     private func bundleID(_ app: LCAppModel) -> String { app.appInfo.bundleIdentifier() ?? "" }
 
@@ -427,14 +439,45 @@ struct PerchInstallSheet: View {
                         PerchIcon(url: staged.package.iconURL, size: 56)
                         VStack(alignment: .leading, spacing: 3) {
                             Text(staged.package.name).font(.headline)
-                            Text("Version \(staged.package.version) · \(staged.tweaks.count == 1 ? "1 tweak library" : "\(staged.tweaks.count) tweak libraries")")
+                            Text("Version \(staged.package.version) · \(contentsLine)")
                                 .font(.subheadline)
                                 .foregroundStyle(.secondary)
                         }
                     }
                 }
 
-                if staged.systemOnly {
+                if !staged.apps.isEmpty {
+                    Section {
+                        ForEach(staged.apps) { app in
+                            HStack(spacing: 12) {
+                                Image(systemName: "app.badge.fill")
+                                    .font(.title2)
+                                    .foregroundStyle(PerchStyle.accent)
+                                    .frame(width: 34, height: 34)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(app.name)
+                                    Text(app.bundleID).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                                }
+                                Spacer()
+                                if addingApp == app.id {
+                                    ProgressView()
+                                } else {
+                                    Button("Add") { addApp(app) }
+                                        .buttonStyle(.glassProminent)
+                                        .disabled(addingApp != nil)
+                                }
+                            }
+                        }
+                    } header: {
+                        Text("Apps in this package")
+                    } footer: {
+                        Text("Adds the app to Kestrel's Apps screen, the same way an imported .ipa is added. You can remove it there.")
+                    }
+                }
+
+                if staged.tweaks.isEmpty {
+                    EmptyView()
+                } else if staged.systemOnly {
                     Section {
                         Label("This tweak only changes SpringBoard, system services or Apple's own apps. Those need a jailbroken device, so Perch can't install it.", systemImage: "xmark.octagon.fill")
                             .foregroundStyle(.red)
@@ -486,7 +529,9 @@ struct PerchInstallSheet: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    if installing {
+                    if staged.tweaks.isEmpty {
+                        EmptyView()
+                    } else if installing {
                         ProgressView()
                     } else {
                         Button("Install") { runInstall() }
@@ -548,6 +593,20 @@ struct PerchInstallSheet: View {
             }
         }
         .disabled(shared)
+    }
+
+    private func addApp(_ app: PerchStagedApp) {
+        addingApp = app.id
+        Task {
+            do {
+                try await store.addApp(app)
+                addingApp = nil
+                dismiss()
+            } catch {
+                problem = error.localizedDescription
+                addingApp = nil
+            }
+        }
     }
 
     private func runInstall() {

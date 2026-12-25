@@ -73,11 +73,11 @@ struct LockScreen: View {
             Spacer(minLength: 12)
 
             HStack {
-                GlassCircleButton(symbol: "pencil.tip", size: 56) {
+                GlassCircleButton(symbol: "puzzlepiece.extension.fill", size: 56) {
                     os.unlock()
-                    os.open(.sketch)
+                    os.open(.perch)
                 }
-                .accessibilityLabel("Open Sketch")
+                .accessibilityLabel("Open Perch")
                 Spacer()
                 Button {
                     os.unlock()
@@ -92,11 +92,11 @@ struct LockScreen: View {
                 }
                 .buttonStyle(.plain)
                 Spacer()
-                GlassCircleButton(symbol: "timer", size: 56) {
+                GlassCircleButton(symbol: "square.stack.3d.up.fill", size: 56) {
                     os.unlock()
-                    os.open(.clock)
+                    os.open(.apps)
                 }
-                .accessibilityLabel("Open Clock")
+                .accessibilityLabel("Open Apps")
             }
             .frame(maxWidth: 620)
             .padding(.horizontal, 36)
@@ -122,8 +122,8 @@ struct LockScreen: View {
             guard !loadedNotes else { return }
             loadedNotes = true
             notes = [
-                LockNote(id: 1, app: "KESTREL OS", symbol: "sparkles", title: "Kestrel OS 2.0 is here",
-                         message: "Hi \(deviceName) owner! Everything is made of Liquid Glass now."),
+                LockNote(id: 1, app: "KESTREL OS", symbol: "sparkles", title: "Kestrel OS 3.3 is here",
+                         message: "Hi \(deviceName) owner! Get tweaks and jailbreak apps in Perch, and use the floating button to leave any app."),
                 LockNote(id: 2, app: "CONTROL CENTER", symbol: "switch.2", title: "Pull down from the top",
                          message: "Swipe down from the top edge to open the new glass Control Center."),
                 LockNote(id: 3, app: "TIPS", symbol: "hand.draw", title: "Swipe a notification left",
@@ -176,22 +176,15 @@ struct LockClockText: View {
 @available(iOS 26.0, *)
 struct LockWidgets: View {
     @AppStorage("app.weather.city") private var cityIndex = 0
-    @AppStorage("app.checklist") private var stored = Data()
-
     var body: some View {
         let city = WeatherData.cities[max(0, min(cityIndex, WeatherData.cities.count - 1))]
         let now = WeatherData.current(for: city)
-        let items = (try? JSONDecoder().decode([ChecklistItem].self, from: stored)) ?? []
-        let left = items.filter { !$0.done }.count
 
         GlassEffectContainer(spacing: 10) {
             HStack(spacing: 10) {
                 pill(symbol: now.symbol, text: "\(now.temp)°", multicolor: true)
                 TimelineView(.periodic(from: .now, by: 30)) { context in
                     pill(symbol: "battery.75percent", text: "\(Int(FakeBattery.level(at: context.date) * 100))%", multicolor: false)
-                }
-                if !items.isEmpty {
-                    pill(symbol: "checklist", text: "\(left) left", multicolor: false)
                 }
             }
         }

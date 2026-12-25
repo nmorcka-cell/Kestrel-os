@@ -131,14 +131,15 @@ struct ControlCenterView: View {
                 withAnimation { appearance = appearance == 2 ? 1 : 2 }
             }
             .accessibilityLabel("Dark mode")
-            GlassCircleButton(symbol: "timer") {
-                os.open(.clock)
+            GlassCircleButton(symbol: "square.stack.3d.up.fill") {
+                os.toggleControlCenter(false)
+                os.open(.apps)
             }
-            .accessibilityLabel("Clock")
-            GlassCircleButton(symbol: "plus.forwardslash.minus") {
-                os.open(.calculator)
+            .accessibilityLabel("Apps")
+            GlassCircleButton(symbol: "puzzlepiece.extension.fill") {
+                os.open(.perch)
             }
-            .accessibilityLabel("Calculator")
+            .accessibilityLabel("Perch")
             GlassCircleButton(symbol: "magnifyingglass") {
                 os.toggleControlCenter(false)
                 os.goHome()

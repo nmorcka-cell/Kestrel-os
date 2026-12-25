@@ -23,7 +23,7 @@ struct SettingsApp: View {
                         VStack(alignment: .leading) {
                             TextField("Device name", text: $deviceName)
                                 .font(.title3.weight(.semibold))
-                            Text("Kestrel OS 3.2").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Kestrel OS 3.3").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .padding(.vertical, 4)
@@ -101,7 +101,7 @@ struct SettingsApp: View {
                                     VStack(spacing: 6) {
                                         ZStack {
                                             WallpaperView(index: wallpaper)
-                                            AppIcon(app: .weather, size: 46, styleOverride: style)
+                                            AppIcon(app: .perch, size: 46, styleOverride: style)
                                         }
                                         .frame(width: 66, height: 66)
                                         .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))

@@ -3,7 +3,7 @@ import SwiftUI
 /// Every app that lives inside Kestrel OS.
 @available(iOS 26.0, *)
 enum AppID: String, CaseIterable, Identifiable {
-    case apps, perch, calculator, notes, clock, sketch, snake, tiles, weather, checklist, settings, about, credits
+    case apps, perch, settings, credits
 
     var id: String { rawValue }
 
@@ -11,16 +11,7 @@ enum AppID: String, CaseIterable, Identifiable {
         switch self {
         case .apps: return "Apps"
         case .perch: return "Perch"
-        case .calculator: return "Calculator"
-        case .notes: return "Notes"
-        case .clock: return "Clock"
-        case .sketch: return "Sketch"
-        case .snake: return "Snake"
-        case .tiles: return "Tiles"
-        case .weather: return "Weather"
-        case .checklist: return "Checklist"
         case .settings: return "Settings"
-        case .about: return "System"
         case .credits: return "Credits"
         }
     }
@@ -29,16 +20,7 @@ enum AppID: String, CaseIterable, Identifiable {
         switch self {
         case .apps: return "square.stack.3d.up.fill"
         case .perch: return "puzzlepiece.extension.fill"
-        case .calculator: return "plus.forwardslash.minus"
-        case .notes: return "note.text"
-        case .clock: return "clock.fill"
-        case .sketch: return "paintbrush.pointed.fill"
-        case .snake: return "gamecontroller.fill"
-        case .tiles: return "square.grid.2x2.fill"
-        case .weather: return "cloud.sun.fill"
-        case .checklist: return "checklist"
         case .settings: return "gearshape.fill"
-        case .about: return "cpu.fill"
         case .credits: return "heart.text.square.fill"
         }
     }
@@ -47,16 +29,7 @@ enum AppID: String, CaseIterable, Identifiable {
         switch self {
         case .apps: return [Color(red: 0.20, green: 0.85, blue: 0.95), Color(red: 0.20, green: 0.30, blue: 0.95)]
         case .perch: return [Color(red: 1.00, green: 0.62, blue: 0.25), Color(red: 0.55, green: 0.25, blue: 0.95)]
-        case .calculator: return [Color(red: 0.25, green: 0.25, blue: 0.30), Color(red: 0.10, green: 0.10, blue: 0.13)]
-        case .notes: return [Color(red: 1.00, green: 0.80, blue: 0.30), Color(red: 0.96, green: 0.55, blue: 0.15)]
-        case .clock: return [Color(red: 0.30, green: 0.30, blue: 0.40), Color(red: 0.05, green: 0.05, blue: 0.10)]
-        case .sketch: return [Color(red: 1.00, green: 0.45, blue: 0.55), Color(red: 0.70, green: 0.20, blue: 0.80)]
-        case .snake: return [Color(red: 0.35, green: 0.85, blue: 0.45), Color(red: 0.05, green: 0.50, blue: 0.30)]
-        case .tiles: return [Color(red: 0.98, green: 0.70, blue: 0.35), Color(red: 0.90, green: 0.35, blue: 0.20)]
-        case .weather: return [Color(red: 0.35, green: 0.75, blue: 1.00), Color(red: 0.15, green: 0.40, blue: 0.90)]
-        case .checklist: return [Color(red: 0.40, green: 0.90, blue: 0.85), Color(red: 0.10, green: 0.55, blue: 0.65)]
         case .settings: return [Color(red: 0.65, green: 0.65, blue: 0.72), Color(red: 0.35, green: 0.36, blue: 0.42)]
-        case .about: return [Color(red: 0.55, green: 0.45, blue: 1.00), Color(red: 0.25, green: 0.15, blue: 0.70)]
         case .credits: return [Color(red: 1.00, green: 0.42, blue: 0.45), Color(red: 0.85, green: 0.15, blue: 0.35)]
         }
     }
@@ -184,5 +157,5 @@ enum SettingsKey {
 
     static let all = [wallpaper, accent, appearance, use24h, showLabels, deviceName,
                       glassLook, iconStyle, lockClock,
-                      "app.notes", "app.sketch", "app.snake.best", "app.tiles.best", "app.checklist", "app.weather.city"]
+                      "app.weather.city"]
 }

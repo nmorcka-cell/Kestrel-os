@@ -7,7 +7,7 @@ struct HomeScreen: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Namespace private var glassSpace
 
-    static let dockApps: [AppID] = [.apps, .notes, .calculator, .settings]
+    static let dockApps: [AppID] = [.apps, .perch, .settings]
 
     private var gridApps: [AppID] {
         AppID.allCases.filter { !HomeScreen.dockApps.contains($0) }
@@ -22,10 +22,8 @@ struct HomeScreen: View {
                 VStack(spacing: 28) {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 16) {
                         ClockWidget()
-                        WeatherWidget()
                         CalendarWidget()
                         BatteryWidget()
-                        ChecklistWidget()
                     }
                     .frame(maxWidth: 760)
 
@@ -260,40 +258,6 @@ struct ClockWidget: View {
     }
 }
 
-@available(iOS 26.0, *)
-struct WeatherWidget: View {
-    @EnvironmentObject private var os: OSState
-    @AppStorage("app.weather.city") private var cityIndex = 0
-
-    var body: some View {
-        let city = WeatherData.cities[max(0, min(cityIndex, WeatherData.cities.count - 1))]
-        let now = WeatherData.current(for: city)
-        Button {
-            os.open(.weather)
-        } label: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(city.name)
-                    .font(.caption.weight(.bold))
-                    .textCase(.uppercase)
-                    .opacity(0.8)
-                HStack(alignment: .firstTextBaseline) {
-                    Text("\(now.temp)°")
-                        .font(.system(size: 40, weight: .semibold, design: .rounded))
-                    Image(systemName: now.symbol)
-                        .symbolRenderingMode(.multicolor)
-                        .font(.title2)
-                }
-                Text(now.condition)
-                    .font(.subheadline)
-                    .opacity(0.85)
-            }
-            .frame(maxWidth: .infinity, minHeight: 120, alignment: .leading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .widgetCard(interactive: true)
-    }
-}
 
 /// A month view, with today picked out in the accent colour.
 @available(iOS 26.0, *)
@@ -378,45 +342,6 @@ struct BatteryWidget: View {
     }
 }
 
-/// The next few things on the Checklist.
-@available(iOS 26.0, *)
-struct ChecklistWidget: View {
-    @EnvironmentObject private var os: OSState
-    @AppStorage("app.checklist") private var stored = Data()
-
-    var body: some View {
-        let items = (try? JSONDecoder().decode([ChecklistItem].self, from: stored)) ?? []
-        let open = Array(items.filter { !$0.done }.prefix(3))
-        let remaining = items.filter { !$0.done }.count
-        Button {
-            os.open(.checklist)
-        } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(items.isEmpty ? "CHECKLIST" : "\(remaining) LEFT")
-                    .font(.caption.weight(.bold))
-                    .opacity(0.8)
-                if items.isEmpty {
-                    Text("Open Checklist to start a list.")
-                        .font(.subheadline)
-                } else if open.isEmpty {
-                    Label("All done!", systemImage: "checkmark.circle.fill")
-                        .font(.headline)
-                } else {
-                    ForEach(open) { item in
-                        HStack(spacing: 6) {
-                            Image(systemName: "circle").font(.caption)
-                            Text(item.text).font(.subheadline).lineLimit(1)
-                        }
-                    }
-                }
-            }
-            .frame(maxWidth: .infinity, minHeight: 120, alignment: .topLeading)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .widgetCard(interactive: true)
-    }
-}
 
 @available(iOS 26.0, *)
 extension View {

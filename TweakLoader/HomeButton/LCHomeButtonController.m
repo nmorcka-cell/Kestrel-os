@@ -1,3 +1,5 @@
+//  Modified for Kestrel OS on 2026-12-25: the exit button shows in all apps by default.
+
 #import "LCHomeButtonController.h"
 #import "LCAppDeparture.h"
 #import "LCHomeButtonViewController.h"
@@ -401,14 +403,16 @@ static void LCHomeButtonInit(void) {
     // Jonny): the dock is the way back there. Single-
     // window guests follow the switch below, except
     // SideStore, which always keeps its button.
-    if (NSUserDefaults.isLiveProcess) {
+    // Kestrel OS: apps in windows get the button too, so every app has a
+    // way back to Kestrel OS (multitasking SideStore keeps zContainer's
+    // rule and shows none). With no choice saved yet, the button shows.
+    if (NSUserDefaults.isLiveProcess && isSideStore) {
         return;
     }
     NSUserDefaults *shared = NSUserDefaults.lcSharedDefaults;
-    BOOL showsButton = isSideStore ||
-        ([shared objectForKey:@"LCShowHomeButtonInApps"]
-            ? [shared boolForKey:@"LCShowHomeButtonInApps"]
-            : [NSUserDefaults.lcUserDefaults boolForKey:@"LCShowHomeButtonInApps"]);
+    id savedChoice = [shared objectForKey:@"LCShowHomeButtonInApps"]
+        ?: [NSUserDefaults.lcUserDefaults objectForKey:@"LCShowHomeButtonInApps"];
+    BOOL showsButton = isSideStore || (savedChoice ? [savedChoice boolValue] : YES);
     if (!showsButton) {
         return;
     }

@@ -50,16 +50,7 @@ extension AppID {
     @ViewBuilder
     var content: some View {
         switch self {
-        case .calculator: CalculatorApp()
-        case .notes: NotesApp()
-        case .clock: ClockApp()
-        case .sketch: SketchApp()
-        case .snake: SnakeApp()
-        case .tiles: TilesApp()
-        case .weather: WeatherApp()
-        case .checklist: ChecklistApp()
         case .settings: SettingsApp()
-        case .about: SystemApp()
         case .apps: AppsLauncherApp()
         case .credits: CreditsApp()
         case .perch: PerchApp()

@@ -33,12 +33,22 @@ struct PerchStagedTweak: Identifiable, Hashable {
     var id: String { name }
 }
 
+/// An app bundle found in a downloaded package (a jailbreak app).
+struct PerchStagedApp: Identifiable, Hashable {
+    let name: String
+    let bundleID: String
+    let bundleURL: URL
+
+    var id: String { bundleURL.path }
+}
+
 /// A package downloaded and unpacked, waiting for the person to pick apps.
 struct PerchStaged: Identifiable {
     let id = UUID()
     let package: PerchPackage
     let folder: URL
     let tweaks: [PerchStagedTweak]
+    let apps: [PerchStagedApp]
     let notes: [String]
 
     var usableTweaks: [PerchStagedTweak] { tweaks.filter { !$0.unusable } }
@@ -287,13 +297,32 @@ final class PerchStore: ObservableObject {
         }
     }
 
+    /// Adds an app from a package to Kestrel through zContainer's installer,
+    /// the same way an imported .ipa is added.
+    func addApp(_ app: PerchStagedApp) async throws {
+        guard let installer = KestrelBridge.shared.installIPAs else {
+            throw PerchError("Open the Apps icon once so its installer is ready, then try again.")
+        }
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("PerchApps", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let ipa = folder.appendingPathComponent(Self.safeName(app.name) + ".ipa")
+        let source = app.bundleURL
+        try await Task.detached(priority: .userInitiated) {
+            try PerchArchive.packApp(atPath: source.path, toIPA: ipa.path)
+        }.value
+        installer([ipa])
+        KestrelBridge.shared.openContainer()
+    }
+
     func discard(_ staged: PerchStaged) {
         try? FileManager.default.removeItem(at: staged.folder)
     }
 
     // MARK: Installing
 
-    private static func safeName(_ text: String) -> String {
+    nonisolated static func safeName(_ text: String) -> String {
         let allowed = CharacterSet.alphanumerics.union(CharacterSet(charactersIn: ".-_ "))
         let cleaned = String(text.unicodeScalars.map { allowed.contains($0) ? Character($0) : "-" })
             .trimmingCharacters(in: .whitespaces)
@@ -596,9 +625,13 @@ enum PerchFetcher {
             }
         }
 
+        let apps = findApps(in: root)
         var notes: [String] = []
-        if tweaks.isEmpty {
-            throw PerchError("This package has no app tweak in it. It may be a theme, a command-line tool, a library, or a system add-on, which Kestrel can't use.")
+        if tweaks.isEmpty && apps.isEmpty {
+            throw PerchError("This package has no app or app tweak in it. It may be a theme, a command-line tool, a library, or a system add-on, which Kestrel can't use.")
+        }
+        if !apps.isEmpty {
+            notes.append("Apps made for jailbreaks often need root access or system files. They're added like any other app, but some may not open or may only partly work.")
         }
         if hasPrefs {
             notes.append("Its settings pane is for the jailbreak Settings app, so it won't show up. The tweak runs with its default settings.")
@@ -614,7 +647,30 @@ enum PerchFetcher {
         if !depends.isEmpty {
             notes.append("The repo says it also needs \(depends.joined(separator: ", ")). Perch doesn't install those, so parts of it may not work.")
         }
-        return PerchStaged(package: package, folder: staging, tweaks: tweaks, notes: notes)
+        return PerchStaged(package: package, folder: staging, tweaks: tweaks, apps: apps, notes: notes)
+    }
+
+    /// App bundles in a package's Applications folder, rootful or rootless.
+    private static func findApps(in root: URL) -> [PerchStagedApp] {
+        let fm = FileManager.default
+        var apps: [PerchStagedApp] = []
+        for base in ["Applications", "var/jb/Applications", "private/var/jb/Applications"] {
+            let folder = root.appendingPathComponent(base, isDirectory: true)
+            guard let names = try? fm.contentsOfDirectory(atPath: folder.path) else { continue }
+            for name in names.sorted() where name.lowercased().hasSuffix(".app") {
+                let bundle = folder.appendingPathComponent(name, isDirectory: true)
+                let infoURL = bundle.appendingPathComponent("Info.plist")
+                guard let data = try? Data(contentsOf: infoURL),
+                      let info = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+                      let executable = info["CFBundleExecutable"] as? String,
+                      fm.fileExists(atPath: bundle.appendingPathComponent(executable).path) else { continue }
+                let display = (info["CFBundleDisplayName"] as? String) ?? (info["CFBundleName"] as? String)
+                    ?? String(name.dropLast(4))
+                let bundleID = (info["CFBundleIdentifier"] as? String) ?? display
+                apps.append(PerchStagedApp(name: display, bundleID: bundleID, bundleURL: bundle))
+            }
+        }
+        return apps
     }
 
     private static func inspectTweak(_ file: URL) -> PerchStagedTweak {
