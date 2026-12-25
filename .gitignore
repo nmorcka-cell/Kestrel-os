@@ -1,6 +1,12 @@
-build/
-*.xcodeproj/
+.theos/
+packages/
+.DS_Store
+*.xcscmblueprint
+*.xccheckout
+*.xcarchive
+xcuserdata
+Resources/Frameworks/OpenSSL.framework
+apps_nightly.json
+Dependencies/OpenSSL.xcframework
 Payload/
 *.ipa
-unpacked/
-.DS_Store
