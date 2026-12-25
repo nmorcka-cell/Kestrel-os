@@ -78,7 +78,7 @@ struct OSRootView: View {
         .environmentObject(os)
         .tint(Theme.accent(accent))
         .preferredColorScheme(Theme.colorScheme(appearance))
-        // While LiveContainer's app manager is in front, give it the normal
+        // While the Apps desktop is in front, give it the normal
         // status bar and system gestures back.
         .statusBarHidden(!bridge.showContainer)
         .persistentSystemOverlays(bridge.showContainer ? .automatic : .hidden)

@@ -11,7 +11,7 @@ struct SystemApp: View {
                     VStack(spacing: 10) {
                         KestrelLogo(size: 90)
                         Text("Kestrel OS").font(.title.bold())
-                        Text("Version 3.0 (Build K26 Live)").foregroundStyle(.secondary)
+                        Text("Version 3.1 (Build K26 zC)").foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 10)
@@ -79,7 +79,7 @@ struct SystemApp: View {
                         Label("Credits and licenses", systemImage: "heart.text.square")
                     }
                 } footer: {
-                    Text("Real apps run with LiveContainer by Duy Tran Khanh, hugeBlack and contributors (GNU AGPL v3.0).")
+                    Text("Real apps run with zContainer by Jonny, built on LiveContainer by Duy Tran Khanh, hugeBlack and contributors (GNU AGPL v3.0).")
                 }
 
                 Section {

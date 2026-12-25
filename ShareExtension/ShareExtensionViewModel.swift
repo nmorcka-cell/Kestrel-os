@@ -11,8 +11,22 @@ final class ShareExtensionViewModel: ObservableObject {
     @Published var hiddenUnlocked = false
     @Published var isLaunching = false
     @Published var errorMessage: String?
+    /// 无扩展名 https 链接经 HEAD 探活确认指向 .ipa/.tipa 后，
+    /// 记下被确认的原始链接，安装入口才出现；探活失败保持 nil。
+    @Published private(set) var confirmedInstallLink: URL?
+    private var installLinkProbeTask: Task<Void, Never>?
+    private var installLinkProbeURL: URL?
+    /// 分享文件头是 ZIP 签名（.114）：扩展名被分享方改掉或
+    /// 丢掉的 IPA 也显示安装入口，宿主按内容判定，和链接
+    /// 安装同一根。loadPayload 时读一次，不在渲染里反复开文件。
+    @Published private(set) var sharedFileIsZipPackage = false
+    /// loadPayload 会被 viewDidLoad 与 beginRequest 各调一次；
+    /// 已在读、或已读到文件/链接时不重跑，免得数据型 IPA
+    /// 复制两份；读到空或失败则允许后一次再试。
+    private var payloadLoadInFlight = false
 
     var allApps: [ShareApp] = []
+    var preferDarkIcons = false
     var sharedDefaults: UserDefaults?
     var privateDocURL: URL?
     var privateDocAccessing = false
@@ -21,6 +35,7 @@ final class ShareExtensionViewModel: ObservableObject {
 
     init() {
         sharedDefaults = UserDefaults(suiteName: LCSharedUtils.appGroupID())
+        preferDarkIcons = ShareIconResolver.prefersDarkIcons(sharedDefaults: sharedDefaults)
         appGroupRootURL = LCSharedUtils.appGroupPath()?.appendingPathComponent("LiveContainer")
         privateDocURL = Self.resolvePrivateDocURL(sharedDefaults: sharedDefaults)
         privateDocAccessing = privateDocURL != nil
@@ -28,37 +43,62 @@ final class ShareExtensionViewModel: ObservableObject {
     }
 
     deinit {
+        installLinkProbeTask?.cancel()
         if privateDocAccessing {
             privateDocURL?.stopAccessingSecurityScopedResource()
         }
     }
 
     func loadPayload(from context: NSExtensionContext?) {
-        if let context {
-            currentContext = context
+        guard let context else {
+            return
         }
+        currentContext = context
+        if payloadLoadInFlight {
+            return
+        }
+        switch payload.kind {
+        case .file, .url:
+            return
+        case .loading, .empty, .failed:
+            break
+        }
+        payloadLoadInFlight = true
         Task {
             do {
                 let loaded = try await SharePayload.load(from: context)
                 await MainActor.run {
                     self.payload.kind = loaded
+                    if case .file(let fileURL) = loaded {
+                        self.sharedFileIsZipPackage = Self.hasZipMagic(at: fileURL)
+                    } else {
+                        self.sharedFileIsZipPackage = false
+                    }
                 }
                 if let url = await MainActor.run(body: { self.payload.sharedURL }) {
+                    // HEAD 探活独立异步跑，不等推荐应用的关联域名查询。
+                    await MainActor.run {
+                        self.refreshInstallLinkConfirmation(for: url)
+                    }
                     await refreshRecommendation(for: url)
                 } else {
                     await MainActor.run {
                         self.recommendedBundleIDs = []
+                        self.resetInstallLinkConfirmation()
                     }
                 }
             } catch {
                 await MainActor.run {
                     self.payload.kind = .failed(error.localizedDescription)
+                    self.resetInstallLinkConfirmation()
                 }
             }
+            payloadLoadInFlight = false
         }
     }
 
     func cancelRequest() {
+        installLinkProbeTask?.cancel()
         currentContext?.cancelRequest(withError: ShareExtensionError("Cancelled"))
     }
 
@@ -94,7 +134,10 @@ final class ShareExtensionViewModel: ObservableObject {
 
     func suggestedApps() -> [ShareApp] {
         var apps = recommendedApps()
-        if shouldShowInstallAction(),
+        // 分享 IPA 文件时，推荐区在「安装」旁带上 SideStore：
+        // 点它把 IPA 交给内置 SideStore 签名安装到主屏幕。
+        // 链接型分享只给宿主安装入口，SS 对 https 链接的处理未验证，不扩大范围。
+        if case .file = payload.kind, shouldShowInstallAction(),
            let sideStoreApp = visibleApps.first(where: { $0.isBuiltInSideStore }),
            !apps.contains(where: { $0.id == sideStoreApp.id }) {
             apps.append(sideStoreApp)
@@ -174,6 +217,7 @@ final class ShareExtensionViewModel: ObservableObject {
     }
 
     private func sortApps(_ apps: [ShareApp]) -> [ShareApp] {
+        // SideStore 不参与排序，固定排在普通应用之后（照 LC）。
         let regularApps = apps.filter { !$0.isBuiltInSideStore }
         let sideStoreApps = apps.filter { $0.isBuiltInSideStore }
         let sortType = sharedDefaults?.string(forKey: "LCAppSortType") ?? "default"
@@ -287,13 +331,14 @@ final class ShareExtensionViewModel: ObservableObject {
             isLocked: appInfo["isLocked"] as? Bool ?? false,
             isJITNeeded: appInfo["isJITNeeded"] as? Bool ?? false,
             containers: usableContainers,
-            iconURL: iconURL(for: appURL),
+            iconImage: ShareIconResolver.guestIcon(bundleURL: appURL, infoPlist: infoPlist, preferDark: preferDarkIcons),
             lastLaunched: appInfo["lastLaunched"] as? Date,
             installationDate: appInfo["installationDate"] as? Date,
             isBuiltInSideStore: false
         )
     }
 
+    /// 二合一包才有 SideStore 框架；独立版直接返回 nil，面板不出现 SS 入口。
     private func loadBuiltInSideStoreApp() -> ShareApp? {
         let sideStoreFrameworkURL = Bundle.main.bundleURL
             .deletingLastPathComponent()
@@ -307,7 +352,7 @@ final class ShareExtensionViewModel: ObservableObject {
             id: "builtinSideStore",
             folderName: "builtinSideStore",
             name: "SideStore",
-            isShared: false,
+            isShared: false
         )
 
         return ShareApp(
@@ -320,48 +365,11 @@ final class ShareExtensionViewModel: ObservableObject {
             isLocked: false,
             isJITNeeded: false,
             containers: [container],
-            iconURL: builtInSideStoreIconURL(),
+            iconImage: ShareIconResolver.sideStoreIcon(frameworkURL: sideStoreFrameworkURL, privateDocURL: privateDocURL, preferDark: preferDarkIcons),
             lastLaunched: nil,
             installationDate: nil,
             isBuiltInSideStore: true
         )
-    }
-
-    private func builtInSideStoreIconURL() -> URL? {
-        guard let privateDocURL else {
-            return nil
-        }
-        let iconCacheURL = privateDocURL
-            .appendingPathComponent("SideStore/Library/Caches", isDirectory: true)
-            .appendingPathComponent("BuiltInSideStoreIconCache", isDirectory: true)
-        return preferredIconURL(in: iconCacheURL)
-    }
-
-    private func iconURL(for appURL: URL) -> URL? {
-        preferredIconURL(in: appURL)
-    }
-
-    private func preferredIconURL(in directory: URL) -> URL? {
-        let lightIconURL = directory.appendingPathComponent("LCAppIconLight.png")
-        let darkIconURL = directory.appendingPathComponent("LCAppIconDark.png")
-
-        let preferredIconURL: URL
-        let fallbackIconURL: URL
-        if #available(iOS 18.0, *), sharedDefaults?.bool(forKey: "darkModeIcon") == true {
-            preferredIconURL = darkIconURL
-            fallbackIconURL = lightIconURL
-        } else {
-            preferredIconURL = lightIconURL
-            fallbackIconURL = darkIconURL
-        }
-
-        if FileManager.default.fileExists(atPath: preferredIconURL.path) {
-            return preferredIconURL
-        }
-        if FileManager.default.fileExists(atPath: fallbackIconURL.path) {
-            return fallbackIconURL
-        }
-        return nil
     }
 
     private func loadContainers(appInfo: [String: Any], root: URL, isShared: Bool) -> [ShareContainer] {
@@ -437,30 +445,55 @@ final class ShareExtensionViewModel: ObservableObject {
     }
 
     func shouldShowInstallAction() -> Bool {
-        guard case .file(let fileURL) = payload.kind else {
+        switch payload.kind {
+        case .file(let fileURL):
+            return Self.isInstallableExtension(fileURL.pathExtension) || sharedFileIsZipPackage
+        case .url(let url):
+            guard url.scheme?.lowercased() == "https" else {
+                return false
+            }
+            if Self.urlNamesInstallableFile(url) {
+                return true
+            }
+            // 无扩展名链接要等 HEAD 探活确认后才显示（见探活逻辑）。
+            return url.pathExtension.isEmpty && confirmedInstallLink == url
+        case .loading, .empty, .failed:
             return false
         }
-        let ext = fileURL.pathExtension.lowercased()
-        return ext == "ipa" || ext == "tipa"
     }
 
-    func installSharedFileInLiveContainer(context: NSExtensionContext?) async {
+    func installSharedItemInLiveContainer(context: NSExtensionContext?) async {
         if isLaunching {
             return
         }
-        guard case .file(let fileURL) = payload.kind else {
+        // 点击时再验一遍判定，入口显示后 payload 变了也不误装。
+        guard shouldShowInstallAction() else {
+            return
+        }
+        let installAddress: String
+        switch payload.kind {
+        case .file(let fileURL):
+            installAddress = fileURL.absoluteString
+        case .url(let url):
+            installAddress = url.absoluteString
+        case .loading, .empty, .failed:
             return
         }
         isLaunching = true
         defer { isLaunching = false }
 
         do {
-            try storeBookmark(for: fileURL)
-            guard var components = URLComponents(string: "livecontainer://install") else {
+            // 只有文件型分享存安全书签（宿主凭书签放行本地文件）；
+            // https 链接宿主 InstallLinkPolicy 直接放行下载，不碰书签。
+            if case .file(let fileURL) = payload.kind {
+                try storeBookmark(for: fileURL)
+            }
+            let ownScheme: String = LCSharedUtils.hostAppUrlScheme()
+            guard var components = URLComponents(string: "\(ownScheme)://install") else {
                 throw ShareExtensionError("Unable to build install URL.")
             }
             components.queryItems = [
-                URLQueryItem(name: "url", value: fileURL.absoluteString)
+                URLQueryItem(name: "url", value: installAddress)
             ]
             guard let installURL = components.url else {
                 throw ShareExtensionError("Unable to build install URL.")
@@ -471,6 +504,194 @@ final class ShareExtensionViewModel: ObservableObject {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    // MARK: - 分享链接安装判定
+
+    /// 文件头是否为 ZIP 签名（.114），与宿主 installIpaFile
+    /// 的判定一致；安全范围只在这次读头期间持有。
+    private nonisolated static func hasZipMagic(at url: URL) -> Bool {
+        let isAccessing = url.startAccessingSecurityScopedResource()
+        defer {
+            if isAccessing {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
+        guard let handle = try? FileHandle(forReadingFrom: url) else {
+            return false
+        }
+        defer { try? handle.close() }
+        let head = (try? handle.read(upToCount: 4)) ?? nil
+        guard let head, head.count == 4, head[0] == 0x50, head[1] == 0x4B else {
+            return false
+        }
+        return (head[2] == 0x03 && head[3] == 0x04)
+            || (head[2] == 0x05 && head[3] == 0x06)
+            || (head[2] == 0x07 && head[3] == 0x08)
+    }
+
+    private nonisolated static func isInstallableExtension(_ ext: String) -> Bool {
+        let ext = ext.lowercased()
+        return ext == "ipa" || ext == "tipa"
+    }
+
+    private nonisolated static func isInstallableFilename(_ filename: String) -> Bool {
+        let name = filename.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return (name.hasSuffix(".ipa") && name.count > ".ipa".count)
+            || (name.hasSuffix(".tipa") && name.count > ".tipa".count)
+    }
+
+    /// URL 路径最后一段（百分号解码后）是否为 .ipa/.tipa 文件名，
+    /// 查询串和片段不参与判定，`app%2Eipa` 这类编码写法也能认。
+    private nonisolated static func urlNamesInstallableFile(_ url: URL) -> Bool {
+        let lastComponent = (url.path(percentEncoded: false) as NSString).lastPathComponent
+        return isInstallableFilename(lastComponent)
+    }
+
+    /// 只有 https 且无扩展名的链接才需要探活：直接以 .ipa/.tipa 结尾的
+    /// 同步显示，带其它扩展名的不探活、不显示（失败关闭）。
+    private func refreshInstallLinkConfirmation(for url: URL) {
+        guard url.scheme?.lowercased() == "https", url.pathExtension.isEmpty else {
+            resetInstallLinkConfirmation()
+            return
+        }
+        // loadPayload 可能被调两次（viewDidLoad + beginRequest），同一链接不重复探活。
+        guard installLinkProbeURL != url else {
+            return
+        }
+        installLinkProbeTask?.cancel()
+        installLinkProbeURL = url
+        confirmedInstallLink = nil
+        installLinkProbeTask = Task { [weak self] in
+            let confirmed = await Self.probeInstallLink(url)
+            guard !Task.isCancelled, let self, self.installLinkProbeURL == url else {
+                return
+            }
+            // 记原始链接而非重定向后的地址：点击时宿主拿原链接重新下载，
+            // 短链/签名链的重定向由宿主下载链自己走。
+            self.confirmedInstallLink = confirmed ? url : nil
+        }
+    }
+
+    private func resetInstallLinkConfirmation() {
+        installLinkProbeTask?.cancel()
+        installLinkProbeTask = nil
+        installLinkProbeURL = nil
+        confirmedInstallLink = nil
+    }
+
+    /// 对无扩展名链接发一次 HEAD（5 秒超时，含重定向全程），
+    /// 最终 URL 路径或 Content-Disposition 文件名是 .ipa/.tipa 才算确认。
+    /// 超时、网络错误、非 2xx、重定向降级到非 https 一律不确认。
+    private nonisolated static func probeInstallLink(_ url: URL) async -> Bool {
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 5)
+        request.httpMethod = "HEAD"
+
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.timeoutIntervalForRequest = 5
+        configuration.timeoutIntervalForResource = 5
+        configuration.waitsForConnectivity = false
+        // 探活不带也不存 Cookie/凭据，不把登录态漏给被分享的链接。
+        configuration.httpShouldSetCookies = false
+        configuration.httpCookieStorage = nil
+        configuration.urlCredentialStorage = nil
+        let session = URLSession(configuration: configuration)
+        defer { session.finishTasksAndInvalidate() }
+
+        do {
+            let (_, response) = try await session.data(for: request)
+            guard let httpResponse = response as? HTTPURLResponse,
+                  (200..<300).contains(httpResponse.statusCode),
+                  let finalURL = httpResponse.url,
+                  finalURL.scheme?.lowercased() == "https" else {
+                return false
+            }
+            if urlNamesInstallableFile(finalURL) {
+                return true
+            }
+            guard let disposition = httpResponse.value(forHTTPHeaderField: "Content-Disposition"),
+                  let filename = contentDispositionFilename(disposition) else {
+                return false
+            }
+            return isInstallableFilename(filename)
+        } catch {
+            return false
+        }
+    }
+
+    /// 取 Content-Disposition 里的文件名，优先 RFC 5987 的 filename*
+    /// （`filename*=UTF-8''App%20Name.ipa`），其次 filename（带引号或不带）。
+    private nonisolated static func contentDispositionFilename(_ header: String) -> String? {
+        for key in ["filename*", "filename"] {
+            var searchStart = header.startIndex
+            while let keyRange = header.range(of: key, options: .caseInsensitive, range: searchStart..<header.endIndex) {
+                searchStart = keyRange.upperBound
+                // 键名前必须是开头或分隔符，避免命中 xfilename 这类参数名；
+                // filename 也不能命中 filename* 的前半截（下面等号校验会挡住）。
+                if keyRange.lowerBound > header.startIndex {
+                    let before = header[header.index(before: keyRange.lowerBound)]
+                    guard before == ";" || before == " " || before == "\t" else {
+                        continue
+                    }
+                }
+                var cursor = keyRange.upperBound
+                while cursor < header.endIndex, header[cursor] == " " || header[cursor] == "\t" {
+                    cursor = header.index(after: cursor)
+                }
+                guard cursor < header.endIndex, header[cursor] == "=" else {
+                    continue
+                }
+                cursor = header.index(after: cursor)
+                while cursor < header.endIndex, header[cursor] == " " || header[cursor] == "\t" {
+                    cursor = header.index(after: cursor)
+                }
+                guard cursor < header.endIndex else {
+                    continue
+                }
+
+                let rawValue: String
+                if header[cursor] == "\"" {
+                    var value = ""
+                    var index = header.index(after: cursor)
+                    while index < header.endIndex {
+                        let character = header[index]
+                        if character == "\\" {
+                            let next = header.index(after: index)
+                            guard next < header.endIndex else {
+                                break
+                            }
+                            value.append(header[next])
+                            index = header.index(after: next)
+                            continue
+                        }
+                        if character == "\"" {
+                            break
+                        }
+                        value.append(character)
+                        index = header.index(after: index)
+                    }
+                    rawValue = value
+                } else {
+                    let valueEnd = header[cursor...].firstIndex(of: ";") ?? header.endIndex
+                    rawValue = String(header[cursor..<valueEnd])
+                }
+
+                var filename = rawValue.trimmingCharacters(in: .whitespacesAndNewlines)
+                if key == "filename*" {
+                    // 去掉 charset'lang' 前缀。
+                    let parts = filename.split(separator: "'", maxSplits: 2, omittingEmptySubsequences: false)
+                    if parts.count == 3 {
+                        filename = String(parts[2])
+                    }
+                }
+                filename = filename.removingPercentEncoding ?? filename
+                filename = filename.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !filename.isEmpty {
+                    return filename
+                }
+            }
+        }
+        return nil
     }
 
     private func preparePayloadForLaunch() throws -> String? {
@@ -489,19 +710,25 @@ final class ShareExtensionViewModel: ObservableObject {
         }
     }
 
+    /// 把分享内容交给内置 SideStore：文件先存安全书签（客体侧解析授权），
+    /// 再用 livecontainer-launch 打开 SS 客体并带上 open-url，
+    /// SS 收到文件后走自己的签名安装流程，签名链不经宿主。
     private func launchBuiltInSideStore(context: NSExtensionContext?) throws {
         let launchURLString = try preparePayloadForLaunch()
+        let ownScheme: String = LCSharedUtils.hostAppUrlScheme()
 
-        sharedDefaults?.set("livecontainer", forKey: "LCLaunchExtensionScheme")
+        sharedDefaults?.set(ownScheme, forKey: "LCLaunchExtensionScheme")
         sharedDefaults?.set("builtinSideStore", forKey: "LCLaunchExtensionBundleID")
         if let launchURLString {
             sharedDefaults?.set(launchURLString, forKey: "LCLaunchExtensionLaunchURL")
+        } else {
+            sharedDefaults?.removeObject(forKey: "LCLaunchExtensionLaunchURL")
         }
         sharedDefaults?.set(Date(), forKey: "LCLaunchExtensionLaunchDate")
 
-        guard var components = URLComponents(string: "livecontainer://livecontainer-launch") else {
-            throw ShareExtensionError("Unable to build SideStore launch URL.")
-        }
+        var components = URLComponents()
+        components.scheme = ownScheme
+        components.host = "livecontainer-launch"
         var queryItems = [
             URLQueryItem(name: "bundle-name", value: "builtinSideStore")
         ]
@@ -510,7 +737,7 @@ final class ShareExtensionViewModel: ObservableObject {
         }
         components.queryItems = queryItems
         guard let launchURL = components.url else {
-            throw ShareExtensionError("Unable to build SideStore launch URL.")
+            throw ShareExtensionError("Unable to build SideStore URL.")
         }
 
         LCShareExtensionLauncher.openURL(fromShareExtension: launchURL)
@@ -518,6 +745,13 @@ final class ShareExtensionViewModel: ObservableObject {
     }
 
     private func storeBookmark(for fileURL: URL) throws {
+        let accessed = fileURL.startAccessingSecurityScopedResource()
+        defer {
+            if accessed {
+                fileURL.stopAccessingSecurityScopedResource()
+            }
+        }
+
         let bookmark = try fileURL.bookmarkData(
             options: URL.BookmarkCreationOptions(rawValue: 1 << 11),
             includingResourceValuesForKeys: nil,
@@ -527,7 +761,8 @@ final class ShareExtensionViewModel: ObservableObject {
     }
 
     private func buildLaunchURL(for item: ShareLaunchItem, launchURLString: String?) -> URL? {
-        var schemeToLaunch = "livecontainer"
+        let ownScheme: String = LCSharedUtils.hostAppUrlScheme()
+        var schemeToLaunch = ownScheme
         var newLaunch = false
 
         if var runningLC = LCSharedUtils.getContainerUsingLCScheme(withFolderName: item.container.folderName) {
@@ -537,7 +772,7 @@ final class ShareExtensionViewModel: ObservableObject {
             schemeToLaunch = runningLC
         } else {
             newLaunch = true
-            schemeToLaunch = item.app.isShared ? (firstFreeInstalledLC() ?? "livecontainer") : "livecontainer"
+            schemeToLaunch = item.app.isShared ? (firstFreeInstalledLC() ?? ownScheme) : ownScheme
         }
 
         if newLaunch && !item.app.isHidden && !item.app.isLocked && !item.app.isJITNeeded {
@@ -546,6 +781,8 @@ final class ShareExtensionViewModel: ObservableObject {
             sharedDefaults?.set(item.container.folderName, forKey: "LCLaunchExtensionContainerName")
             if let launchURLString {
                 sharedDefaults?.set(launchURLString, forKey: "LCLaunchExtensionLaunchURL")
+            } else {
+                sharedDefaults?.removeObject(forKey: "LCLaunchExtensionLaunchURL")
             }
             sharedDefaults?.set(Date(), forKey: "LCLaunchExtensionLaunchDate")
         }

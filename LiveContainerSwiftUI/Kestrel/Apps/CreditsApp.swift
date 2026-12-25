@@ -2,17 +2,21 @@
 //  CreditsApp.swift
 //  Kestrel OS
 //
-//  Credits and legal notices. Kestrel OS runs real apps with LiveContainer,
-//  which is free software under the GNU Affero General Public License v3.0.
+//  Credits and legal notices. Kestrel OS runs real apps with zContainer,
+//  which is built on LiveContainer. Both are free software under the
+//  GNU Affero General Public License v3.0.
 //
 
 import SwiftUI
 
 enum KestrelCredits {
+    static let zContainerRepo = URL(string: "https://github.com/Jonny-Zhou/zContainer")!
+    static let zeusRepo = URL(string: "https://github.com/getzeusapp/LiveContainer")!
+    static let zContainerVersion = "2.0.0.123 (commit 7562068, Dec 25 2026)"
     static let liveContainerRepo = URL(string: "https://github.com/LiveContainer/LiveContainer")!
     static let liveContainerDocs = URL(string: "https://livecontainer.github.io/docs/intro")!
     static let license = URL(string: "https://github.com/LiveContainer/LiveContainer/blob/main/LICENSE")!
-    static let liveContainerVersion = "3.8.16 (commit 8db9124, Dec 19 2026)"
+    static let liveContainerVersion = "Included in zContainer 2.0.0.123"
 
     /// People and projects LiveContainer's own README and history credit.
     static let liveContainerPeople: [(String, String)] = [
@@ -29,6 +33,11 @@ enum KestrelCredits {
     ]
 
     static let thirdParty: [(String, String)] = [
+        ("SideStore support code by the SideStore team", "GNU AGPL v3.0"),
+        ("OpenSSL", "Apache License 2.0"),
+        ("CydiaSubstrate from ElleKit by Évelyne Bélanger", "BSD License"),
+        ("zsign by zhlynn (Feather version)", "Code signing on the device"),
+        ("StikJIT", "Mozilla Public License 2.0"),
         ("litehook by opa334", "MIT License"),
         ("CFastFind by Linus Henze", "MIT License"),
         ("xpn: Restoring Dyld Memory Loading", "Technique used to load apps"),
@@ -51,14 +60,30 @@ struct CreditsApp: View {
                             .background(
                                 LinearGradient(colors: AppID.apps.colors, startPoint: .topLeading, endPoint: .bottomTrailing),
                                 in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-                        Text("Powered by LiveContainer").font(.title2.bold())
-                        Text("The Apps area of Kestrel OS, which installs and runs real .ipa apps, is LiveContainer's open-source engine and app manager.")
+                        Text("Powered by zContainer and LiveContainer").font(.title2.bold())
+                        Text("The Apps area of Kestrel OS, which installs and runs real .ipa apps, is zContainer's app desktop, built on LiveContainer's open-source engine.")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 8)
+                }
+
+                Section {
+                    linkRow("zContainer on GitHub", "Jonny-Zhou/zContainer", KestrelCredits.zContainerRepo)
+                    linkRow("Zeus's zContainer", "getzeusapp/LiveContainer", KestrelCredits.zeusRepo)
+                    HStack {
+                        Text("Version used")
+                        Spacer()
+                        Text(KestrelCredits.zContainerVersion)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.trailing)
+                    }
+                } header: {
+                    Text("zContainer")
+                } footer: {
+                    Text("The app desktop inside Apps (icons, folders, wallpapers, sources and app launching) is zContainer, made and maintained by Jonny (@Jonny-Zhou), with its desktop design coming from Zeus's zContainer.")
                 }
 
                 Section("LiveContainer") {
@@ -73,7 +98,7 @@ struct CreditsApp: View {
                     }
                 }
 
-                Section("Created by") {
+                Section("LiveContainer was created by") {
                     ForEach(KestrelCredits.liveContainerPeople, id: \.0) { person in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(person.0).font(.body.weight(.medium))
@@ -85,7 +110,7 @@ struct CreditsApp: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Section("LiveContainer builds on") {
+                Section("Also includes") {
                     ForEach(KestrelCredits.thirdParty, id: \.0) { item in
                         VStack(alignment: .leading, spacing: 2) {
                             Text(item.0)
@@ -99,11 +124,11 @@ struct CreditsApp: View {
                 } header: {
                     Text("License")
                 } footer: {
-                    Text("LiveContainer is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, version 3. It is distributed WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. Kestrel OS is a modified version of LiveContainer (changed Dec 25 2026: the Kestrel OS desktop and apps were added on top), and its complete source code is available under the same license.")
+                    Text("zContainer and LiveContainer are free software: you can redistribute them and/or modify them under the terms of the GNU Affero General Public License as published by the Free Software Foundation, version 3. They are distributed WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. Kestrel OS is a modified version of zContainer (changed Dec 25 2026: the Kestrel OS desktop and apps were added on top), and its complete source code is available under the same license. zContainer's own Settings > About lists the full license texts of its parts.")
                 }
 
                 Section("Kestrel OS") {
-                    Text("The Kestrel OS desktop, Liquid Glass design and built-in apps are the Kestrel OS additions on top of LiveContainer.")
+                    Text("The Kestrel OS desktop, Liquid Glass design and built-in apps are the Kestrel OS additions on top of zContainer.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 }
@@ -129,7 +154,7 @@ struct CreditsApp: View {
     }
 }
 
-/// Shown only for an instant: opening "Apps" switches to LiveContainer's manager.
+/// Shown only for an instant: opening "Apps" switches to zContainer's desktop.
 struct AppsLauncherApp: View {
     var body: some View {
         VStack(spacing: 16) {

@@ -55,7 +55,7 @@ struct ShareExtensionRootView: View {
             } message: {
                 Text(viewModel.errorMessage ?? "")
             }
-            .navigationTitle(Text("LiveContainer"))
+            .navigationTitle(Text("zContainer"))
             .navigationBarTitleDisplayMode(.inline)
         }
     }
@@ -80,6 +80,7 @@ struct ShareExtensionRootView: View {
     }
 
     private func appGridSection(title: String, apps: [ShareApp], includesHiddenUnlockButton: Bool = false) -> some View {
+        // SideStore 固定排在普通应用之后（照 LC）。
         let regularApps = apps.filter { !$0.isBuiltInSideStore }
         let sideStoreApps = apps.filter { $0.isBuiltInSideStore }
         return VStack(alignment: .leading, spacing: 10) {
@@ -174,7 +175,7 @@ private struct ShareAppGridLabel: View {
 
     var body: some View {
         VStack(spacing: 7) {
-            ShareAppIconView(iconURL: app.iconURL)
+            ShareAppIconView(icon: app.iconImage)
                 .frame(width: 52, height: 52)
             Text(app.displayName)
                 .font(.caption)
@@ -193,7 +194,7 @@ private struct ShareInstallGridEntry: View {
 
     var body: some View {
         Button {
-            Task { await viewModel.installSharedFileInLiveContainer(context: extensionContext) }
+            Task { await viewModel.installSharedItemInLiveContainer(context: extensionContext) }
         } label: {
             VStack(spacing: 7) {
                 Image(systemName: "square.and.arrow.down")
@@ -216,12 +217,12 @@ private struct ShareInstallGridEntry: View {
 }
 
 private struct ShareAppIconView: View {
-    let iconURL: URL?
+    let icon: UIImage?
 
     var body: some View {
         GeometryReader { geometry in
-            if let iconURL, let image = UIImage(contentsOfFile: iconURL.path) {
-                Image(uiImage: image)
+            if let icon {
+                Image(uiImage: icon)
                     .resizable()
                     .aspectRatio(contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: geometry.size.width * 0.2667, style: .continuous))
@@ -249,7 +250,7 @@ private struct ShareContainerSelectionView: View {
                     Task { await viewModel.launch(app: app, container: container, context: extensionContext) }
                 } label: {
                     HStack(spacing: 12) {
-                        ShareAppIconView(iconURL: app.iconURL)
+                        ShareAppIconView(icon: app.iconImage)
                             .frame(width: 36, height: 36)
                         Text(container.name)
                             .foregroundStyle(.primary)

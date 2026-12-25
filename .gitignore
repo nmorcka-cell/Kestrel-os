@@ -6,7 +6,12 @@ packages/
 *.xcarchive
 xcuserdata
 Resources/Frameworks/OpenSSL.framework
-apps_nightly.json
-Dependencies/OpenSSL.xcframework
+
+# Linux build (Scripts/zc)
+/build/
+
+__pycache__/
+*.pyc
+
 Payload/
 *.ipa

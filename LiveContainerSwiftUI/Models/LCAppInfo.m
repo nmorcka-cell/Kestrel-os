@@ -7,6 +7,44 @@
 #import "LCUtils.h"
 #import "../../LiveContainer/LCSharedUtils.h"
 
+// Documents/Logs/ZCSS.log writer (LiveContainer/LCBootstrap.m).
+extern void ZCSSLog(NSString *message);
+
+// Whether every Mach-O in the bundle that has an arm64 slice
+// passes the kernel signature check. A bundle whose signing
+// stopped halfway can have a valid main executable and broken
+// frameworks, so the main executable alone proves nothing.
+static bool LCVerifyBundleSignatures(NSString* appPath, NSString** failedPathOut) {
+    NSFileManager* fm = NSFileManager.defaultManager;
+    NSDirectoryEnumerator* enumerator = [fm enumeratorAtURL:[NSURL fileURLWithPath:appPath]
+                                 includingPropertiesForKeys:@[NSURLIsRegularFileKey] options:0 errorHandler:nil];
+    for (NSURL* fileURL in enumerator) {
+        NSNumber* isRegularFile = nil;
+        if (![fileURL getResourceValue:&isRegularFile forKey:NSURLIsRegularFileKey error:nil] || !isRegularFile.boolValue) {
+            continue;
+        }
+        if ([fileURL.lastPathComponent containsString:@".zc-signing-"]) {
+            continue;
+        }
+        __block bool hasArm64Slice = false;
+        LCParseMachO(fileURL.path.UTF8String, true, ^(const char *path, struct mach_header_64 *header, int fd, void *filePtr, uint64_t size) {
+            if (header->cputype == CPU_TYPE_ARM64) {
+                hasArm64Slice = true;
+            }
+        });
+        if (!hasArm64Slice) {
+            continue;
+        }
+        if (!checkCodeSignature(fileURL.path.UTF8String)) {
+            if (failedPathOut) {
+                *failedPathOut = fileURL.path;
+            }
+            return false;
+        }
+    }
+    return true;
+}
+
 
 @implementation LCAppInfo
 
@@ -75,25 +113,28 @@
 }
 
 - (NSMutableArray<NSString *>*)urlSchemes {
-    // find all url schemes
-    NSMutableArray* urlSchemes = [[NSMutableArray alloc] init];
-    int nowSchemeCount = 0;
-    if (_infoPlist[@"CFBundleURLTypes"]) {
-        NSMutableArray* urlTypes = _infoPlist[@"CFBundleURLTypes"];
-
-        for(int i = 0; i < [urlTypes count]; ++i) {
-            NSMutableDictionary* nowUrlType = [urlTypes objectAtIndex:i];
-            if (!nowUrlType[@"CFBundleURLSchemes"]){
-                continue;
-            }
-            NSMutableArray *schemes = nowUrlType[@"CFBundleURLSchemes"];
-            for(int j = 0; j < [schemes count]; ++j) {
-                [urlSchemes insertObject:[schemes objectAtIndex:j] atIndex:nowSchemeCount];
-                ++nowSchemeCount;
+    // Every URL scheme the app declares, in order. The types are checked, as
+    // a value an app got wrong would otherwise crash zContainer each time it
+    // starts, before the app could be removed.
+    NSMutableArray<NSString *> *urlSchemes = [[NSMutableArray alloc] init];
+    NSArray *urlTypes = _infoPlist[@"CFBundleURLTypes"];
+    if (![urlTypes isKindOfClass:NSArray.class]) {
+        return urlSchemes;
+    }
+    for (NSDictionary *urlType in urlTypes) {
+        if (![urlType isKindOfClass:NSDictionary.class]) {
+            continue;
+        }
+        NSArray *schemes = urlType[@"CFBundleURLSchemes"];
+        if (![schemes isKindOfClass:NSArray.class]) {
+            continue;
+        }
+        for (NSString *scheme in schemes) {
+            if ([scheme isKindOfClass:NSString.class]) {
+                [urlSchemes addObject:scheme];
             }
         }
     }
-    
     return urlSchemes;
 }
 
@@ -110,15 +151,17 @@
 }
 
 - (NSString*)version {
-    NSString* version = _infoPlist[@"CFBundleShortVersionString"];
-    if (!version) {
-        version = _infoPlist[@"CFBundleVersion"];
+    // A version some apps write as a number is read as one.
+    for (NSString *key in @[@"CFBundleShortVersionString", @"CFBundleVersion"]) {
+        id version = _infoPlist[key];
+        if ([version isKindOfClass:NSString.class]) {
+            return version;
+        }
+        if ([version isKindOfClass:NSNumber.class]) {
+            return [version stringValue];
+        }
     }
-    if(version) {
-        return version;
-    } else {
-        return @"Unknown";
-    }
+    return @"Unknown";
 }
 
 - (NSString*)bundleIdentifier {
@@ -176,6 +219,9 @@
 }
 
 - (UIImage*)iconIsDarkIcon:(BOOL)isDarkIcon {
+    if (!_bundlePath.length) {
+        return nil;
+    }
     // if icon is already loaded in memory, return it
     if(_cachedIcon && !isDarkIcon) {
         return _cachedIcon;
@@ -187,21 +233,26 @@
     UIImage* uiIcon;
     NSString* cachedIconPath;
     if(isDarkIcon) {
-        cachedIconPath = [_bundlePath stringByAppendingPathComponent:@"LCAppIconDark.png"];
+        cachedIconPath = [_bundlePath stringByAppendingPathComponent:@"LCAppIconDark-v2.png"];
     } else {
-        cachedIconPath = [_bundlePath stringByAppendingPathComponent:@"LCAppIconLight.png"];
+        cachedIconPath = [_bundlePath stringByAppendingPathComponent:@"LCAppIconLight-v2.png"];
     }
     NSURL* cachedIconUrl = [NSURL fileURLWithPath:cachedIconPath];
     
     if([NSFileManager.defaultManager fileExistsAtPath:cachedIconPath]) {
         CGImageRef imageRef = loadCGImageFromURL(cachedIconUrl);
-        uiIcon = [UIImage imageWithCGImage:imageRef];
+        if (imageRef) {
+            uiIcon = [UIImage imageWithCGImage:imageRef];
+            CGImageRelease(imageRef);
+        }
     }
     
     // generate and save icon cache to disk
     if(!uiIcon) {
         uiIcon = [UIImage generateIconForBundleURL:[NSURL fileURLWithPath:_bundlePath] style:isDarkIcon hasBorder:YES];
-        saveCGImage([uiIcon CGImage], cachedIconUrl);
+        if(uiIcon.CGImage) {
+            saveCGImage([uiIcon CGImage], cachedIconUrl);
+        }
     }
     
     // cache icon to memory
@@ -215,18 +266,141 @@
 
 }
 
+// The queue every app's Home Screen icon is drawn on, off the main thread,
+// a few at a time (2.0.0.45): drawn one at a time, a cold start's missing
+// icons trickled in over a second of placeholder tiles; four at once fills
+// a page in a fraction of that without flooding IconServices.
+static dispatch_queue_t LCHomeScreenIconQueue(void) {
+    static dispatch_queue_t queue;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        queue = dispatch_queue_create("LCHomeScreenIcons", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_CONCURRENT, QOS_CLASS_USER_INITIATED, 0));
+    });
+    return queue;
+}
+
+static dispatch_semaphore_t LCHomeScreenIconSemaphore(void) {
+    static dispatch_semaphore_t semaphore;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        semaphore = dispatch_semaphore_create(4);
+    });
+    return semaphore;
+}
+
+// The file the app at `bundlePath` keeps its Home Screen icon in.
+static NSString* LCHomeScreenIconPath(NSString* bundlePath, BOOL isDarkIcon) {
+    // v2 (2.0.0.96): the pipeline changed (no specialIconOptions, dark
+    // icons defringed), and the old fixed names never expired, so the
+    // new names force every icon to be drawn again once.
+    return [bundlePath stringByAppendingPathComponent:isDarkIcon ? @"LCAppHomeScreenIconDark-v2.png" : @"LCAppHomeScreenIconLight-v2.png"];
+}
+
+// The icon saved at `path`, or nil when there's none.
+static UIImage* LCLoadSavedIcon(NSString* path) {
+    if(!path.length || ![NSFileManager.defaultManager fileExistsAtPath:path]) {
+        return nil;
+    }
+    CGImageRef imageRef = loadCGImageFromURL([NSURL fileURLWithPath:path]);
+    if(!imageRef) {
+        return nil;
+    }
+    UIImage* icon = [UIImage imageWithCGImage:imageRef];
+    CGImageRelease(imageRef);
+    return icon;
+}
+
+// Draws the Home Screen icon of the app at `bundlePath` with IconServices and
+// saves it. The file is written in one step, so it's never read half written.
+// Nil when IconServices drew nothing.
+static UIImage* LCDrawHomeScreenIcon(NSString* bundlePath, BOOL isDarkIcon) {
+    if (!bundlePath.length) {
+        return nil;
+    }
+    UIImage* icon = [UIImage generateIconForBundleURL:[NSURL fileURLWithPath:bundlePath] style:isDarkIcon hasBorder:NO];
+    if(!icon.CGImage) {
+        return nil;
+    }
+    [UIImagePNGRepresentation(icon) writeToFile:LCHomeScreenIconPath(bundlePath, isDarkIcon) atomically:YES];
+    return icon;
+}
+
+- (UIImage*)cachedHomeScreenIconIsDarkIcon:(BOOL)isDarkIcon {
+    UIImage* uiIcon = isDarkIcon ? _cachedHomeScreenIconDark : _cachedHomeScreenIcon;
+    if(uiIcon) {
+        return uiIcon;
+    }
+
+    uiIcon = LCLoadSavedIcon(LCHomeScreenIconPath(_bundlePath, isDarkIcon));
+    if(isDarkIcon) {
+        _cachedHomeScreenIconDark = uiIcon;
+    } else {
+        _cachedHomeScreenIcon = uiIcon;
+    }
+    return uiIcon;
+}
+
+- (UIImage*)homeScreenIconIsDarkIcon:(BOOL)isDarkIcon {
+    UIImage* uiIcon = [self cachedHomeScreenIconIsDarkIcon:isDarkIcon];
+    if(uiIcon) {
+        return uiIcon;
+    }
+
+    uiIcon = LCDrawHomeScreenIcon(_bundlePath, isDarkIcon);
+    if(isDarkIcon) {
+        _cachedHomeScreenIconDark = uiIcon;
+    } else {
+        _cachedHomeScreenIcon = uiIcon;
+    }
+    return uiIcon;
+}
+
+- (void)drawHomeScreenIconIsDarkIcon:(BOOL)isDarkIcon completion:(void (^)(void))completion {
+    // Only the path goes to the queue: the icons in memory are only read and
+    // changed on the main thread.
+    NSString* bundlePath = _bundlePath;
+    dispatch_async(LCHomeScreenIconQueue(), ^{
+        dispatch_semaphore_wait(LCHomeScreenIconSemaphore(), DISPATCH_TIME_FOREVER);
+        // An icon asked for again while it waited has been saved by now.
+        UIImage* icon = LCLoadSavedIcon(LCHomeScreenIconPath(bundlePath, isDarkIcon));
+        if(!icon) {
+            icon = LCDrawHomeScreenIcon(bundlePath, isDarkIcon);
+        }
+        dispatch_semaphore_signal(LCHomeScreenIconSemaphore());
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if(icon) {
+                if(isDarkIcon) {
+                    self->_cachedHomeScreenIconDark = icon;
+                } else {
+                    self->_cachedHomeScreenIcon = icon;
+                }
+            }
+            completion();
+        });
+    });
+}
+
 - (void)clearIconCache {
-    NSString* lightModeIconPath = [_bundlePath stringByAppendingPathComponent:@"LCAppIconLight.png"];
-    NSString* darkModeIconPath = [_bundlePath stringByAppendingPathComponent:@"LCAppIconDark.png"];
-    [NSFileManager.defaultManager removeItemAtPath:lightModeIconPath error:nil];
-    [NSFileManager.defaultManager removeItemAtPath:darkModeIconPath error:nil];
+    // Both cache generations: v2 is current, the unsuffixed names are
+    // what builds before 2.0.0.96 left in the bundle.
+    for(NSString* name in @[@"LCAppIconLight-v2.png", @"LCAppIconDark-v2.png",
+                            @"LCAppHomeScreenIconLight-v2.png", @"LCAppHomeScreenIconDark-v2.png",
+                            @"LCAppIconLight.png", @"LCAppIconDark.png",
+                            @"LCAppHomeScreenIconLight.png", @"LCAppHomeScreenIconDark.png"]) {
+        [NSFileManager.defaultManager removeItemAtPath:[_bundlePath stringByAppendingPathComponent:name] error:nil];
+    }
     [self setCachedColor:nil];
     [self setCachedColorDark:nil];
     _cachedIcon = nil;
     _cachedIconDark = nil;
+    _cachedHomeScreenIcon = nil;
+    _cachedHomeScreenIconDark = nil;
 }
 
 - (UIImage *)generateLiveContainerWrappedIconWithStyle:(GeneratedIconStyle)style {
+    if (!_bundlePath.length) {
+        return nil;
+    }
     UIImage* icon = [UIImage generateIconForBundleURL:[NSURL fileURLWithPath:_bundlePath] style:style hasBorder:NO];
     if (![NSUserDefaults.standardUserDefaults boolForKey:@"LCFrameShortcutIcons"]) {
         return icon;
@@ -247,38 +421,38 @@
 - (NSDictionary *)generateWebClipConfigWithContainerId:(NSString*)containerId iconStyle:(GeneratedIconStyle)style{
     NSString* appClipUrl;
     if(containerId) {
-        appClipUrl = [NSString stringWithFormat:@"livecontainer://livecontainer-launch?bundle-name=%@&container-folder-name=%@", self.bundlePath.lastPathComponent, containerId];
+        appClipUrl = [NSString stringWithFormat:@"%@://livecontainer-launch?bundle-name=%@&container-folder-name=%@", LCSharedUtils.hostAppUrlScheme, self.bundlePath.lastPathComponent, containerId];
     } else {
-        appClipUrl = [NSString stringWithFormat:@"livecontainer://livecontainer-launch?bundle-name=%@", self.bundlePath.lastPathComponent];
+        appClipUrl = [NSString stringWithFormat:@"%@://livecontainer-launch?bundle-name=%@", LCSharedUtils.hostAppUrlScheme, self.bundlePath.lastPathComponent];
     }
     
     UIImage* icon = [self generateLiveContainerWrappedIconWithStyle:style];
     
     NSDictionary *payload = @{
         @"FullScreen": @YES,
-        @"Icon": UIImagePNGRepresentation(icon),
+        @"Icon": UIImagePNGRepresentation(icon) ?: [NSData data],
         @"IgnoreManifestScope": @YES,
         @"IsRemovable": @YES,
-        @"Label": self.displayName,
-        @"PayloadDescription": [NSString stringWithFormat:@"Web Clip for launching %@ (%@) in LiveContainer", self.displayName, self.bundlePath.lastPathComponent],
-        @"PayloadDisplayName": self.displayName,
-        @"PayloadIdentifier": self.bundleIdentifier,
+        @"Label": self.displayName ?: @"",
+        @"PayloadDescription": [NSString stringWithFormat:@"Web Clip for launching %@ (%@) in zContainer", self.displayName, self.bundlePath.lastPathComponent],
+        @"PayloadDisplayName": self.displayName ?: @"",
+        @"PayloadIdentifier": self.bundleIdentifier ?: @"",
         @"PayloadType": @"com.apple.webClip.managed",
         @"PayloadUUID": NSUUID.UUID.UUIDString,
         @"PayloadVersion": @(1),
         @"Precomposed": @NO,
-        @"toPayloadOrganization": @"LiveContainer",
+        @"toPayloadOrganization": @"zContainer",
         @"URL": appClipUrl
     };
     return @{
         @"ConsentText": @{
-            @"default": [NSString stringWithFormat:@"This profile installs a web clip which opens %@ (%@) in LiveContainer", self.displayName, self.bundlePath.lastPathComponent]
+            @"default": [NSString stringWithFormat:@"This profile installs a web clip which opens %@ (%@) in zContainer", self.displayName, self.bundlePath.lastPathComponent]
         },
         @"PayloadContent": @[payload],
         @"PayloadDescription": payload[@"PayloadDescription"],
-        @"PayloadDisplayName": self.displayName,
-        @"PayloadIdentifier": self.bundleIdentifier,
-        @"PayloadOrganization": @"LiveContainer",
+        @"PayloadDisplayName": self.displayName ?: @"",
+        @"PayloadIdentifier": self.bundleIdentifier ?: @"",
+        @"PayloadOrganization": @"zContainer",
         @"PayloadRemovalDisallowed": @(NO),
         @"PayloadType": @"Configuration",
         @"PayloadUUID": @"345097fb-d4f7-4a34-ab90-2e3f1ad62eed",
@@ -293,15 +467,60 @@
 
 }
 
+- (NSString *)executableProblem {
+    NSString *execPath = [NSString stringWithFormat:@"%@/%@", self.bundlePath, _infoPlist[@"CFBundleExecutable"]];
+    __block bool isEncrypted = false;
+    NSString *error = LCParseMachO(execPath.UTF8String, true, ^(const char *path, struct mach_header_64 *header, int fd, void *filePtr, uint64_t size) {
+        isEncrypted |= LCIsMachOEncrypted(header);
+    });
+    if (error) {
+        return error;
+    }
+    if (isEncrypted) {
+        return @"The app you tried to install is encrypted. Please provide decrypted app.";
+    }
+    return nil;
+}
+
+- (bool)signVerified {
+    return [_info[@"ZCSignVerified"] boolValue];
+}
+- (void)setSignVerified:(bool)signVerified {
+    _info[@"ZCSignVerified"] = @(signVerified);
+    [self save];
+}
+
 - (void)patchExecAndSignIfNeedWithCompletionHandler:(void(^)(bool success, NSString* errorInfo))completetionHandler progressHandler:(void(^)(NSProgress* progress))progressHandler forceSign:(BOOL)forceSign {
-    [NSUserDefaults.standardUserDefaults setObject:@(YES) forKey:@"SigningInProgress"];
+    // Every exit goes through finish, which clears the marker
+    // and calls the completion once. The marker names the app
+    // being signed, so a launch that finds it can re-sign that
+    // app instead of reporting zContainer itself as damaged.
+    __block bool finished = false;
+    void (^finish)(bool, NSString*) = ^(bool success, NSString* errorInfo) {
+        if (finished) {
+            return;
+        }
+        finished = true;
+        NSUserDefaults* defaults = NSUserDefaults.standardUserDefaults;
+        [defaults removeObjectForKey:@"SigningInProgress"];
+        [defaults removeObjectForKey:@"SigningInProgressBundle"];
+        [defaults removeObjectForKey:@"SigningInProgressAt"];
+        completetionHandler(success, errorInfo);
+    };
+    NSUserDefaults* defaults = NSUserDefaults.standardUserDefaults;
+    [defaults setObject:@(YES) forKey:@"SigningInProgress"];
+    [defaults setObject:(self.relativeBundlePath ?: self.bundlePath.lastPathComponent ?: @"") forKey:@"SigningInProgressBundle"];
+    [defaults setObject:[NSDate date] forKey:@"SigningInProgressAt"];
     NSString *appPath = self.bundlePath;
+    if (!appPath.length) {
+        finish(NO, @"Info.plist not found");
+        return;
+    }
 
     NSMutableDictionary *info = _info;
     NSMutableDictionary *infoPlist = _infoPlist;
     if (!info) {
-        [NSUserDefaults.standardUserDefaults removeObjectForKey:@"SigningInProgress"];
-        completetionHandler(NO, @"Info.plist not found");
+        finish(NO, @"Info.plist not found");
         return;
     }
     NSFileManager* fm = NSFileManager.defaultManager;
@@ -313,10 +532,20 @@
     if (needPatch || forceSign) {
         // copy-delete-move to avoid EXC_BAD_ACCESS (SIGKILL - CODESIGNING)
         NSString *backupPath = [NSString stringWithFormat:@"%@/%@_LiveContainerPatchBackUp", appPath, _infoPlist[@"CFBundleExecutable"]];
-        NSError *err;
-        [fm copyItemAtPath:execPath toPath:backupPath error:&err];
-        [fm removeItemAtPath:execPath error:&err];
-        [fm moveItemAtPath:backupPath toPath:execPath error:&err];
+        NSError *err = nil;
+        if ([fm fileExistsAtPath:execPath]) {
+            // a backup left by an interrupted run is stale while the executable still exists
+            [fm removeItemAtPath:backupPath error:nil];
+            // only delete the executable once its copy exists
+            if (![fm copyItemAtPath:execPath toPath:backupPath error:&err]) {
+                [fm removeItemAtPath:backupPath error:nil];
+                finish(NO, err.localizedDescription);
+                return;
+            }
+            [fm removeItemAtPath:execPath error:nil];
+        }
+        // also puts the executable back when an earlier run stopped between the delete and the move
+        [fm moveItemAtPath:backupPath toPath:execPath error:nil];
     }
     
     bool is32bit = false;
@@ -334,9 +563,6 @@
                 if(patchResult & (PATCH_EXEC_RESULT_SEG_COUNT_MISMATCH | PATCH_EXEC_RESULT_MISALIGNED_LINKEDIT_STRING_POOL)) {
                     info[@"segCountMismatch"] = @YES;
                 }
-            } else {
-                // fix #1803: to make Security's codesign happy we change all slices' file type to MH_DYLIB
-                header->filetype = MH_DYLIB;
             }
             isEncrypted |= LCIsMachOEncrypted(header);
         });
@@ -345,8 +571,7 @@
             error = @"The app you tried to install is encrypted. Please provide decrypted app.";
         }
         if (error) {
-            [NSUserDefaults.standardUserDefaults removeObjectForKey:@"SigningInProgress"];
-            completetionHandler(NO, error);
+            finish(NO, error);
             return;
         }
         self.is32bit = is32bit;
@@ -357,105 +582,82 @@
             self.classicMode = YES;
             self.spoofSDKVersion = YES;
         }
-        error = [self patchGuestExtensions];
-        if (error) {
-            [NSUserDefaults.standardUserDefaults removeObjectForKey:@"SigningInProgress"];
-            completetionHandler(NO, error);
-            return;
-        }
         info[@"LCPatchRevision"] = @(currentPatchRev);
+        // The patch rewrote the executable: nothing in the
+        // bundle counts as verified until the sign below passes.
+        info[@"ZCSignVerified"] = @NO;
         forceSign = true;
-        
+
         [self save];
     }
 
     if (!LCSharedUtils.certificatePassword || self.is32bit || self.dontSign) {
-        [NSUserDefaults.standardUserDefaults removeObjectForKey:@"SigningInProgress"];
-        completetionHandler(YES, nil);
+        finish(YES, nil);
         return;
     }
 
-    // check if iOS think this app's signature is valid, if so, we can skip any further signature check
+    // Skip signing only when the whole bundle is known good:
+    // either an earlier sign verified every Mach-O, or this
+    // launch verifies them now. A valid main executable alone
+    // used to skip signing even when a stopped sign had left
+    // broken frameworks behind (2.0.0.42).
     NSString* executablePath = [appPath stringByAppendingPathComponent:infoPlist[@"CFBundleExecutable"]];
     if(!forceSign) {
-        bool signatureValid = checkCodeSignature(executablePath.UTF8String);
-        
-        if(signatureValid) {
-            [NSUserDefaults.standardUserDefaults removeObjectForKey:@"SigningInProgress"];
-            completetionHandler(YES, nil);
+        if (self.signVerified && checkCodeSignature(executablePath.UTF8String)) {
+            finish(YES, nil);
             return;
         }
+        NSString* failedPath = nil;
+        if (LCVerifyBundleSignatures(appPath, &failedPath)) {
+            self.signVerified = YES;
+            finish(YES, nil);
+            return;
+        }
+        ZCSSLog([NSString stringWithFormat:@"[ZC] sign: bundle %@ failed verification at %@, re-signing", appPath.lastPathComponent, failedPath.lastPathComponent ?: @"?"]);
     }
-    
+
     if (!LCUtils.certificateData) {
-        [NSUserDefaults.standardUserDefaults removeObjectForKey:@"SigningInProgress"];
-        completetionHandler(NO, @"lc.signer.noCertificateFoundErr");
+        finish(NO, @"lc.signer.noCertificateFoundErr");
         return;
     }
-    
-    NSURL *appPathURL = [NSURL fileURLWithPath:appPath];
-    NSProgress *progress = [LCUtils signAppBundleWithURL:appPathURL completionHandler:^(BOOL success, NSError *error) {
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [NSUserDefaults.standardUserDefaults removeObjectForKey:@"SigningInProgress"];
-            if (!success) {
-                completetionHandler(NO, error.localizedDescription);
-            } else if (!checkCodeSignature(executablePath.UTF8String)) {
-                completetionHandler(NO, @"lc.signer.latestCertificateInvalidErr");
-            } else {
-                completetionHandler(YES, error.localizedDescription);
+
+    // Sign app if JIT-less is set up
+        NSURL *appPathURL = [NSURL fileURLWithPath:appPath];
+            void (^signCompletionHandler)(BOOL success, NSError *error)  = ^(BOOL success, NSError *_Nullable error) {
+                dispatch_async(dispatch_get_main_queue(), ^{
+                    if(!success) {
+                        finish(NO, error.localizedDescription);
+                    } else {
+                        NSString* failedPath = nil;
+                        if (LCVerifyBundleSignatures(appPath, &failedPath)) {
+                            self.signVerified = YES;
+                            finish(YES, [error localizedDescription]);
+                        } else {
+                            ZCSSLog([NSString stringWithFormat:@"[ZC] sign: bundle %@ signed but %@ failed verification", appPath.lastPathComponent, failedPath.lastPathComponent ?: @"?"]);
+                            finish(NO, @"lc.signer.latestCertificateInvalidErr");
+                        }
+                    }
+                });
+            };
+
+            __block NSProgress *progress = [LCUtils signAppBundleWithZSign:appPathURL completionHandler:signCompletionHandler];
+
+            if (progress) {
+                progressHandler(progress);
             }
-        });
-    }];
-    if (progress) {
-        progressHandler(progress);
-    }
-}
 
-- (NSString *)patchGuestExtensions {
-    NSFileManager *fm = NSFileManager.defaultManager;
-    NSString *pluginsPath = [self.bundlePath stringByAppendingPathComponent:@"PlugIns"];
-    NSArray *plugins = [fm contentsOfDirectoryAtPath:pluginsPath error:nil];
-    for (NSString *name in plugins) {
-        if (![name.pathExtension isEqualToString:@"appex"]) continue;
-        NSString *bundlePath = [pluginsPath stringByAppendingPathComponent:name];
-        NSDictionary *plist = [NSDictionary dictionaryWithContentsOfFile:[bundlePath stringByAppendingPathComponent:@"Info.plist"]];
-
-        // copy remove rename
-        NSString *executable = plist[@"CFBundleExecutable"];
-        NSString *path = [bundlePath stringByAppendingPathComponent:executable];
-        NSString *temporaryPath = [path stringByAppendingString:@".lcpatch"];
-        NSError *fileError = nil;
-        [fm removeItemAtPath:temporaryPath error:nil];
-        if (![fm copyItemAtPath:path toPath:temporaryPath error:&fileError]) return fileError.localizedDescription;
-        
-        __block BOOL hasARM64 = NO;
-        __block BOOL encrypted = NO;
-        __block BOOL mismatch = NO;
-        NSString *error = LCParseMachO(temporaryPath.fileSystemRepresentation, false, ^(const char *slicePath, struct mach_header_64 *header, int fd, void *filePtr, uint64_t size) {
-            if (header->cputype == CPU_TYPE_ARM64) {
-                hasARM64 = YES;
-                encrypted |= LCIsMachOEncrypted(header);
-                if (!encrypted) {
-                    int patchResult = LCPatchExecSlice(path.fileSystemRepresentation, header, size, false);
-                    mismatch |= (patchResult & (PATCH_EXEC_RESULT_SEG_COUNT_MISMATCH | PATCH_EXEC_RESULT_MISALIGNED_LINKEDIT_STRING_POOL)) != 0;
+            // A signer that never calls back must not hold the
+            // marker (or the install) forever. Signing a large
+            // bundle takes minutes; fifteen is far past any real
+            // run. A late callback after the timeout is dropped
+            // by finish's once-guard, and the next launch's
+            // verification settles the bundle either way.
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(900 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                if (!finished) {
+                    ZCSSLog([NSString stringWithFormat:@"[ZC] sign: bundle %@ timed out after 900s", appPath.lastPathComponent]);
+                    finish(NO, @"Signing timed out");
                 }
-            } else {
-                // fix #1803: to make Security's codesign happy we change all slices' flie type to MH_DYLIB
-                header->filetype = MH_DYLIB;
-            }
-        });
-        if (!error && (!hasARM64 || encrypted)) {
-            error = [NSString stringWithFormat:@"%@ requires a decrypted arm64 executable", name];
-        }
-        if (!error && ![fm replaceItemAtURL:[NSURL fileURLWithPath:path] withItemAtURL:[NSURL fileURLWithPath:temporaryPath] backupItemName:nil options:0 resultingItemURL:nil error:&fileError]) {
-            error = fileError.localizedDescription;
-        }
-        [fm removeItemAtPath:temporaryPath error:nil];
-        if (error) return error;
-        // Keep extension-specific loader information separate from the app's.
-        [@{@"segCountMismatch": @(mismatch)} writeToFile:[bundlePath stringByAppendingPathComponent:@"LCAppExtension.plist"] atomically:YES];
-    }
-    return nil;
+            });
 }
 
 - (bool)isJITNeeded {
@@ -465,20 +667,24 @@
         return NO;
     }
 }
-
-- (bool)helperProcessesSupport {
-    // Preserve settings saved before this feature was renamed.
-    return [_info[@"helperProcessesSupport"] boolValue];
-}
-
-- (void)setHelperProcessesSupport:(bool)enabled {
-    _info[@"helperProcessesSupport"] = @(enabled);
-    [self save];
-}
 - (void)setIsJITNeeded:(bool)isJITNeeded {
     _info[@"isJITNeeded"] = [NSNumber numberWithBool:isJITNeeded];
     [self save];
     
+}
+
+- (bool)zcKeepScreenAwake {
+    if(_info[@"zcKeepScreenAwake"] != nil) {
+        return [_info[@"zcKeepScreenAwake"] boolValue];
+    } else {
+        // Apps are selected one by one under the
+        // master switch (2.0.0.58): absent is off.
+        return NO;
+    }
+}
+- (void)setZcKeepScreenAwake:(bool)zcKeepScreenAwake {
+    _info[@"zcKeepScreenAwake"] = [NSNumber numberWithBool:zcKeepScreenAwake];
+    [self save];
 }
 
 - (bool)classicMode {
@@ -511,8 +717,11 @@
         return cachedMode.unsignedIntegerValue;
     }
 
+    if (!self.bundlePath.length) {
+        return 0;
+    }
     NSError *error = nil;
-    NSNumber *mode = LCGetDefaultClassicMode([NSURL fileURLWithPath:self.bundlePath]);
+    NSNumber *mode = LCGetDefaultClassicMode([NSURL fileURLWithPath:self.bundlePath]) ?: @0;
 
     _info[@"LCClassicModeCache"] = @{
         @"defaultClassicMode": mode,
@@ -570,6 +779,14 @@
 }
 - (void)setHideLiveContainer:(bool)hideLiveContainer {
     _info[@"hideLiveContainer"] = [NSNumber numberWithBool:hideLiveContainer];
+    [self save];
+}
+
+- (bool)hideHomeButton {
+    return [_info[@"hideHomeButton"] boolValue];
+}
+- (void)setHideHomeButton:(bool)hideHomeButton {
+    _info[@"hideHomeButton"] = [NSNumber numberWithBool:hideHomeButton];
     [self save];
 }
 

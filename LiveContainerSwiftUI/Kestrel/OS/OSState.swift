@@ -119,7 +119,7 @@ final class OSState: ObservableObject {
     }
 
     func open(_ app: AppID, from iconFrame: CGRect? = nil) {
-        // "Apps" is LiveContainer's real app manager, not a pretend window.
+        // "Apps" is zContainer's real app desktop, not a pretend window.
         if app == .apps {
             withAnimation(appSpring) {
                 showSearch = false

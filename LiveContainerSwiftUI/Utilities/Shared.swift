@@ -20,14 +20,24 @@ struct LCPath {
     public static let dataPath = docPath.appendingPathComponent("Data/Application")
     public static let appGroupPath = docPath.appendingPathComponent("Data/AppGroup")
     public static let tweakPath = docPath.appendingPathComponent("Tweaks")
+
+    /// Everything zContainer's own modules keep on disk lives
+    /// under ZCModules/ (2.0.0.25), one folder per module, so
+    /// the Documents root stays Applications/Data/Tweaks/Logs
+    /// plus this. ZCModulesMigration moves the pre-.25
+    /// locations in and keeps the translator's legacy read
+    /// path working through a link.
+    public static let zcModulesPath = docPath.appendingPathComponent("ZCModules")
+    /// StikJIT's DDI cache, pairing file and settings.
+    public static let stikJITPath = zcModulesPath.appendingPathComponent("StikJIT")
+    /// The 汉化词表 and its backup.
+    public static let translatorTablePath = zcModulesPath.appendingPathComponent("SideStoreTranslator")
+    /// Host-stored module settings declarations' values.
+    public static let moduleSettingsPath = zcModulesPath.appendingPathComponent("Settings")
     
     public static let lcGroupDocPath = {
-        let fm = FileManager()
-        // it seems that Apple don't want to create one for us, so we just borrow our Store's
+        // Without an app group, shared apps live with the private ones.
         if let appGroupPathUrl = LCSharedUtils.appGroupPath() {
-            return appGroupPathUrl.appendingPathComponent("LiveContainer")
-        } else if let appGroupPathUrl =
-                    FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.com.SideStore.SideStore") {
             return appGroupPathUrl.appendingPathComponent("LiveContainer")
         } else {
             return docPath
@@ -37,7 +47,25 @@ struct LCPath {
     public static let lcGroupDataPath = lcGroupDocPath.appendingPathComponent("Data/Application")
     public static let lcGroupAppGroupPath = lcGroupDocPath.appendingPathComponent("Data/AppGroup")
     public static let lcGroupTweakPath = lcGroupDocPath.appendingPathComponent("Tweaks")
+
+    /// The folder an app's `relativeBundlePath` names:
+    /// a plain folder name inside Applications.
+    public static func bundleURL(relativePath: String, isShared: Bool) -> URL {
+        return (isShared ? lcGroupBundlePath : bundlePath).appending(path: relativePath, directoryHint: .isDirectory)
+    }
     
+    /// Guest data folders show in the Files app
+    /// (2.0.0.80): .78 hid Data by mistake — Jonny
+    /// manages guest data there himself. Clearing
+    /// the hidden flag .78 set brings Data back
+    /// without moving a byte of guest data.
+    public static func showGuestDataInFiles() {
+        for base in [docPath, lcGroupDocPath] {
+            let data = base.appendingPathComponent("Data") as NSURL
+            try? data.setResourceValue(false, forKey: .isHiddenKey)
+        }
+    }
+
     public static func ensureAppGroupPaths() throws {
         let fm = FileManager()
         if !fm.fileExists(atPath: LCPath.lcGroupBundlePath.path) {
@@ -53,17 +81,24 @@ struct LCPath {
 }
 
 class SharedModel: ObservableObject {
-    @Published var selectedTab: LCTabIdentifier = .apps
-    @Published var deepLink: URL?
-    
     @Published var isHiddenAppUnlocked = false
+
+    /// Locks the hidden apps again (2.0.0.98, Jonny): one
+    /// Face ID shows them once — leaving search, going to
+    /// the background, locking the phone, or opening one
+    /// ends the showing, and the next look asks again.
+    /// Only the showing locks; a hidden guest already in
+    /// front keeps running untouched.
+    func relockHiddenApps(reason: String) {
+        guard isHiddenAppUnlocked else { return }
+        isHiddenAppUnlocked = false
+        LCUtils.zcLog("[ZC] hidden apps relocked: \(reason)")
+    }
     @Published var developerMode = false
     // 0 = current liveContainer is the primary one,
     // 2 = current liveContainer is not the primary one
     @Published var multiLCStatus = 0
     @Published var isJITModalOpen = false
-    
-    @Published var enableMultipleWindow = false
 
     @Published var appDataFolderNames: [String] = []
     @Published var tweakFolderNames: [String] = []
@@ -78,8 +113,11 @@ class SharedModel: ObservableObject {
         UIDevice.current.userInterfaceIdiom == .phone
     }()
     
+    // 系统自己的玻璃判定（_UISolariumEnabled），与上游 LC 一致：它已
+    // 把 SDK 链接版本与 UIDesignRequiresCompatibility 都算在内，比
+    // 手写 SDK 版本+兼容开关的组合更准。
     static let isLiquidGlassEnabled: Bool = {
-        if let symbol = dlsym(UnsafeMutableRawPointer(bitPattern:-2), "_UISolariumEnabled") {
+        if let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "_UISolariumEnabled") {
             return unsafeBitCast(symbol, to: (@convention(c) () -> Bool).self)()
         }
         return false
@@ -90,7 +128,7 @@ class SharedModel: ObservableObject {
     public static let keychainAccessGroupCount = 128
     
     func updateMultiLCStatus() {
-        if LCUtils.appUrlScheme()?.lowercased() != "livecontainer" {
+        if LCUtils.appUrlScheme()?.lowercased() != LCSharedUtils.hostAppUrlScheme().lowercased() {
             multiLCStatus = 2
         } else {
             multiLCStatus = 0
@@ -185,64 +223,19 @@ extension String: @retroactive LocalizedError {
 }
 
 extension UTType {
-    static let ipa = UTType(filenameExtension: "ipa")!
-    static let tipa = UTType(filenameExtension: "tipa")!
+    /// The declared IPA type (.114): without the
+    /// UTImportedTypeDeclarations entry in Info.plist,
+    /// UTType(filenameExtension:) minted a dynamic type
+    /// the document picker couldn't match against files
+    /// Files tags com.apple.itunes.ipa, so a local IPA
+    /// could be greyed out or handed over unrecognized.
+    /// .tipa is declared under the same type.
+    static let ipa = UTType("com.apple.itunes.ipa") ?? UTType(filenameExtension: "ipa") ?? .data
+    static let tipa = UTType(filenameExtension: "tipa") ?? ipa
     static let dylib = UTType(filenameExtension: "dylib")!
-    static let deb = UTType(filenameExtension: "deb")!
     static let lcFramework = UTType(filenameExtension: "framework", conformingTo: .package)!
     static let p12 = UTType(filenameExtension: "p12")!
 }
-
-extension Color {
-    func readableTextColor() -> Color {
-        let color = Color(.systemBackground)
-        let percentage = 0.5
-        
-        // https://stackoverflow.com/a/78649412
-        let components1 = UIColor(self).cgColor.components!
-        var bgR: CGFloat = 0, bgG: CGFloat = 0, bgB: CGFloat = 0, bgA: CGFloat = 0
-        UIColor(color).getRed(&bgR, green: &bgG, blue: &bgB, alpha: &bgA)
-        var red = (1.0 - percentage) * components1[0] + percentage * bgR
-        var green = (1.0 - percentage) * components1[1] + percentage * bgG
-        var blue = (1.0 - percentage) * components1[2] + percentage * bgB
-        //var alpha = (1.0 - percentage) * components1[3] + percentage * bgA
-        //UIColor(mix(with: Color(.systemBackground), by: 0.5)).getRed(&red, green: &green, blue: &blue, alpha: &alpha)
-        
-        let brightness = (0.2126*red + 0.7152*green + 0.0722*blue);
-        let brightnessOffset = brightness < 0.5 ? 0.4 : -0.4
-        red = min(Double(red) + brightnessOffset, 1.0)
-        green = min(Double(green) + brightnessOffset, 1.0)
-        blue = min(Double(blue) + brightnessOffset, 1.0)
-        return Color(red: red, green: green, blue: blue)
-    }
-}
-
-struct ImageDocument: FileDocument {
-    var data: Data
-    
-    static var readableContentTypes: [UTType] {
-        [UTType.image] // Specify that the document supports image files
-    }
-    
-    // Initialize with data
-    init(uiImage: UIImage) {
-        self.data = uiImage.pngData()!
-    }
-    
-    // Function to read the data from the file
-    init(configuration: ReadConfiguration) throws {
-        guard let data = configuration.file.regularFileContents else {
-            throw CocoaError(.fileReadCorruptFile)
-        }
-        self.data = data
-    }
-    
-    // Write data to the file
-    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
-        return FileWrapper(regularFileWithContents: data)
-    }
-}
-
 
 struct SiteAssociationDetailItem : Codable {
     var appID: String?
@@ -278,20 +271,6 @@ struct SiteAssociation : Codable {
 }
 
 
-struct JITStreamerEBLaunchAppResponse : Codable {
-    let ok: Bool
-    let launching: Bool
-    let position: Int?
-    let error: String?
-}
-
-struct JITStreamerEBStatusResponse : Codable {
-    let ok: Bool
-    let done: Bool
-    let position: Int?
-    let error: String?
-}
-
 struct JITStreamerEBMountResponse : Codable {
     let ok: Bool
     let mounting: Bool
@@ -299,17 +278,6 @@ struct JITStreamerEBMountResponse : Codable {
 }
 
 
-
-extension NSNotification {
-    static let InstallAppNotification = Notification.Name.init("InstallAppNotification")
-}
-
-public enum LCTabIdentifier: Hashable {
-    case sources
-    case apps
-    case tweaks
-    case settings
-}
 
 
 enum BatchMoveError: LocalizedError {

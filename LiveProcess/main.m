@@ -11,9 +11,6 @@
 #import "../LiveContainer/utils.h"
 #import "../LiveContainer/Tweaks/Tweaks.h"
 #import "../SideStoreSupport/XPCServer.h"
-#import "../LiveContainer/LivePlugInSupport/PrivateXPC.h"
-#import "../LiveContainer/LivePlugInSupport/LivePlugInServer.h"
-#import "../LiveContainer/LCSharedUtils.h"
 
 @interface LiveProcessHandler : NSObject<NSExtensionRequestHandling>
 @end
@@ -45,61 +42,102 @@ int LiveProcessMain(int argc, char *argv[]) {
     NSDictionary *appInfo = LiveProcessHandler.retrievedAppInfo;
     NSCAssert(appInfo, @"Failed to retrieve app info");
     
-    // Check if we received a request to execute a custom payload
-    NSString *customPayloadDylib = appInfo[@"customPayloadDylib"];
-    if(customPayloadDylib) {
-        void *handle = dlopen(customPayloadDylib.fileSystemRepresentation, RTLD_LAZY);
-        NSCAssert(appInfo, @"Failed to load custom payload dylib at path: %@", customPayloadDylib);
-        
-        NSString *customPayloadEntry = appInfo[@"customPayloadEntry"];
-        NSCAssert(customPayloadEntry, @"Missing customPayloadEntry");
-        int (*payloadEntry)(int, char **, char **, char **) = dlsym(handle, customPayloadEntry.UTF8String);
-        return payloadEntry(argc, argv, _envp, _apple);
-    }
-    
-    NSLog(@"Retrieved app info: %@", appInfo);
-    // Set LiveContainer's home path
+    // The home path and the security-scoped bookmarks resolve
+    // before the custom payload branch: a payload (the built-in
+    // JIT module) lives under the host's Documents/Tweaks, which
+    // this extension process can only reach through the bookmarks
+    // the host issued for it.
     setenv("LP_HOME_PATH", getenv("HOME"), 1);
     const char *overrideHomePath = [appInfo[@"lcHomePath"] fileSystemRepresentation];
     if(overrideHomePath) setenv("LC_HOME_PATH", overrideHomePath, 1);
-    // Pass selected app info to user defaults
-    NSUserDefaults *lcUserDefaults = NSUserDefaults.standardUserDefaults;
-    [lcUserDefaults setObject:appInfo[@"hostUrlScheme"] forKey:@"hostUrlScheme"];
-    [lcUserDefaults setObject:appInfo[@"launchAppUrlScheme"] forKey:@"launchAppUrlScheme"];
-    [lcUserDefaults setObject:appInfo[@"selected"] forKey:@"selected"];
-    [lcUserDefaults setObject:appInfo[@"selectedContainer"] forKey:@"selectedContainer"];
-    
+
     bool access = false;
     NSArray* bookmarks = appInfo[@"bookmarks"];
     NSMutableArray<NSURL *>* bookmarkedUrls = [NSMutableArray array];
     for(int i = 0; i < bookmarks.count; i++) {
         bool isStale = false;
         NSError* error = nil;
-        bookmarkedUrls[i] = [NSURL URLByResolvingBookmarkData:bookmarks[i] options:0 relativeToURL:nil bookmarkDataIsStale:&isStale error:&error];
-        access = [bookmarkedUrls[i] startAccessingSecurityScopedResource];
+        NSURL *resolved = [NSURL URLByResolvingBookmarkData:bookmarks[i] options:0 relativeToURL:nil bookmarkDataIsStale:&isStale error:&error];
+        if (resolved) {
+            [bookmarkedUrls addObject:resolved];
+            access = [resolved startAccessingSecurityScopedResource];
+        }
     }
-    
+
+    // Check if we received a request to execute a custom payload
+    NSString *customPayloadDylib = appInfo[@"customPayloadDylib"];
+    if(customPayloadDylib) {
+        void *handle = dlopen(customPayloadDylib.fileSystemRepresentation, RTLD_LAZY);
+        if (!handle) {
+            // The appex sandbox refuses to mmap code out of
+            // Documents whoever signed it (2.0.0.22): retry
+            // with the same framework from the host bundle's
+            // Frameworks/, which loads.
+            NSArray<NSString *> *parts = customPayloadDylib.pathComponents;
+            if (parts.count >= 2) {
+                NSString *bundlePath = NSBundle.mainBundle.bundlePath;
+                if ([bundlePath hasSuffix:@".appex"]) {
+                    bundlePath = bundlePath.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent;
+                }
+                NSString *bundledPayload = [[bundlePath stringByAppendingPathComponent:@"Frameworks"]
+                    stringByAppendingPathComponent:[NSString pathWithComponents:@[parts[parts.count - 2], parts[parts.count - 1]]]];
+                if (![bundledPayload isEqualToString:customPayloadDylib] &&
+                    [NSFileManager.defaultManager fileExistsAtPath:bundledPayload]) {
+                    NSLog(@"[ZC] custom payload dlopen failed at %@ (%s); retrying bundled %@", customPayloadDylib, dlerror() ?: "?", bundledPayload);
+                    handle = dlopen(bundledPayload.fileSystemRepresentation, RTLD_LAZY);
+                    if (handle) {
+                        customPayloadDylib = bundledPayload;
+                    }
+                }
+            }
+        }
+        NSString *customPayloadEntry = appInfo[@"customPayloadEntry"];
+        int (*payloadEntry)(int, char **, char **, char **) = (handle && customPayloadEntry) ? dlsym(handle, customPayloadEntry.UTF8String) : NULL;
+        if (!payloadEntry) {
+            const char *dlError = dlerror();
+            NSString *message = [NSString stringWithFormat:@"Failed to load custom payload at %@: %s", customPayloadDylib, dlError ?: "entry point missing"];
+            NSLog(@"[ZC] %@", message);
+            [LiveProcessHandler.extensionContext cancelRequestWithError:[NSError errorWithDomain:@"LiveProcess" code:1 userInfo:@{NSLocalizedDescriptionKey: message}]];
+            return 1;
+        }
+        return payloadEntry(argc, argv, _envp, _apple);
+    }
+
+    NSLog(@"Retrieved app info: %@", appInfo);
+    // Pass selected app info to user defaults
+    NSUserDefaults *lcUserDefaults = NSUserDefaults.standardUserDefaults;
+    [lcUserDefaults setObject:appInfo[@"hostUrlScheme"] forKey:@"hostUrlScheme"];
+    [lcUserDefaults setObject:appInfo[@"launchAppUrlScheme"] forKey:@"launchAppUrlScheme"];
+    [lcUserDefaults setObject:appInfo[@"selected"] forKey:@"selected"];
+    [lcUserDefaults setObject:appInfo[@"selectedContainer"] forKey:@"selectedContainer"];
+
     if ([appInfo[@"selected"] isEqualToString:@"builtinSideStore"]) {
         if(access && bookmarkedUrls.count > 0) {
             [lcUserDefaults setObject:bookmarkedUrls.firstObject.path forKey:@"specifiedSideStoreContainerPath"];
         }
+        // No module preload here (2.0.0.20): the translator
+        // decides at load time whether it is inside the
+        // built-in SideStore, from the bootstrap's isSideStore
+        // state, which LiveContainerMain has not set yet at
+        // this point. Loading it here ran its constructor in
+        // the wrong context and its hooks stayed inert for
+        // the whole window session. The bootstrap loads the
+        // global modules into the SideStore guest itself,
+        // after that state is set (LCBootstrap.m).
         NSXPCListenerEndpoint* endpoint = appInfo[@"endpoint"];
-
-        NSXPCConnection* connection = [[NSXPCConnection alloc] initWithListenerEndpoint:endpoint];
-        connection.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(RefreshServer)];
-        connection.interruptionHandler = ^{
-            NSLog(@"interrupted!!!");
-        };
-        
-        [connection activate];
-        
-        NSObject<RefreshServer>* proxy = [connection remoteObjectProxy];
-        LiveProcessSideStoreHandler.shared.server = proxy;
-        LiveProcessSideStoreHandler.shared.connection = connection;
-        
+        if(endpoint) {
+            NSXPCConnection* connection = [[NSXPCConnection alloc] initWithListenerEndpoint:endpoint];
+            connection.remoteObjectInterface = [NSXPCInterface interfaceWithProtocol:@protocol(RefreshServer)];
+            connection.interruptionHandler = ^{
+                NSLog(@"[ZCSS] SideStore XPC interrupted");
+            };
+            [connection activate];
+            NSObject<RefreshServer>* proxy = [connection remoteObjectProxy];
+            LiveProcessSideStoreHandler.shared.server = proxy;
+            LiveProcessSideStoreHandler.shared.connection = connection;
+        }
     }
 
-    
     return LiveContainerMain(argc, argv);
 }
 
@@ -123,22 +161,8 @@ static void* hook_dlopen(void* dyldApiInstancePtr, const char* path, int mode) {
     }
 }
 
-extern int LivePlugInMain(int argc, char *argv[], char *envp[], char *apple[]);
 // Extension entry point
 int NSExtensionMain(int argc, char *argv[], char *envp[], char *apple[]) {
-    xpc_object_t properties = launch_copy_extension_properties_for_pid(getpid());
-    pid_t expectedHostPID = (pid_t)xpc_dictionary_get_int64(properties, "XPCExtensionHostPID");
-
-    NSString *appGroup = LCSharedUtils.appGroupID;
-
-    NSString *service = LCLivePlugInServiceName(appGroup, expectedHostPID);
-    mach_port_t port = MACH_PORT_NULL;
-    kern_return_t status = bootstrap_look_up(bootstrap_port, service.UTF8String, &port);
-    if (status == KERN_SUCCESS && MACH_PORT_VALID(port)) {
-        mach_port_deallocate(mach_task_self(), port);
-        return LivePlugInMain(argc, argv, envp, apple);
-    }
-    
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wundeclared-selector"
     method_setImplementation(class_getInstanceMethod(NSClassFromString(@"NSXPCDecoder"), @selector(_validateAllowedClass:forKey:allowingInvocations:)), (IMP)hook_do_nothing);

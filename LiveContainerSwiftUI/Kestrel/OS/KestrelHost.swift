@@ -2,26 +2,26 @@
 //  KestrelHost.swift
 //  Kestrel OS
 //
-//  Puts the Kestrel OS desktop on top of LiveContainer's own interface.
-//  LiveContainer's tab view stays loaded underneath at all times, so its
-//  URL handling (certificate import from SideStore, installs, launches)
-//  keeps working. The "Apps" icon in Kestrel OS brings it to the front.
+//  Puts the Kestrel OS desktop on top of zContainer's desktop.
+//  zContainer's root view stays loaded underneath at all times, so its
+//  URL handling (certificate import, installs, launches) keeps working.
+//  The "Apps" icon in Kestrel OS brings it to the front.
 //
-//  LiveContainer is by Duy Tran Khanh (khanhduytran0), hugeBlack and
-//  contributors, licensed under the GNU AGPL v3.0.
-//  https://github.com/LiveContainer/LiveContainer
+//  zContainer is by Jonny (Jonny-Zhou / Jonny-Labs), with its desktop form
+//  from Zeus's zContainer, based on LiveContainer by Duy Tran Khanh
+//  (khanhduytran0), hugeBlack and contributors. All GNU AGPL v3.0.
 //
 
 import SwiftUI
 
-/// Shared switch between the Kestrel OS desktop and LiveContainer's app manager.
+/// Shared switch between the Kestrel OS desktop and zContainer's app desktop.
 @MainActor
 final class KestrelBridge: ObservableObject {
     static let shared = KestrelBridge()
 
     private static let key = "kestrel.showContainer"
 
-    /// True while LiveContainer's app manager is on screen.
+    /// True while zContainer's desktop is on screen.
     /// Remembered, so coming back from a guest app lands where you left off.
     @Published var showContainer: Bool {
         didSet { UserDefaults.standard.set(showContainer, forKey: Self.key) }
@@ -44,22 +44,21 @@ final class KestrelBridge: ObservableObject {
     }
 }
 
-/// The app's root view: Kestrel OS over LiveContainer.
+/// The app's root view: Kestrel OS over zContainer's desktop.
 struct KestrelHostView: View {
     @ObservedObject private var bridge = KestrelBridge.shared
-    @EnvironmentObject private var sharedModel: SharedModel
 
     var body: some View {
-        // A secondary LiveContainer (multi-LC mode) keeps LiveContainer's plain UI.
+        // A secondary container (multi-LC mode) keeps zContainer's plain UI.
         if DataManager.shared.model.multiLCStatus == 2 {
-            LCTabView()
+            AppRootView()
         } else {
             ZStack {
-                LCTabView()
+                AppRootView()
                     .opacity(bridge.showContainer ? 1 : 0)
                     .allowsHitTesting(bridge.showContainer)
                     .accessibilityHidden(!bridge.showContainer)
-                    .overlay(alignment: .bottomLeading) {
+                    .overlay(alignment: .topLeading) {
                         if bridge.showContainer {
                             KestrelReturnButton()
                                 .transition(.scale.combined(with: .opacity))
@@ -72,35 +71,30 @@ struct KestrelHostView: View {
                     .allowsHitTesting(!bridge.showContainer)
                     .accessibilityHidden(bridge.showContainer)
             }
-            // Links and files meant for LiveContainer (installs, certificate
-            // import, app launches) bring its manager to the front.
-            .onChange(of: sharedModel.deepLink) { _, link in
-                if link != nil { bridge.openContainer() }
-            }
-            .onChange(of: sharedModel.selectedTab) { _, _ in
-                bridge.openContainer()
+            // zContainer's floating Home button lives in its own window,
+            // so it is shown only while zContainer is in front.
+            .onChange(of: bridge.showContainer) { _, _ in
+                HostHomeButtonController.shared.refreshSurface()
             }
         }
     }
 }
 
-/// Floating Liquid Glass button that goes back to the Kestrel OS desktop.
+/// Small Liquid Glass button that goes back to the Kestrel OS desktop.
 struct KestrelReturnButton: View {
-    @Environment(\.horizontalSizeClass) private var sizeClass
-
     var body: some View {
         Button {
             KestrelBridge.shared.closeContainer()
         } label: {
-            Label("Kestrel OS", systemImage: "bird.fill")
-                .font(.subheadline.weight(.semibold))
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
+            Image(systemName: "bird.fill")
+                .font(.system(size: 17, weight: .semibold))
+                .frame(width: 30, height: 30)
         }
         .buttonStyle(.glass)
-        .padding(.leading, 20)
-        // On iPhone the tab bar sits at the bottom, so float above it.
-        .padding(.bottom, sizeClass == .compact ? 96 : 28)
+        .buttonBorderShape(.circle)
+        .padding(.leading, 14)
+        .padding(.top, 34)
+        .accessibilityLabel("Kestrel OS")
         .accessibilityHint("Goes back to the Kestrel OS home screen")
     }
 }

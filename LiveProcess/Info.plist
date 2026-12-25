@@ -4,13 +4,11 @@
 <dict>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
-	<key>MusicHapticsSupported</key>
-	<true/>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.kdt.livecontainer.extensionurlscheme</string>
+			<string>app.reiko.zcontainer.extensionurlscheme</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>liveprocess</string>

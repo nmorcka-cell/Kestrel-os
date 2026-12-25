@@ -1,13 +1,102 @@
 @import Darwin;
 @import Foundation;
 @import MachO;
+#import <Security/Security.h>
 #import "../litehook/src/litehook.h"
 #import "LCUtils.h"
+#import "LCSharedUtils.h"
+
+// iOS SDK 的 Security 框架不带 SecCode.h，符号可链接，手工声明
+// 用到的部分（同 Tweaks/Dyld.m）。
+typedef const struct __SecStaticCode *SecStaticCodeRef;
+typedef uint32_t SecCSFlags;
+enum {
+    kSecCSDefaultFlags = 0,
+    kSecCSSigningInformation = 1 << 1,
+};
+extern OSStatus SecStaticCodeCreateWithPath(CFURLRef path, SecCSFlags flags, SecStaticCodeRef *staticCode);
+extern OSStatus SecCodeCopySigningInformation(SecStaticCodeRef code, SecCSFlags flags, CFDictionaryRef *information);
+extern const CFStringRef kSecCodeInfoTeamIdentifier;
 #include "dyld_cache_format.h"
 
 static uint32_t rnd32(uint32_t v, uint32_t r) {
     r--;
     return (v + r) & ~r;
+}
+
+// Bounded load-command walking (2.0.0.46). Third-party
+// tweak injectors rewrite load commands, and their
+// output is not always well-formed: a cmdsize of 0
+// spun the old walks forever, an overshooting cmdsize
+// or a wild string offset read (and in the patcher,
+// wrote) outside the mapping, and an injected
+// LC_LOAD_DYLIB placed first tripped an assert. Every
+// walk over a file's commands goes through these
+// helpers now; a malformed command ends the walk
+// instead of the process.
+
+/// A slice's header size: 32-bit slices (MH_MAGIC)
+/// carry the 28-byte header, everything else the
+/// 64-byte one (2.0.0.74; upstream #1805). Walks that
+/// assumed the 64-bit size read ARM slices' commands
+/// four bytes late.
+static size_t LCHeaderSize(const struct mach_header_64 *header) {
+    return header->magic == MH_MAGIC ? sizeof(struct mach_header) : sizeof(struct mach_header_64);
+}
+
+/// The end of a slice's load-command region: the
+/// header's sizeofcmds, clamped to the slice.
+static const uint8_t *LCCommandsEnd(const struct mach_header_64 *header, uint64_t sliceSize) {
+    const uint8_t *start = (const uint8_t *)header + LCHeaderSize(header);
+    const uint8_t *sliceEnd = (const uint8_t *)header + sliceSize;
+    if (sliceEnd < start) {
+        return sliceEnd;
+    }
+    const uint8_t *end = start + header->sizeofcmds;
+    return end < sliceEnd ? end : sliceEnd;
+}
+
+/// The next load command, or NULL when this one is
+/// malformed (cmdsize smaller than a command header,
+/// or running past the commands region).
+static struct load_command *LCNextCommand(struct load_command *command, const uint8_t *commandsEnd) {
+    if (!command || (const uint8_t *)command + sizeof(struct load_command) > commandsEnd) {
+        return NULL;
+    }
+    if (command->cmdsize < sizeof(struct load_command) ||
+        (const uint8_t *)command + command->cmdsize > commandsEnd) {
+        return NULL;
+    }
+    struct load_command *next = (struct load_command *)((uint8_t *)command + command->cmdsize);
+    return (const uint8_t *)next + sizeof(struct load_command) <= commandsEnd ? next : NULL;
+}
+
+/// Whether a command is intact enough to read fields
+/// of `needed` bytes from.
+static bool LCCommandFits(struct load_command *command, const uint8_t *commandsEnd, size_t needed) {
+    return command && (const uint8_t *)command + sizeof(struct load_command) <= commandsEnd &&
+           command->cmdsize >= needed &&
+           (const uint8_t *)command + command->cmdsize <= commandsEnd;
+}
+
+/// A command's string field, bounded: the offset must
+/// land inside the command and the string must end
+/// inside it too. Returns NULL otherwise; `capacity`
+/// (when given) is the writable room from the string
+/// to the command's end.
+static char *LCCommandString(struct load_command *command, uint32_t offset, uint32_t *capacity) {
+    if (!command || offset >= command->cmdsize) {
+        return NULL;
+    }
+    char *string = (char *)command + offset;
+    uint32_t room = command->cmdsize - offset;
+    if (!memchr(string, 0, room)) {
+        return NULL;
+    }
+    if (capacity) {
+        *capacity = room;
+    }
+    return string;
 }
 
 struct dyld_all_image_infos *_alt_dyld_get_all_image_infos(void) {
@@ -31,10 +120,11 @@ struct dyld_all_image_infos *_alt_dyld_get_all_image_infos(void) {
     return result;
 }
 
-static uint32_t get_chained_fixups_seg_count(void *macho, struct linkedit_data_command *fixups) {
+static uint32_t get_chained_fixups_seg_count(void *macho, uint64_t sliceSize, struct linkedit_data_command *fixups) {
     printf("[*] Found DYLD_CHAINED_FIXUPS!\n");
-    
-    if (fixups->dataoff == 0 || fixups->datasize < sizeof(struct dyld_chained_fixups_header)) {
+
+    if (fixups->dataoff == 0 || fixups->datasize < sizeof(struct dyld_chained_fixups_header) ||
+        (uint64_t)fixups->dataoff + fixups->datasize > sliceSize) {
         printf("\t\t[!] Invalid chained fixups payload\n");
         return 0;
     }
@@ -120,13 +210,12 @@ int LCPatchExecSlice(const char *path, struct mach_header_64 *header, uint64_t s
         header->flags &= ~MH_PIE;
     }
 
-    // Patch __PAGEZERO to map just a single zero page, fixing "out of address space"
-    struct segment_command_64 *seg = (struct segment_command_64 *)imageHeaderPtr;
-    assert(seg->cmd == LC_SEGMENT_64 || seg->cmd == LC_ID_DYLIB);
-    if (seg->cmd == LC_SEGMENT_64 && seg->vmaddr == 0) {
-        seg->vmaddr = 0x100000000 - 0x4000;
-        seg->vmsize = 0x4000;
-    }
+    // Patch __PAGEZERO to map just a single zero page, fixing "out of address space".
+    // The segment is found in the walk below, not assumed
+    // first (2.0.0.46): injectors put their LC_LOAD_DYLIB
+    // ahead of it, and the old first-command assert
+    // aborted the host on exactly those binaries.
+    const uint8_t *commandsEnd = LCCommandsEnd(header, sliceSize);
 
     BOOL hasDylibCommand = NO;
     struct dylib_command * dylibLoaderCommand = 0;
@@ -137,46 +226,79 @@ int LCPatchExecSlice(const char *path, struct mach_header_64 *header, uint64_t s
     struct dylinker_command* dylinkerCommand = 0;
     bool codeSignatureCommandFound = false;
     uint32_t loadCommandSegCount = 0;
-    for(int i = 0; i < header->ncmds; i++) {
+    for(int i = 0; i < header->ncmds && command; i++) {
+        if (!LCCommandFits(command, commandsEnd, sizeof(struct load_command))) {
+            break;
+        }
         if(command->cmd == LC_ID_DYLIB) {
             hasDylibCommand = YES;
         } else if(command->cmd == LC_LOAD_DYLIB) {
-            struct dylib_command *dylib = (struct dylib_command *)command;
-            char *dylibName = (void *)dylib + dylib->dylib.name.offset;
-            if (!strncmp(dylibName, tweakLoaderPath, strlen(tweakLoaderPath))) {
-                dylibLoaderCommand = dylib;
+            if (LCCommandFits(command, commandsEnd, sizeof(struct dylib_command))) {
+                struct dylib_command *dylib = (struct dylib_command *)command;
+                char *dylibName = LCCommandString(command, dylib->dylib.name.offset, NULL);
+                if (dylibName && !strncmp(dylibName, tweakLoaderPath, strlen(tweakLoaderPath))) {
+                    dylibLoaderCommand = dylib;
+                }
             }
         } else if(command->cmd == 0x114514) {
-            dylibLoaderCommand = (struct dylib_command *)command;
+            if (LCCommandFits(command, commandsEnd, sizeof(struct dylib_command))) {
+                dylibLoaderCommand = (struct dylib_command *)command;
+            }
         } else if(command->cmd == LC_SEGMENT_64) {
+            if (!LCCommandFits(command, commandsEnd, sizeof(struct segment_command_64))) {
+                break;
+            }
             struct segment_command_64* seglc = (struct segment_command_64*)command;
             loadCommandSegCount++;
-            if (strcmp("__TEXT", seglc->segname) == 0) {
-                for (uint32_t j = 0; j < seglc->nsects; j++) {
-                    struct section_64* sect = (struct section_64*)(((void*)command + sizeof(struct segment_command_64) + sizeof(struct section_64) * j));
-                    if (0 == strcmp("__text", sect->sectname)) {
-                        textSectionOffest = sect->offset;
+            // __PAGEZERO (vmaddr 0), wherever it sits.
+            if (seglc->vmaddr == 0 && seglc->fileoff == 0) {
+                seglc->vmaddr = 0x100000000 - 0x4000;
+                seglc->vmsize = 0x4000;
+            }
+            if (strncmp("__TEXT", seglc->segname, sizeof(seglc->segname)) == 0) {
+                // The sections must fit inside this
+                // command before any of them is read.
+                uint32_t sectionBytes = seglc->nsects * (uint32_t)sizeof(struct section_64);
+                if (sizeof(struct segment_command_64) + sectionBytes <= command->cmdsize) {
+                    for (uint32_t j = 0; j < seglc->nsects; j++) {
+                        struct section_64* sect = (struct section_64*)(((void*)command + sizeof(struct segment_command_64) + sizeof(struct section_64) * j));
+                        if (0 == strncmp("__text", sect->sectname, sizeof(sect->sectname))) {
+                            textSectionOffest = sect->offset;
+                        }
                     }
                 }
             }
         } else if (command->cmd == LC_CODE_SIGNATURE) {
             codeSignatureCommandFound = true;
         } else if (command->cmd == LC_LOAD_DYLINKER) {
-            dylinkerCommand = (struct dylinker_command*)command;
+            if (LCCommandFits(command, commandsEnd, sizeof(struct dylinker_command))) {
+                dylinkerCommand = (struct dylinker_command*)command;
+            }
         } else if (command->cmd == LC_DYLD_CHAINED_FIXUPS) {
-            if(loadCommandSegCount != get_chained_fixups_seg_count((void*)header, (struct linkedit_data_command *)command)) {
+            if (LCCommandFits(command, commandsEnd, sizeof(struct linkedit_data_command)) &&
+                loadCommandSegCount != get_chained_fixups_seg_count((void*)header, sliceSize, (struct linkedit_data_command *)command)) {
                 ans |= PATCH_EXEC_RESULT_SEG_COUNT_MISMATCH;
             }
         } else if (command->cmd == LC_SYMTAB) {
-            struct symtab_command* symtabCmd = (struct symtab_command* )command;
-            if (symtabCmd->stroff & 7) {
-                ans |= PATCH_EXEC_RESULT_MISALIGNED_LINKEDIT_STRING_POOL;
+            // #1743：符号表字符串池未 8 字节对齐时，iOS 27 dyld 的
+            // linkedit 结构检查会拒载，需要和段数不匹配一样走绕过路径。
+            if (LCCommandFits(command, commandsEnd, sizeof(struct symtab_command))) {
+                struct symtab_command* symtabCmd = (struct symtab_command* )command;
+                if (symtabCmd->stroff & 7) {
+                    ans |= PATCH_EXEC_RESULT_MISALIGNED_LINKEDIT_STRING_POOL;
+                }
             }
         }
-        
-        command = (struct load_command *)((void *)command + command->cmdsize);
+
+        command = LCNextCommand(command, commandsEnd);
     }
-    long freeLoadCommandCountLeft = (void*)header + textSectionOffest - (void*)command;
+    // Free room after the load commands, from the header's
+    // own accounting (2.0.0.46): the walk pointer is no
+    // longer a safe measure on malformed binaries.
+    long freeLoadCommandCountLeft = (long)textSectionOffest - (long)sizeof(struct mach_header_64) - (long)header->sizeofcmds;
+    if ((uint64_t)sizeof(struct mach_header_64) + header->sizeofcmds > sliceSize) {
+        freeLoadCommandCountLeft = 0;
+    }
     int tweakLoaderLoadDylibCmdSize = 0x48;
     
     // Insert command priority: LC_CODE_SIGNATURE > LC_ID_DYLIB > LC_LOAD_DYLIB
@@ -196,9 +318,21 @@ int LCPatchExecSlice(const char *path, struct mach_header_64 *header, uint64_t s
     }
 
     if (dylibLoaderCommand) {
-        dylibLoaderCommand->cmd = doInject ? LC_LOAD_DYLIB : 0x114514;
-        strcpy((void *)dylibLoaderCommand + dylibLoaderCommand->dylib.name.offset, doInject ? tweakLoaderPath : libCppPath);
-    } else  {
+        // The existing command's name field must hold
+        // the new name (2.0.0.46): an injector's
+        // truncated command used to take a strcpy
+        // straight over the commands behind it.
+        uint32_t nameCapacity = 0;
+        char *nameField = LCCommandString((struct load_command *)dylibLoaderCommand, dylibLoaderCommand->dylib.name.offset, &nameCapacity);
+        const char *newName = doInject ? tweakLoaderPath : libCppPath;
+        if (nameField && nameCapacity > strlen(newName)) {
+            dylibLoaderCommand->cmd = doInject ? LC_LOAD_DYLIB : 0x114514;
+            strcpy(nameField, newName);
+        } else {
+            dylibLoaderCommand = NULL;
+        }
+    }
+    if (!dylibLoaderCommand) {
         if (freeLoadCommandCountLeft >= tweakLoaderLoadDylibCmdSize) {
             freeLoadCommandCountLeft -= tweakLoaderLoadDylibCmdSize;
             insertDylibCommand(doInject ? LC_LOAD_DYLIB : 0x114514, doInject ? tweakLoaderPath : libCppPath, header);
@@ -213,26 +347,50 @@ int LCPatchExecSlice(const char *path, struct mach_header_64 *header, uint64_t s
     // https://github.com/apple-oss-distributions/dyld/blob/93bd81f9d7fcf004fcebcb66ec78983882b41e71/mach_o/Header.cpp#L678
     struct load_command *command2 = (struct load_command *)imageHeaderPtr;
     __block int   depCount = 0;
-    const char**  depPaths = malloc(header->ncmds * sizeof(char*));
-    for(int i = 0; i < header->ncmds; i++) {
+    // Cap the dedup table by what the command region
+    // can hold (2.0.0.74): a malformed ncmds used to
+    // size this malloc unchecked, and a failed malloc
+    // turned the depPaths store below into a null
+    // write. Each command is at least 8 bytes, so
+    // sizeofcmds/8 bounds the dependency count; no
+    // table, no dedup pass (ans unchanged).
+    uint32_t depCapacity = header->sizeofcmds / 8 + 1;
+    if (depCapacity > header->ncmds) {
+        depCapacity = header->ncmds;
+    }
+    const char**  depPaths = depCapacity ? malloc(depCapacity * sizeof(char*)) : NULL;
+    for(int i = 0; depPaths && i < header->ncmds && command2; i++) {
+        if (!LCCommandFits(command2, commandsEnd, sizeof(struct load_command))) {
+            break;
+        }
         switch ( command2->cmd ) {
             case LC_LOAD_DYLIB:
             case LC_LOAD_WEAK_DYLIB:
             case LC_REEXPORT_DYLIB:
             case LC_LOAD_UPWARD_DYLIB: {
-                char* loadPath =  (void *)command2 + ((struct dylib_command*)command2)->dylib.name.offset;
-                for ( int i = 0; i < depCount; ++i ) {
-                    if ( strcmp(loadPath, depPaths[i]) == 0 ) {
+                if (!LCCommandFits(command2, commandsEnd, sizeof(struct dylib_command))) {
+                    break;
+                }
+                char* loadPath = LCCommandString(command2, ((struct dylib_command*)command2)->dylib.name.offset, NULL);
+                if (!loadPath) {
+                    break;
+                }
+                bool duplicated = false;
+                for ( int j = 0; j < depCount; ++j ) {
+                    if ( strcmp(loadPath, depPaths[j]) == 0 ) {
                         // replace this duplicated dylib command with an invalid command number
                         command2->cmd = 0x114515;
-                        continue;
+                        duplicated = true;
+                        break;
                     }
                 }
-                depPaths[depCount] = loadPath;
-                ++depCount;
+                if (!duplicated && depCount < (int)depCapacity) {
+                    depPaths[depCount] = loadPath;
+                    ++depCount;
+                }
             }
         }
-        command2 = (struct load_command *)((void *)command2 + command2->cmdsize);
+        command2 = LCNextCommand(command2, commandsEnd);
     }
     free(depPaths);
     
@@ -241,28 +399,48 @@ int LCPatchExecSlice(const char *path, struct mach_header_64 *header, uint64_t s
 
 NSString *LCParseMachO(const char *path, bool readOnly, LCParseMachOCallback callback) {
     int fd = open(path, readOnly ? O_RDONLY : O_RDWR, (mode_t)readOnly ? 0400 : 0600);
-    struct stat s;
+    if (fd < 0) {
+        return [NSString stringWithFormat:@"Failed to map %s: %s", path, strerror(errno)];
+    }
+    struct stat s = {0};
     fstat(fd, &s);
     void *map = mmap(NULL, s.st_size, readOnly ? PROT_READ : (PROT_READ | PROT_WRITE), readOnly ? MAP_PRIVATE : MAP_SHARED, fd, 0);
     if (map == MAP_FAILED) {
-        return [NSString stringWithFormat:@"Failed to map %s: %s", path, strerror(errno)];
+        NSString *error = [NSString stringWithFormat:@"Failed to map %s: %s", path, strerror(errno)];
+        close(fd);
+        return error;
     }
 
     uint32_t magic = *(uint32_t *)map;
     if (magic == FAT_CIGAM) {
-        // Find compatible slice
+        // Find compatible slice. Every arch entry is
+        // validated against the file (2.0.0.46): a
+        // bogus offset or size in an injected fat
+        // binary used to hand the callback a header
+        // pointer outside the mapping.
         struct fat_header *header = (struct fat_header *)map;
         struct fat_arch *arch = (struct fat_arch *)(map + sizeof(struct fat_header));
-        for (int i = 0; i < OSSwapInt32(header->nfat_arch); i++) {
+        uint32_t archCount = OSSwapInt32(header->nfat_arch);
+        if (sizeof(struct fat_header) + (uint64_t)archCount * sizeof(struct fat_arch) > (uint64_t)s.st_size) {
+            archCount = (uint32_t)(((uint64_t)s.st_size - sizeof(struct fat_header)) / sizeof(struct fat_arch));
+        }
+        for (uint32_t i = 0; i < archCount; i++) {
             int cputype = OSSwapInt32(arch->cputype);
-            if (cputype == CPU_TYPE_ARM64 || cputype == CPU_TYPE_ARM) {
-                callback(path, (struct mach_header_64 *)(map + OSSwapInt32(arch->offset)), fd, map, OSSwapInt32(arch->size));
+            uint32_t sliceOffset = OSSwapInt32(arch->offset);
+            uint32_t sliceSize = OSSwapInt32(arch->size);
+            if ((cputype == CPU_TYPE_ARM64 || cputype == CPU_TYPE_ARM) &&
+                (uint64_t)sliceOffset + sliceSize <= (uint64_t)s.st_size &&
+                sliceSize >= sizeof(struct mach_header_64)) {
+                // fat_arch 的字段是大端存储，size 也要换字节序（上游漏了这步）。
+                callback(path, (struct mach_header_64 *)(map + sliceOffset), fd, map, sliceSize);
             }
             arch = (struct fat_arch *)((void *)arch + sizeof(struct fat_arch));
         }
     } else if (magic == MH_MAGIC_64 || magic == MH_MAGIC) {
         callback(path, (struct mach_header_64 *)map, fd, map, s.st_size);
     } else {
+        munmap(map, s.st_size);
+        close(fd);
         return @"Not a Mach-O file";
     }
 
@@ -287,12 +465,23 @@ NSString *LCPatchMachOFixupARM64eSlice(const char *path) {
 
     uint32_t magic = *(uint32_t *)map;
     if(magic == FAT_CIGAM) {
-        // Find arm64e slice without CPU_SUBTYPE_LIB64
+        // Find arm64e slice without CPU_SUBTYPE_LIB64.
+        // The arch table and slice are validated
+        // against the file (2.0.0.46) before the
+        // header is touched.
         struct fat_header *header = (struct fat_header *)map;
         struct fat_arch *arch = (struct fat_arch *)(map + sizeof(struct fat_header));
-        for(int i = 0; i < OSSwapInt32(header->nfat_arch); i++) {
-            if(OSSwapInt32(arch->cputype) == CPU_TYPE_ARM64 && OSSwapInt32(arch->cpusubtype) == CPU_SUBTYPE_ARM64E) {
-                struct mach_header_64 *header = (struct mach_header_64 *)(map + OSSwapInt32(arch->offset));
+        uint32_t archCount = OSSwapInt32(header->nfat_arch);
+        if (sizeof(struct fat_header) + (uint64_t)archCount * sizeof(struct fat_arch) > (uint64_t)s.st_size) {
+            archCount = (uint32_t)(((uint64_t)s.st_size - sizeof(struct fat_header)) / sizeof(struct fat_arch));
+        }
+        for(uint32_t i = 0; i < archCount; i++) {
+            uint32_t sliceOffset = OSSwapInt32(arch->offset);
+            uint32_t sliceSize = OSSwapInt32(arch->size);
+            if(OSSwapInt32(arch->cputype) == CPU_TYPE_ARM64 && OSSwapInt32(arch->cpusubtype) == CPU_SUBTYPE_ARM64E &&
+               (uint64_t)sliceOffset + sliceSize <= (uint64_t)s.st_size &&
+               sliceSize >= sizeof(struct mach_header_64)) {
+                struct mach_header_64 *header = (struct mach_header_64 *)(map + sliceOffset);
                 header->cpusubtype |= CPU_SUBTYPE_LIB64;
                 arch->cpusubtype = htonl(header->cpusubtype);
                 break;
@@ -319,6 +508,14 @@ void LCPatchAppBundleFixupARM64eSlice(NSURL *bundleURL) {
             if(!executableName) {
                 executableName = fileURL.lastPathComponent.stringByDeletingPathExtension;
             }
+            // Patching opens whatever path the name leads to, so skip a framework
+            // whose executable isn't one file right inside it
+            if(![executableName isKindOfClass:NSString.class] || executableName.length == 0 ||
+               [executableName isEqualToString:@"."] || [executableName isEqualToString:@".."] ||
+               [executableName containsString:@"/"] ||
+               [executableName rangeOfCharacterFromSet:[NSCharacterSet characterSetWithRange:NSMakeRange(0, 1)]].location != NSNotFound) {
+                continue;
+            }
             NSURL *executableURL = [fileURL URLByAppendingPathComponent:executableName];
             LCPatchMachOFixupARM64eSlice(executableURL.path.fileSystemRepresentation);
         }
@@ -327,14 +524,18 @@ void LCPatchAppBundleFixupARM64eSlice(NSURL *bundleURL) {
 
 void LCChangeMachOUUID(struct mach_header_64 *header) {
     struct load_command *command = (struct load_command *)(header + 1);
-    for(int i = 0; i < header->ncmds; i++) {
-        if(command->cmd == LC_UUID) {
+    const uint8_t *commandsEnd = (const uint8_t *)(header + 1) + header->sizeofcmds;
+    for(int i = 0; i < header->ncmds && command; i++) {
+        if (!LCCommandFits(command, commandsEnd, sizeof(struct load_command))) {
+            break;
+        }
+        if(command->cmd == LC_UUID && LCCommandFits(command, commandsEnd, sizeof(struct uuid_command))) {
             struct uuid_command *uuidCmd = (struct uuid_command *)command;
             // let's add the first byte by 1
             uuidCmd->uuid[0] += 1;
             break;
         }
-        command = (struct load_command *)((void *)command + command->cmdsize);
+        command = LCNextCommand(command, commandsEnd);
     }
 }
 
@@ -342,14 +543,17 @@ const uint8_t* LCGetMachOUUID(struct mach_header_64 *header) {
     if (!header) return NULL;
     if(*(uint32_t*)header != 0x646c7964) { // dyld
         // Find load commands
-        const struct load_command* command = (const struct load_command*)(header + 1);
-        
-        // Iterate through load commands to find LC_SYMTAB
-        for(uint32_t i = 0; i < header->ncmds; i++) {
-            if(command->cmd == LC_UUID) {
-                return ((const struct uuid_command*)command)->uuid;
+        struct load_command* command = (struct load_command*)(header + 1);
+        const uint8_t *commandsEnd = (const uint8_t *)(header + 1) + header->sizeofcmds;
+
+        for(uint32_t i = 0; i < header->ncmds && command; i++) {
+            if (!LCCommandFits(command, commandsEnd, sizeof(struct load_command))) {
+                break;
             }
-            command = (const struct load_command*)((void *)command + command->cmdsize);
+            if(command->cmd == LC_UUID && LCCommandFits(command, commandsEnd, sizeof(struct uuid_command))) {
+                return ((struct uuid_command*)command)->uuid;
+            }
+            command = LCNextCommand(command, commandsEnd);
         }
         return NULL;
     } else {
@@ -361,11 +565,16 @@ const uint8_t* LCGetMachOUUID(struct mach_header_64 *header) {
 bool LCIsMachOEncrypted(struct mach_header_64 *header) {
     size_t size = header->cputype==CPU_TYPE_ARM64 ? sizeof(struct mach_header_64) : sizeof(struct mach_header);
     struct load_command *command = (struct load_command *)((uint64_t)header + size);
-    for(int i = 0; i < header->ncmds; i++) {
-        if(command->cmd == LC_ENCRYPTION_INFO || command->cmd == LC_ENCRYPTION_INFO_64) {
+    const uint8_t *commandsEnd = (const uint8_t *)command + header->sizeofcmds;
+    for(int i = 0; i < header->ncmds && command; i++) {
+        if (!LCCommandFits(command, commandsEnd, sizeof(struct load_command))) {
+            break;
+        }
+        if((command->cmd == LC_ENCRYPTION_INFO || command->cmd == LC_ENCRYPTION_INFO_64) &&
+           LCCommandFits(command, commandsEnd, sizeof(struct encryption_info_command))) {
             return ((struct encryption_info_command *)command)->cryptid != 0;
         }
-        command = (struct load_command *)((void *)command + command->cmdsize);
+        command = LCNextCommand(command, commandsEnd);
     }
     return NO;
 }
@@ -390,7 +599,7 @@ uint64_t LCFindSymbolOffset(const char *basePath, const char *symbol) {
     return offset;
 }
 
-mach_header_u *LCGetLoadedImageHeader(int i0, const char* name) {
+struct mach_header_64 *LCGetLoadedImageHeader(int i0, const char* name) {
     for(uint32_t i = i0; i < _dyld_image_count(); ++i) {
         const char* imgName = _dyld_get_image_name(i);
         // cover simulator path aswell
@@ -465,33 +674,62 @@ struct ui_CS_blob {
 };
 
 
-struct code_signature_command* findSignatureCommand(struct mach_header_64* header) {
-    uint8_t *imageHeaderPtr = (uint8_t*)header + sizeof(struct mach_header_64);
-    struct load_command *command = (struct load_command *)imageHeaderPtr;
-    struct code_signature_command* codeSignCommand = 0;
-    for(int i = 0; i < header->ncmds; i++) {
-        if(command->cmd == LC_CODE_SIGNATURE) {
-            codeSignCommand = (struct code_signature_command*)command;
+/// The slice's LC_CODE_SIGNATURE command, found with
+/// the bounded walk every other command walk uses
+/// (2.0.0.74): this read-only path was the .46
+/// discipline's one escape — cmdsize 0 spun it
+/// forever and a garbage cmdsize walked it out of
+/// the mapping, on the signature-skip path a
+/// malformed ARM64 executable reaches at install
+/// time. A malformed command now ends the walk with
+/// no signature found, and the caller re-signs.
+struct code_signature_command* findSignatureCommand(struct mach_header_64* header, uint64_t sliceSize) {
+    if (!header || sliceSize < sizeof(struct mach_header)) {
+        return NULL;
+    }
+    const uint8_t *commandsEnd = LCCommandsEnd(header, sliceSize);
+    struct load_command *command = (struct load_command *)((uint8_t *)header + LCHeaderSize(header));
+    for(int i = 0; i < header->ncmds && command; i++) {
+        if (!LCCommandFits(command, commandsEnd, sizeof(struct load_command))) {
             break;
         }
-        command = (struct load_command *)((void *)command + command->cmdsize);
+        if(command->cmd == LC_CODE_SIGNATURE) {
+            return LCCommandFits(command, commandsEnd, sizeof(struct code_signature_command))
+                ? (struct code_signature_command*)command : NULL;
+        }
+        command = LCNextCommand(command, commandsEnd);
     }
-    return codeSignCommand;
+    return NULL;
 }
 
-NSString* getEntitlementXML(struct mach_header_64* header, void** entitlementXMLPtrOut) {
-    struct code_signature_command* codeSignCommand = findSignatureCommand(header);
+NSString* getEntitlementXML(struct mach_header_64* header, uint64_t sliceSize, void** entitlementXMLPtrOut) {
+    struct code_signature_command* codeSignCommand = findSignatureCommand(header, sliceSize);
 
     if(!codeSignCommand) {
         return @"Unable to find LC_CODE_SIGNATURE command.";
+    }
+    // Every offset and length below is checked against
+    // the slice before it is followed (2.0.0.74): a
+    // dataoff past the mapping used to crash here.
+    if (codeSignCommand->datasize < sizeof(struct ui_CS_SuperBlob) ||
+        (uint64_t)codeSignCommand->dataoff + codeSignCommand->datasize > sliceSize) {
+        return @"CodeSign blob out of bounds.";
     }
     struct ui_CS_SuperBlob* blob = (void*)header + codeSignCommand->dataoff;
     if(blob->magic != OSSwapInt32(0xfade0cc0)) {
         return [NSString stringWithFormat:@"CodeSign blob magic mismatch %8x.", blob->magic];
     }
+    uint32_t blobLength = OSSwapInt32(blob->length);
+    if (blobLength < sizeof(struct ui_CS_SuperBlob) || blobLength > codeSignCommand->datasize) {
+        return @"CodeSign blob out of bounds.";
+    }
+    uint32_t indexCount = OSSwapInt32(blob->count);
+    if (indexCount > (blobLength - sizeof(struct ui_CS_SuperBlob)) / sizeof(struct ui_CS_BlobIndex)) {
+        return @"CodeSign blob out of bounds.";
+    }
     struct ui_CS_BlobIndex* entitlementBlobIndex = 0;
     struct ui_CS_BlobIndex* nowIndex = (void*)blob + sizeof(struct ui_CS_SuperBlob);
-    for(int i = 0; i < OSSwapInt32(blob->count); i++) {
+    for(uint32_t i = 0; i < indexCount; i++) {
         if(OSSwapInt32(nowIndex->type) == 5) {
             entitlementBlobIndex = nowIndex;
             break;
@@ -501,19 +739,31 @@ NSString* getEntitlementXML(struct mach_header_64* header, void** entitlementXML
     if(entitlementBlobIndex == 0) {
         return @"[LC] entitlement blob index not found.";
     }
-    struct ui_CS_blob* entitlementBlob = (void*)blob + OSSwapInt32(entitlementBlobIndex->offset);
+    uint32_t entitlementOffset = OSSwapInt32(entitlementBlobIndex->offset);
+    if ((uint64_t)entitlementOffset + sizeof(struct ui_CS_blob) > blobLength) {
+        return @"CodeSign blob out of bounds.";
+    }
+    struct ui_CS_blob* entitlementBlob = (void*)blob + entitlementOffset;
     if(entitlementBlob->magic != OSSwapInt32(0xfade7171)) {
-        return [NSString stringWithFormat:@"EntitlementBlob magic mismatch %8x.", blob->magic];
+        return [NSString stringWithFormat:@"EntitlementBlob magic mismatch %8x.", entitlementBlob->magic];
     };
-    int32_t xmlLength = OSSwapInt32(entitlementBlob->length) - sizeof(struct ui_CS_blob);
+    uint32_t entitlementLength = OSSwapInt32(entitlementBlob->length);
+    if (entitlementLength < sizeof(struct ui_CS_blob) ||
+        (uint64_t)entitlementOffset + entitlementLength > blobLength) {
+        return @"CodeSign blob out of bounds.";
+    }
+    int32_t xmlLength = (int32_t)(entitlementLength - sizeof(struct ui_CS_blob));
     void* xmlPtr = (void*)entitlementBlob + sizeof(struct ui_CS_blob);
-    
+
     if(entitlementXMLPtrOut) {
         *entitlementXMLPtrOut = xmlPtr;
     }
 
     // entitlement xml in executable don't have \0 so we have to copy it first
-    char* xmlString = malloc(xmlLength + 1);
+    char* xmlString = malloc((size_t)xmlLength + 1);
+    if (!xmlString) {
+        return @"CodeSign blob out of bounds.";
+    }
     memcpy(xmlString, xmlPtr, xmlLength);
     xmlString[xmlLength] = 0;
 
@@ -531,8 +781,15 @@ bool checkCodeSignature(const char* path) {
         }
         checked = true;
         
-        struct code_signature_command* codeSignatureCommand = findSignatureCommand(header);
+        struct code_signature_command* codeSignatureCommand = findSignatureCommand(header, size);
         if(!codeSignatureCommand) {
+            return;
+        }
+        // A signature range past the slice end is not a
+        // signature to verify (2.0.0.74): fail closed
+        // here instead of handing the kernel a bogus
+        // blob range.
+        if ((uint64_t)codeSignatureCommand->dataoff + codeSignatureCommand->datasize > size) {
             return;
         }
         off_t sliceOffset = (void*)header - filePtr;
@@ -565,11 +822,38 @@ bool checkCodeSignature(const char* path) {
     return ans;
 }
 
+bool checkCodeSignatureForHostTeam(const char* path) {
+    if(!checkCodeSignature(path)) {
+        return false;
+    }
+    NSString* hostTeam = LCSharedUtils.teamIdentifier;
+    if(!hostTeam.length) {
+        // No team to compare against (simulator): library
+        // validation is all there is.
+        return true;
+    }
+    NSURL* url = [NSURL fileURLWithPath:@(path)];
+    SecStaticCodeRef code = NULL;
+    if(SecStaticCodeCreateWithPath((__bridge CFURLRef)url, kSecCSDefaultFlags, &code) != errSecSuccess || !code) {
+        return false;
+    }
+    CFDictionaryRef info = NULL;
+    OSStatus status = SecCodeCopySigningInformation(code, kSecCSSigningInformation, &info);
+    CFRelease(code);
+    if(status != errSecSuccess || !info) {
+        return false;
+    }
+    NSString* team = (__bridge NSString*)CFDictionaryGetValue(info, kSecCodeInfoTeamIdentifier);
+    bool match = [team isEqualToString:hostTeam];
+    CFRelease(info);
+    return match;
+}
+
 NSString* getExecutableEntitlementXML(NSString* path) {
     __block NSString* ans = @"Failed to find main executable?";
     // it seems the debug build messes the code signature region up, so we search the executable file on the disk instead.
     LCParseMachO(path.UTF8String, true, ^(const char *path, struct mach_header_64 *header, int fd, void *filePtr, uint64_t size) {
-        ans = getEntitlementXML(header, 0);
+        ans = getEntitlementXML(header, size, 0);
     });
     return ans;
 }

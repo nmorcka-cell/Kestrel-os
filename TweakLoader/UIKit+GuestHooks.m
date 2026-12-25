@@ -4,10 +4,25 @@
 #import "../LiveContainer/utils.h"
 #import <LocalAuthentication/LocalAuthentication.h>
 #import "Localization.h"
+#include <notify.h>
 
 UIInterfaceOrientation LCOrientationLock = UIInterfaceOrientationUnknown;
 NSMutableArray<NSString*>* LCSupportedUrlSchemes = nil;
 BOOL launchURLProcessed = NO;
+
+/// Tells zContainer a touch began on this app, in its multitasking window,
+/// so the window comes to the front. The notification is named for the app's
+/// container: the last part of the home folder it was given.
+static void LCPostWindowTouched(void) {
+    static char name[256];
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        const char *home = getenv("HOME");
+        NSString *folder = home ? @(home).lastPathComponent : @"";
+        snprintf(name, sizeof(name), "%s%s", LC_WINDOW_TOUCHED_NOTIFICATION_PREFIX, folder.UTF8String);
+    });
+    notify_post(name);
+}
 
 __attribute__((constructor))
 static void UIKitGuestHooksInit() {
@@ -19,22 +34,58 @@ static void UIKitGuestHooksInit() {
     swizzle(UIApplication.class, @selector(setDelegate:), @selector(hook_setDelegate:));
     swizzle(UIScene.class, @selector(scene:didReceiveActions:fromTransitionContext:), @selector(hook_scene:didReceiveActions:fromTransitionContext:));
     swizzle(UIScene.class, @selector(openURL:options:completionHandler:), @selector(hook_openURL:options:completionHandler:));
-    NSInteger LCOrientationLockDirection = [NSUserDefaults.guestAppInfo[@"LCOrientationLock"] integerValue];
-    if(LCOrientationLockDirection != 0 && [UIDevice.currentDevice userInterfaceIdiom] == UIUserInterfaceIdiomPhone) {
-        switch (LCOrientationLockDirection) {
-            case 1:
-                LCOrientationLock = UIInterfaceOrientationLandscapeRight;
-                break;
-            case 2:
-                LCOrientationLock = UIInterfaceOrientationPortrait;
-                break;
-            default:
-                break;
+    // Only an app in a multitasking window has one to bring forward.
+    if (NSUserDefaults.isLiveProcess) {
+        swizzle(UIApplication.class, @selector(sendEvent:), @selector(hook_sendEvent:));
+    }
+    // The bottom swipe-up is the system's Home gesture; deferring it
+    // means the first swipe only shows the Home indicator instead of
+    // leaving the app, so guests aren't exited by a stray swipe.
+    swizzle(UIViewController.class, @selector(preferredScreenEdgesDeferringSystemGestures), @selector(hook_preferredScreenEdgesDeferringSystemGestures));
+    // 屏幕锁定 (2.0.0.114): the master switch and the
+    // picked bundle identifiers live in the app group,
+    // written by Settings > General. A picked classic
+    // guest stays upright portrait — iPad too, never
+    // upside down — and this outranks the older per-app
+    // orientationLock below, which only speaks when the
+    // new lock does not. SideStore is picked by its own
+    // flag, as in 屏幕常亮. Window guests are the host's
+    // business: the host mask decides their scene.
+    NSUserDefaults *sharedDefaults = NSUserDefaults.lcSharedDefaults;
+    BOOL screenLockPicked = [sharedDefaults boolForKey:@"ZCScreenOrientationLock"]
+        && (NSUserDefaults.isSideStore
+            ? [sharedDefaults boolForKey:@"ZCScreenOrientationLock.sideStore"]
+            : [[sharedDefaults stringArrayForKey:@"ZCScreenOrientationLock.apps"]
+                containsObject:NSUserDefaults.lcGuestAppId ?: @""]);
+    if(screenLockPicked) {
+        LCOrientationLock = UIInterfaceOrientationPortrait;
+    } else {
+        NSInteger LCOrientationLockDirection = [NSUserDefaults.guestAppInfo[@"LCOrientationLock"] integerValue];
+        if(LCOrientationLockDirection != 0 && [UIDevice.currentDevice userInterfaceIdiom] == UIUserInterfaceIdiomPhone) {
+            switch (LCOrientationLockDirection) {
+                case 1:
+                    LCOrientationLock = UIInterfaceOrientationLandscapeRight;
+                    break;
+                case 2:
+                    LCOrientationLock = UIInterfaceOrientationPortrait;
+                    break;
+                default:
+                    break;
+            }
         }
-        if(!NSUserDefaults.isLiveProcess && LCOrientationLock != UIInterfaceOrientationUnknown) {
+    }
+    // The orientation mask hook installs for
+    // every guest, LiveProcess included, and
+    // reads the switch live (2.0.0.117): it
+    // used to skip LiveProcess windows and
+    // read the pick once at launch, so a
+    // picked window guest — or a pick changed
+    // while the guest ran — never locked.
+    swizzle(UIViewController.class, @selector(__supportedInterfaceOrientations), @selector(hook___supportedInterfaceOrientations));
+    if(LCOrientationLock != UIInterfaceOrientationUnknown) {
+        if(!NSUserDefaults.isLiveProcess) {
 //            swizzle(UIApplication.class, @selector(_handleDelegateCallbacksWithOptions:isSuspended:restoreState:), @selector(hook__handleDelegateCallbacksWithOptions:isSuspended:restoreState:));
             swizzle(FBSSceneParameters.class, @selector(initWithXPCDictionary:), @selector(hook_initWithXPCDictionary:));
-            swizzle(UIViewController.class, @selector(__supportedInterfaceOrientations), @selector(hook___supportedInterfaceOrientations));
             swizzle(UIViewController.class, @selector(shouldAutorotateToInterfaceOrientation:), @selector(hook_shouldAutorotateToInterfaceOrientation:));
             swizzle(UIWindow.class, @selector(setAutorotates:forceUpdateInterfaceOrientation:), @selector(hook_setAutorotates:forceUpdateInterfaceOrientation:));
         }
@@ -98,16 +149,17 @@ void LCShowSwitchAppConfirmation(NSURL *url, NSString* bundleId, bool isSharedAp
     }
     
     // if LCSwitchAppWithoutAsking is enabled we directly open the app in current lc
-    if ([NSUserDefaults.lcUserDefaults boolForKey:@"LCSwitchAppWithoutAsking"]) {
+    // In the app group, so apps in multitasking windows, which run in the
+    // LiveProcess extension, read it too.
+    if ([NSUserDefaults.lcSharedDefaults boolForKey:@"LCSwitchAppWithoutAsking"]) {
         [NSClassFromString(@"LCSharedUtils") launchToGuestAppWithURL:url];
         return;
     }
 
     NSString *message = [@"lc.guestTweak.appSwitchTip %@" localizeWithFormat:bundleId];
     UIWindow *window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"LiveContainer" message:message preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"zContainer" message:message preferredStyle:UIAlertControllerStyleAlert];
     UIAlertAction* okAction = [UIAlertAction actionWithTitle:@"lc.common.ok".loc style:UIAlertActionStyleDefault handler:^(UIAlertAction * action) {
-        [NSUserDefaults.lcUserDefaults setBool:NO forKey:@"LCOpenSideStore"];
         [NSClassFromString(@"LCSharedUtils") launchToGuestAppWithURL:url];
         window.windowScene = nil;
     }];
@@ -138,7 +190,7 @@ void LCShowSwitchAppConfirmation(NSURL *url, NSString* bundleId, bool isSharedAp
 
 void LCShowAlert(NSString* message) {
     UIWindow *window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"LiveContainer" message:message preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"zContainer" message:message preferredStyle:UIAlertControllerStyleAlert];
     UIAlertAction* okAction = [UIAlertAction actionWithTitle:@"lc.common.ok".loc style:UIAlertActionStyleDefault handler:^(UIAlertAction * action) {
         window.windowScene = nil;
     }];
@@ -186,7 +238,7 @@ void openUniversalLink(NSString* decodedUrl) {
 }
 
 void LCOpenWebPage(NSString* webPageUrlString, NSString* originalUrl) {
-    if ([NSUserDefaults.lcUserDefaults boolForKey:@"LCOpenWebPageWithoutAsking"]) {
+    if ([NSUserDefaults.lcSharedDefaults boolForKey:@"LCOpenWebPageWithoutAsking"]) {
         openUniversalLink(webPageUrlString);
         return;
     }
@@ -206,7 +258,7 @@ void LCOpenWebPage(NSString* webPageUrlString, NSString* originalUrl) {
     
     NSString *message = @"lc.guestTweak.openWebPageTip".loc;
     UIWindow *window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"LiveContainer" message:message preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"zContainer" message:message preferredStyle:UIAlertControllerStyleAlert];
     UIAlertAction* okAction = [UIAlertAction actionWithTitle:@"lc.common.ok".loc style:UIAlertActionStyleDefault handler:^(UIAlertAction * action) {
         [NSClassFromString(@"LCSharedUtils") setWebPageUrlForNextLaunch:webPageUrlString];
         [NSClassFromString(@"LCSharedUtils") launchToGuestAppWithClassicMode:0];
@@ -241,35 +293,6 @@ void LCOpenWebPage(NSString* webPageUrlString, NSString* originalUrl) {
 
 }
 
-void LCOpenSideStoreURL(NSURL* sidestoreUrl) {
-    if ([NSUserDefaults.lcUserDefaults boolForKey:@"LCSwitchAppWithoutAsking"]) {
-        [NSUserDefaults.lcUserDefaults setObject:sidestoreUrl.absoluteString forKey:@"launchAppUrlScheme"];
-        [NSUserDefaults.lcUserDefaults setObject:@"builtinSideStore" forKey:@"selected"];
-        [NSClassFromString(@"LCSharedUtils") launchToGuestAppWithClassicMode:0];
-    }
-    NSString *message = [@"lc.guestTweak.appSwitchTip %@" localizeWithFormat:@"SideStore"];
-    UIWindow *window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
-    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"LiveContainer" message:message preferredStyle:UIAlertControllerStyleAlert];
-    UIAlertAction* okAction = [UIAlertAction actionWithTitle:@"lc.common.ok".loc style:UIAlertActionStyleDefault handler:^(UIAlertAction * action) {
-        [NSUserDefaults.lcUserDefaults setObject:sidestoreUrl.absoluteString forKey:@"launchAppUrlScheme"];
-        [NSUserDefaults.lcUserDefaults setObject:@"builtinSideStore" forKey:@"selected"];
-        [NSClassFromString(@"LCSharedUtils") launchToGuestAppWithClassicMode:0];
-    }];
-    [alert addAction:okAction];
-    
-    UIAlertAction* cancelAction = [UIAlertAction actionWithTitle:@"lc.common.cancel".loc style:UIAlertActionStyleCancel handler:^(UIAlertAction * action) {
-        window.windowScene = nil;
-    }];
-    [alert addAction:cancelAction];
-    window.rootViewController = [UIViewController new];
-    window.windowLevel = UIApplication.sharedApplication.windows.lastObject.windowLevel + 1;
-    window.windowScene = (id)UIApplication.sharedApplication.connectedScenes.anyObject;
-    [window makeKeyAndVisible];
-    [window.rootViewController presentViewController:alert animated:YES completion:nil];
-    objc_setAssociatedObject(alert, @"window", window, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    
-}
-
 void authenticateUser(void (^completion)(BOOL success, NSError *error)) {
     LAContext *context = [[LAContext alloc] init];
     NSError *error = nil;
@@ -298,6 +321,38 @@ void authenticateUser(void (^completion)(BOOL success, NSError *error)) {
             }
         });
     }
+}
+
+void LCOpenSideStoreURL(NSURL* sidestoreUrl) {
+    if ([NSUserDefaults.lcUserDefaults boolForKey:@"LCSwitchAppWithoutAsking"]) {
+        [NSUserDefaults.lcUserDefaults setObject:sidestoreUrl.absoluteString forKey:@"launchAppUrlScheme"];
+        [NSUserDefaults.lcUserDefaults setObject:@"builtinSideStore" forKey:@"selected"];
+        [NSUserDefaults.lcUserDefaults setObject:@([[NSDate date] timeIntervalSince1970]) forKey:@"selectedWrittenAt"];
+        [NSClassFromString(@"LCSharedUtils") launchToGuestAppWithClassicMode:0];
+        return;
+    }
+    NSString *message = [@"lc.guestTweak.appSwitchTip %@" localizeWithFormat:@"SideStore"];
+    UIWindow *window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"zContainer" message:message preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertAction* okAction = [UIAlertAction actionWithTitle:@"lc.common.ok".loc style:UIAlertActionStyleDefault handler:^(UIAlertAction * action) {
+        [NSUserDefaults.lcUserDefaults setObject:sidestoreUrl.absoluteString forKey:@"launchAppUrlScheme"];
+        [NSUserDefaults.lcUserDefaults setObject:@"builtinSideStore" forKey:@"selected"];
+        [NSUserDefaults.lcUserDefaults setObject:@([[NSDate date] timeIntervalSince1970]) forKey:@"selectedWrittenAt"];
+        [NSClassFromString(@"LCSharedUtils") launchToGuestAppWithClassicMode:0];
+    }];
+    [alert addAction:okAction];
+
+    UIAlertAction* cancelAction = [UIAlertAction actionWithTitle:@"lc.common.cancel".loc style:UIAlertActionStyleCancel handler:^(UIAlertAction * action) {
+        window.windowScene = nil;
+    }];
+    [alert addAction:cancelAction];
+    window.rootViewController = [UIViewController new];
+    window.windowLevel = UIApplication.sharedApplication.windows.lastObject.windowLevel + 1;
+    window.windowScene = (id)UIApplication.sharedApplication.connectedScenes.anyObject;
+    [window makeKeyAndVisible];
+    [window.rootViewController presentViewController:alert animated:YES completion:nil];
+    objc_setAssociatedObject(alert, @"window", window, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+
 }
 
 void handleLiveContainerLaunch(NSString* bundleName, NSString* containerFolderName, NSURL* url) {
@@ -365,6 +420,41 @@ BOOL canAppOpenItself(NSURL* url) {
     return [LCSupportedUrlSchemes containsObject:[url.scheme lowercaseString]];
 }
 
+// Whether a URL uses one of the schemes zContainer's own Info.plist declares:
+// its own and the one Zeus adds when it signs zContainer ("zeus-" and the
+// bundle ID), which is how Zeus opens it and sends it requests. Any app can
+// declare those schemes too, so Zeus's links carry nothing secret: they only
+// name what Zeus left in the app group. Links on those are for zContainer and
+// never reach the guest app.
+static BOOL LCIsHostOwnURL(NSURL *url) {
+    static NSSet<NSString *> *hostSchemes = nil;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        NSBundle *bundle = NSUserDefaults.lcMainBundle;
+        if([bundle.bundlePath.pathExtension isEqualToString:@"appex"]) {
+            NSURL *appURL = bundle.bundleURL.URLByDeletingLastPathComponent.URLByDeletingLastPathComponent;
+            bundle = [NSBundle bundleWithURL:appURL] ?: bundle;
+        }
+        NSMutableSet<NSString *> *schemes = [NSMutableSet new];
+        id urlTypes = bundle.infoDictionary[@"CFBundleURLTypes"];
+        if([urlTypes isKindOfClass:NSArray.class]) {
+            for(id urlType in urlTypes) {
+                id list = [urlType isKindOfClass:NSDictionary.class] ? urlType[@"CFBundleURLSchemes"] : nil;
+                if(![list isKindOfClass:NSArray.class]) {
+                    continue;
+                }
+                for(id scheme in list) {
+                    if([scheme isKindOfClass:NSString.class]) {
+                        [schemes addObject:[scheme lowercaseString]];
+                    }
+                }
+            }
+        }
+        hostSchemes = schemes;
+    });
+    return url.scheme.length > 0 && [hostSchemes containsObject:url.scheme.lowercaseString];
+}
+
 typedef NS_ENUM(NSInteger, LCControlAppURLHandling) {
     LCControlAppURLHandlingPassThrough,
     LCControlAppURLHandlingReplaceURL,
@@ -417,7 +507,7 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
         return LCControlAppURLHandlingPassThrough;
     }
 
-    // pass through sidestore urls
+    // pass through sidestore urls while SideStore itself is running
     if(NSUserDefaults.isSideStore && ![url.scheme isEqualToString:@"livecontainer"]) {
         return LCControlAppURLHandlingPassThrough;
     }
@@ -429,7 +519,7 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
 
     NSString *lcScheme = NSUserDefaults.lcAppUrlScheme;
     // pass through any url that should not be handled by current lc
-    if(![url.scheme isEqualToString:lcScheme]) {
+    if(![url.scheme isEqualToString:lcScheme] && !LCIsHostOwnURL(url)) {
         return LCControlAppURLHandlingPassThrough;
     }
     NSString* urlHost = url.host;
@@ -457,7 +547,7 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
         
         // launch to LiveContainerUI
         if([bundleName isEqualToString:@"ui"]) {
-            LCShowSwitchAppConfirmation(url, @"LiveContainer", false);
+            LCShowSwitchAppConfirmation(url, @"zContainer", false);
             return LCControlAppURLHandlingStop;
         }
         
@@ -515,13 +605,67 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
         return LCControlAppURLHandlingStop;
     }
 
+    // A certificate link holds a private key, so only zContainer's own
+    // screens take it, after asking.
+    if([urlHost isEqualToString:@"certificate"]) {
+        LCShowAlert(@"zc.guestTweak.restartToImportCertificate".loc);
+        return LCControlAppURLHandlingStop;
+    }
+
+    // What Zeus sent waits in the app group, and zContainer's Home Screen
+    // takes it once it is back, so the link itself has nothing left to do.
+    if([urlHost.lowercaseString isEqualToString:@"zeus-request"]) {
+        LCShowAlert(@"zc.guestTweak.restartToGetFromZeus".loc);
+        return LCControlAppURLHandlingStop;
+    }
+
     return LCControlAppURLHandlingStop;
 }
 
 // Handler for AppDelegate
+@implementation UIViewController(ZCGestureDeferral)
+
+- (UIRectEdge)hook_preferredScreenEdgesDeferringSystemGestures {
+    UIRectEdge edges = [self hook_preferredScreenEdgesDeferringSystemGestures];
+    // SideStore behaves like a standalone app (Jonny, 2026-12-18):
+    // no container-imposed bottom deferral, so the system default
+    // governs the Home indicator and the first bottom swipe works.
+    // LC+SS imposes no deferral either; other guests keep theirs.
+    if (NSUserDefaults.isSideStore) {
+        return edges;
+    }
+    return edges | UIRectEdgeBottom;
+}
+
+@end
+
 @implementation UIApplication(LiveContainerHook)
+/// A touch beginning on the app brings its multitasking window to the front,
+/// as a touch on the window's title bar does.
+- (void)hook_sendEvent:(UIEvent *)event {
+    [self hook_sendEvent:event];
+    if (event.type != UIEventTypeTouches) {
+        return;
+    }
+    for (UITouch *touch in event.allTouches) {
+        if (touch.phase == UITouchPhaseBegan) {
+            LCPostWindowTouched();
+            return;
+        }
+    }
+}
+
 - (void)hook__applicationOpenURLAction:(id)action payload:(NSDictionary *)payload origin:(id)origin {
     NSURL *url = [NSURL URLWithString:payload[UIApplicationLaunchOptionsURLKey]];
+    if(url.isFileURL) {
+        // A shared file handed to a guest that is already running in
+        // a window arrives as a raw file URL, not a control URL, so
+        // nothing else resolves the security-scoped bookmark the
+        // share extension left in the app group. Resolve it here,
+        // as the cold-launch scene connection does, or the guest
+        // cannot read the file (SideStore installs the IPA from it).
+        resolveLaunchExtensionFileBookmark();
+    }
     NSString* replacementURLString = nil;
     LCControlAppURLHandling decision = LCHandleControlAppURL(url, &replacementURLString);
     if(decision == LCControlAppURLHandlingStop) {
@@ -551,7 +695,7 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
                 // Convert the base64 encoded url into String
                 NSData *decodedData = [[NSData alloc] initWithBase64EncodedString:realUrlEncoded options:0];
                 decodedUrlStr = [[NSString alloc] initWithData:decodedData encoding:NSUTF8StringEncoding];
-            } else if([urlStr hasPrefix:NSUserDefaults.lcAppUrlScheme]) {
+            } else if([urlStr hasPrefix:NSUserDefaults.lcAppUrlScheme] || LCIsHostOwnURL([NSURL URLWithString:urlStr])) {
                 context.payload = nil;
                 context.actions = nil;
             }
@@ -617,11 +761,10 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
         [self hook_openURL:url options:options completionHandler:completion];
         return;
     }
-    
     BOOL openSelf = canAppOpenItself(url);
     BOOL redirectToHost = shouldRedirectOpenURLToHost(url);;
     if(openSelf || redirectToHost) {
-        NSString* schemeToUse = openSelf ? NSUserDefaults.lcAppUrlScheme : @"livecontainer";
+        NSString* schemeToUse = openSelf ? NSUserDefaults.lcAppUrlScheme : [NSClassFromString(@"LCSharedUtils") hostAppUrlScheme];
         NSData *data = [url.absoluteString dataUsingEncoding:NSUTF8StringEncoding];
         NSString *encodedUrl = [data base64EncodedStringWithOptions:0];
         NSString* finalUrlStr = [NSString stringWithFormat:@"%@://open-url?url=%@", schemeToUse, encodedUrl];
@@ -702,7 +845,7 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
     BOOL openSelf = canAppOpenItself(url);
     BOOL redirectToHost = shouldRedirectOpenURLToHost(url);
     if(openSelf || redirectToHost) {
-        NSString* schemeToUse = openSelf ? NSUserDefaults.lcAppUrlScheme : @"livecontainer";
+        NSString* schemeToUse = openSelf ? NSUserDefaults.lcAppUrlScheme : [NSClassFromString(@"LCSharedUtils") hostAppUrlScheme];
         NSData *data = [url.absoluteString dataUsingEncoding:NSUTF8StringEncoding];
         NSString *encodedUrl = [data base64EncodedStringWithOptions:0];
         NSString* finalUrlStr = [NSString stringWithFormat:@"%@://open-url?url=%@", schemeToUse, encodedUrl];
@@ -733,12 +876,28 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
 @implementation UIViewController(LiveContainerHook)
 
 - (UIInterfaceOrientationMask)hook___supportedInterfaceOrientations {
-    if(LCOrientationLock == UIInterfaceOrientationLandscapeRight) {
-        return UIInterfaceOrientationMaskLandscape;
-    } else {
+    // Live read (2.0.0.117): 屏幕方向锁定 master
+    // + pick, from the app group Settings
+    // writes, decided on every ask — not the
+    // launch-time snapshot. Portrait is
+    // LCOrientationLock value 2's direction.
+    NSUserDefaults *sharedDefaults = NSUserDefaults.lcSharedDefaults;
+    BOOL picked = [sharedDefaults boolForKey:@"ZCScreenOrientationLock"]
+        && (NSUserDefaults.isSideStore
+            ? [sharedDefaults boolForKey:@"ZCScreenOrientationLock.sideStore"]
+            : [[sharedDefaults stringArrayForKey:@"ZCScreenOrientationLock.apps"]
+                containsObject:NSUserDefaults.lcGuestAppId ?: @""]);
+    if(picked) {
         return UIInterfaceOrientationMaskPortrait;
     }
-
+    if(LCOrientationLock == UIInterfaceOrientationLandscapeRight) {
+        return UIInterfaceOrientationMaskLandscape;
+    }
+    if(LCOrientationLock == UIInterfaceOrientationPortrait) {
+        return UIInterfaceOrientationMaskPortrait;
+    }
+    // No lock speaks: the original answer.
+    return [self hook___supportedInterfaceOrientations];
 }
 
 - (BOOL)hook_shouldAutorotateToInterfaceOrientation:(NSInteger)orientation {

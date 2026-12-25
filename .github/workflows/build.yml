@@ -1,12 +1,12 @@
 name: Build Kestrel OS
 
-# Builds Kestrel OS (LiveContainer + the Kestrel OS desktop) the same way
-# LiveContainer's own workflow does: an ad-hoc signed archive that keeps
-# LiveContainer's entitlements, so SideStore can sign it with your account.
+# Builds Kestrel OS (zContainer, which is built on LiveContainer, plus the
+# Kestrel OS desktop) the way zContainer's Xcode workflow does: an ad-hoc
+# signed archive that keeps the entitlements, so SideStore can sign it.
 
 on:
   push:
-    branches: [ main, kestrel-livecontainer ]
+    branches: [ main, kestrel-zcontainer ]
   workflow_dispatch:
 
 permissions:
@@ -61,8 +61,6 @@ jobs:
         run: |
           rm -rf Payload KestrelOS.ipa
           mv "$archive_path.xcarchive/Products/Applications" Payload
-          # Like LiveContainer's standalone build, leave the SideStore support framework out.
-          rm -rf Payload/LiveContainer.app/Frameworks/SideStoreSupport.framework
           zip -qr KestrelOS.ipa Payload -x "._*" -x ".DS_Store" -x "__MACOSX"
           ls -lh KestrelOS.ipa
 
@@ -71,7 +69,7 @@ jobs:
           unzip -l KestrelOS.ipa | grep -E "Payload/LiveContainer.app/(Info.plist|LiveContainer)$"
           unzip -l KestrelOS.ipa | grep -q "Frameworks/LiveContainerSwiftUI.framework/LiveContainerSwiftUI$"
           /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" Payload/LiveContainer.app/Info.plist
-          codesign -d --entitlements - Payload/LiveContainer.app 2>/dev/null | grep -c "com.kdt.livecontainer.shared" || true
+          codesign -d --entitlements - Payload/LiveContainer.app 2>/dev/null | grep -c "app.reiko.zcontainer.shared" || true
           echo "Layout OK"
 
       - name: Upload the .ipa
@@ -90,6 +88,6 @@ jobs:
           gh release create "$TAG" KestrelOS.ipa \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
-            --title "Kestrel OS 3.0 (build ${{ github.run_number }}), runs real apps with LiveContainer" \
-            --notes "Kestrel OS 3.0 runs real .ipa apps inside it, using LiveContainer (https://github.com/LiveContainer/LiveContainer) by Duy Tran Khanh, hugeBlack and contributors, under the GNU AGPL v3.0. Tap KestrelOS.ipa below, open it in SideStore, then follow the setup steps in README.md." \
+            --title "Kestrel OS 3.1 (build ${{ github.run_number }}), zContainer app desktop" \
+            --notes "Kestrel OS 3.1 runs real .ipa apps inside it with zContainer (https://github.com/Jonny-Zhou/zContainer) by Jonny, whose desktop comes from Zeus's zContainer, built on LiveContainer (https://github.com/LiveContainer/LiveContainer) by Duy Tran Khanh, hugeBlack and contributors. All under the GNU AGPL v3.0. Tap KestrelOS.ipa below, open it in SideStore, then follow the setup steps in README.md." \
             --latest

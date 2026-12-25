@@ -39,7 +39,7 @@ void installSideStoreHooks(void);
     
     if(!NSUserDefaults.isLiveProcess) return;
     
-    handler = [PrivClass(LiveProcessSideStoreHandler) shared];
+    handler = (LiveProcessSideStoreHandler*)[PrivClass(LiveProcessSideStoreHandler) shared];
     installSideStoreNotificationHooks();
     handler.connection.exportedInterface = [NSXPCInterface interfaceWithProtocol:@protocol(RefreshClient)];
     handler.connection.exportedObject = SideStoreClient.shared;

@@ -1,11 +1,19 @@
 import Foundation
 
-protocol LCAppModelDelegate {
+/// What an app needs from the screens around it: JIT launches, the question
+/// about stopping multitasking apps, and moving it when it is hidden or shown.
+/// AppLaunchCoordinator is the delegate of every app.
+@MainActor
+protocol LCAppModelDelegate: AnyObject {
+    /// Whether an install is running, which an app can't start during:
+    /// zContainer would quit into it, cutting the install short, or sign it
+    /// alongside the install.
+    var isInstalling: Bool { get }
     func closeNavigationView()
     func changeAppVisibility(app : LCAppModel)
     func jitLaunch(appName: String, classicMode: UInt) async
     func jitLaunch(withScript script: String, appName: String, classicMode: UInt) async
-    func jitLaunch(withPID pid: Int, withScript script: String?, appName: String) async
+    func jitLaunch(withPID pid: Int, withScript script: String?, app: LCAppModel) async
     func showRunWhenMultitaskAlert() async -> Bool?
 }
 
@@ -14,6 +22,9 @@ class LCAppModel: ObservableObject, Hashable {
     @Published var appInfo : LCAppInfo
     
     @Published var isAppRunning = false
+    /// Goes up when the app's icons are cleared from the cache, so the views
+    /// showing them draw them again.
+    @Published var iconGeneration = 0
     @Published var isSigningInProgress = false
     @Published var signProgress = 0.0
     private var observer : NSKeyValueObservation?
@@ -23,9 +34,10 @@ class LCAppModel: ObservableObject, Hashable {
             appInfo.isJITNeeded = uiIsJITNeeded
         }
     }
-    @Published var uiHelperProcessesSupport: Bool {
+    @Published var uiKeepScreenAwake : Bool {
         didSet {
-            appInfo.helperProcessesSupport = uiHelperProcessesSupport
+            appInfo.zcKeepScreenAwake = uiKeepScreenAwake
+            KeepScreenAwake.refresh()
         }
     }
     @Published var uiClassicMode : Bool {
@@ -76,6 +88,12 @@ class LCAppModel: ObservableObject, Hashable {
     @Published var uiHideLiveContainer : Bool {
         didSet {
             appInfo.hideLiveContainer = uiHideLiveContainer
+        }
+    }
+    /// Whether the Home button floats over the app while it runs.
+    @Published var uiShowsHomeButton : Bool {
+        didSet {
+            appInfo.hideHomeButton = !uiShowsHomeButton
         }
     }
     @Published var uiTweakLoaderInjectFailed : Bool
@@ -167,7 +185,7 @@ class LCAppModel: ObservableObject, Hashable {
     
     @Published var supportedLanguages : [String]?
     
-    var delegate : LCAppModelDelegate?
+    weak var delegate : LCAppModelDelegate?
     
     init(appInfo : LCAppInfo, delegate: LCAppModelDelegate? = nil) {
         self.appInfo = appInfo
@@ -178,7 +196,7 @@ class LCAppModel: ObservableObject, Hashable {
         }
         
         self.uiIsJITNeeded = appInfo.isJITNeeded
-        self.uiHelperProcessesSupport = appInfo.helperProcessesSupport
+        self.uiKeepScreenAwake = appInfo.zcKeepScreenAwake
         self.uiClassicMode = appInfo.classicMode
         self.uiIsHidden = appInfo.isHidden
         self.uiIsLocked = appInfo.isLocked
@@ -195,6 +213,7 @@ class LCAppModel: ObservableObject, Hashable {
         self.uiFixLocalNotification = appInfo.fixLocalNotification
         self.uiFixBackgroundTaskIdentifiers = appInfo.fixBackgroundTaskIdentifiers
         self.uiHideLiveContainer = appInfo.hideLiveContainer
+        self.uiShowsHomeButton = !appInfo.hideHomeButton
         self.uiDontInjectTweakLoader = appInfo.dontInjectTweakLoader
         self.uiTweakLoaderInjectFailed = appInfo.info()["LCTweakLoaderCantInject"] as? Bool ?? false
         self.uiDontLoadTweakLoader = appInfo.dontLoadTweakLoader
@@ -221,38 +240,81 @@ class LCAppModel: ObservableObject, Hashable {
         hasher.combine(ObjectIdentifier(self))
     }
     
-    // You should let LCAppModel.runApp to decide whether to run in multitask mode, but you may override the multitask parameter if necessary
-    func runApp(multitask: Bool? = nil, containerFolderName : String? = nil, bundleIdOverride : String? = nil, urlStr : String? = nil, forceJIT: Bool? = nil) async throws{
+    // You should let LCAppModel.runApp to decide whether to run in multitask mode, but you may override the multitask parameter if necessary.
+    // `willLaunch` runs just before zContainer turns into the app the classic way, after signing, so the Home Screen can zoom into it.
+    func runApp(multitask: Bool? = nil, containerFolderName : String? = nil, bundleIdOverride : String? = nil, urlStr : String? = nil, forceJIT: Bool? = nil, willLaunch: (@MainActor () async -> Void)? = nil) async throws{
         if isAppRunning {
             return
         }
+        // Opening clears the new-app dot (2.0.0.52).
+        await UnopenedApps.shared.clear(self)
+        if uiIsShortcutApp {
+            // A shortcut opens its app outside zContainer;
+            // the coordinator routes it.
+            return
+        }
         
-        if uiContainers.isEmpty {
-            let newName = NSUUID().uuidString
-            let newContainer = LCContainer(folderName: newName, name: newName, isShared: uiIsShared)
-            uiContainers.append(newContainer)
-            if uiSelectedContainer == nil {
-                uiSelectedContainer = newContainer;
+        await MainActor.run {
+            if uiContainers.isEmpty {
+                // The first container takes the app's
+                // bundle ID name (2.0.0.52).
+                let newName = ContainerNaming.uniqueFolderName(bundleIdentifier: appInfo.bundleIdentifier(), isShared: uiIsShared)
+                let newContainer = LCContainer(folderName: newName, name: newName, isShared: uiIsShared)
+                uiContainers.append(newContainer)
+                if uiSelectedContainer == nil {
+                    uiSelectedContainer = newContainer;
+                }
+                appInfo.containers = uiContainers;
+                newContainer.makeLCContainerInfoPlist(appIdentifier: appInfo.bundleIdentifier()!, keychainGroupId: Int.random(in: 0..<SharedModel.keychainAccessGroupCount))
+                appInfo.dataUUID = newName
+                uiDefaultDataFolder = newName
             }
-            appInfo.containers = uiContainers;
-            newContainer.makeLCContainerInfoPlist(appIdentifier: appInfo.bundleIdentifier()!, keychainGroupId: Int.random(in: 0..<SharedModel.keychainAccessGroupCount))
-            appInfo.dataUUID = newName
-            uiDefaultDataFolder = newName
+            if let containerFolderName {
+                uiSelectedContainer = uiContainers.first { $0.folderName == containerFolderName } ?? uiSelectedContainer
+            }
+            // A model whose selected container never resolved (its
+            // data UUID names no listed container) would fall
+            // through the window branch below and turn into the
+            // app the classic way (2.0.0.22): pick the data
+            // folder's container, else the first, so a windowed
+            // app stays windowed.
+            if uiSelectedContainer == nil, !uiContainers.isEmpty {
+                uiSelectedContainer = uiContainers.first { $0.folderName == uiDefaultDataFolder } ?? uiContainers.first
+                if let picked = uiSelectedContainer {
+                    LCUtils.zcLog("[ZC] runApp \(appInfo.displayName() ?? "?") selected container resolved to \(picked.folderName)")
+                }
+            }
         }
-        if let containerFolderName {
-            uiSelectedContainer = uiContainers.first { $0.folderName == containerFolderName } ?? uiSelectedContainer
-        }
-        let currentDataFolder = containerFolderName ?? uiSelectedContainer?.folderName
-        
+        var currentDataFolder = containerFolderName ?? uiSelectedContainer?.folderName
+
         let classicMode = appInfo.defaultClassicMode
         let multitask = classicMode == 0 ? (multitask ?? shouldLaunchInMultitaskMode) : false
-        
-        if MultitaskManager.isMultitasking() || multitask,
+        LCUtils.zcLog("[ZC] runApp \(appInfo.displayName() ?? "?") multitask=\(multitask) classic=\(classicMode) specified=\(uiIsMultitaskModeSpecificed.rawValue) container=\(currentDataFolder ?? "nil")")
+
+        // SideStore's container folder name is empty (its home is
+        // Documents/SideStore, resolved separately), but a window
+        // needs a stable non-empty identity for bring-to-front,
+        // the dock and scene persistence. Window mode uses the
+        // bundle override as that identity; bootstrap ignores
+        // selectedContainer for SideStore's home, so this changes
+        // nothing about where its data lives.
+        let isSideStoreWindow = multitask && bundleIdOverride == "builtinSideStore"
+        if isSideStoreWindow {
+            currentDataFolder = "builtinSideStore"
+        }
+
+        // MultitaskManager is changed only on the main thread, so read it there
+        let isMultitasking = await MainActor.run { MultitaskManager.isMultitasking() }
+        if isMultitasking || multitask,
            let currentDataFolder {
             if await bringExistingMultitaskWindowIfNeeded(dataUUID: currentDataFolder, urlScheme: urlStr) {
                 return
             }
             
+        }
+
+        if await MainActor.run(body: { delegate?.isInstalling ?? false }) {
+            throw "zc.install.busy".loc
         }
         
         // this is rerouted to bringing app to front, so not needed here?
@@ -282,7 +344,9 @@ class LCAppModel: ObservableObject, Hashable {
         }
         
         // find a free lc to run non-multitasking shared app. If none, ask user if they want to terminate all multitasking apps
-        if MultitaskManager.isMultitasking() && !multitask {
+        // read again on the main thread: a multitasking app may have closed during the awaits above
+        let isStillMultitasking = await MainActor.run { MultitaskManager.isMultitasking() }
+        if isStillMultitasking && !multitask {
             if self.uiIsShared {
                 var freeScheme: String? = nil
                 LCUtils.forEachInstalledLC(isFree: true) { scheme, shouldBreak in
@@ -295,6 +359,8 @@ class LCAppModel: ObservableObject, Hashable {
                     LCUtils.appGroupUserDefault.set(uiSelectedContainer?.folderName, forKey: "LCLaunchExtensionContainerName")
                     if let urlStr {
                         LCUtils.appGroupUserDefault.set(urlStr, forKey: "LCLaunchExtensionLaunchURL")
+                    } else {
+                        LCUtils.appGroupUserDefault.removeObject(forKey: "LCLaunchExtensionLaunchURL")
                     }
                     LCUtils.appGroupUserDefault.set(Date.now, forKey: "LCLaunchExtensionLaunchDate")
                     var launchURLComp = URLComponents()
@@ -333,17 +399,13 @@ class LCAppModel: ObservableObject, Hashable {
             }}
         }
         try await signApp(force: false)
-        
-        if let bundleIdOverride {
-            UserDefaults.standard.set(bundleIdOverride, forKey: "selected")
-        } else {
-            UserDefaults.standard.set(self.appInfo.relativeBundlePath, forKey: "selected")
-        }
-        if let urlStr {
-            UserDefaults.standard.setValue(urlStr, forKey: "launchAppUrlScheme")
-        }
-        UserDefaults.standard.set(uiSelectedContainer?.folderName, forKey: "selectedContainer")
-        
+
+        // LC launch order (2.0.0.6): the one-shot launch keys are
+        // written immediately before the launch they belong to, never
+        // before an await. Writing them before the launch zoom let a
+        // kill inside the zoom persist `selected` and drag every
+        // relaunch back into the guest. The timestamp lets bootstrap
+        // tell a fresh write from a stale one.
         var jitNeeded = appInfo.isJITNeeded || appInfo.is32bit
         if let forceJIT {
             jitNeeded = forceJIT
@@ -351,8 +413,27 @@ class LCAppModel: ObservableObject, Hashable {
 #if targetEnvironment(simulator)
         jitNeeded = false
 #endif
+        func writeLaunchKeys() {
+            let selectedValue = bundleIdOverride ?? self.appInfo.relativeBundlePath
+            UserDefaults.standard.set(selectedValue, forKey: "selected")
+            // Built-in JIT's bootstrap gate reads this: a
+            // forceJIT guest carries no isJITNeeded flag.
+            if jitNeeded && JITEnablerType.current == .BuiltIn {
+                LCUtils.appGroupUserDefault.set(selectedValue, forKey: "ZCBuiltInJITForceGuest")
+            }
+            if let urlStr {
+                UserDefaults.standard.setValue(urlStr, forKey: "launchAppUrlScheme")
+            }
+            UserDefaults.standard.set(isSideStoreWindow ? "builtinSideStore" : uiSelectedContainer?.folderName, forKey: "selectedContainer")
+            UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: "selectedWrittenAt")
+        }
         if jitNeeded {
             if multitask, #available(iOS 17.4, *) {
+                // The C launch zoom plays before the
+                // window spawns (2.0.0.57), as it does
+                // on the classic path.
+                await willLaunch?()
+                writeLaunchKeys()
                 try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
                     LCUtils.launchMultitaskGuestApp(appInfo.displayName()) { pidNumber, error in
                         if let error {
@@ -365,9 +446,9 @@ class LCAppModel: ObservableObject, Hashable {
                         }
                         Task {
                             if let scriptData = self.jitLaunchScriptJs, !scriptData.isEmpty {
-                                await self.delegate?.jitLaunch(withPID: pidNumber.intValue, withScript: scriptData, appName: self.appInfo.displayName())
+                                await self.delegate?.jitLaunch(withPID: pidNumber.intValue, withScript: scriptData, app: self)
                             } else {
-                                await self.delegate?.jitLaunch(withPID: pidNumber.intValue, withScript: nil, appName: self.appInfo.displayName())
+                                await self.delegate?.jitLaunch(withPID: pidNumber.intValue, withScript: nil, app: self)
                             }
                             continuation.resume()
                         }
@@ -375,6 +456,8 @@ class LCAppModel: ObservableObject, Hashable {
                 }
             } else {
                 // Non-multitask JIT flow remains unchanged
+                await willLaunch?()
+                writeLaunchKeys()
                 if let scriptData = jitLaunchScriptJs, !scriptData.isEmpty {
                     await delegate?.jitLaunch(withScript: scriptData, appName: self.appInfo.displayName(), classicMode: classicMode)
                 } else {
@@ -382,6 +465,13 @@ class LCAppModel: ObservableObject, Hashable {
                 }
             }
         } else if multitask, #available(iOS 16.0, *) {
+            LCUtils.zcLog("[ZC] runApp \(appInfo.displayName() ?? "?") branch=window")
+            // The C launch zoom plays before the
+            // window spawns (2.0.0.57): without it
+            // the window's first frame flashed
+            // black over the desktop.
+            await willLaunch?()
+            writeLaunchKeys()
             try await LCUtils.launchMultitaskGuestApp(appInfo.displayName())
         } else {
             if #available(iOS 26.0, *), FileManager.default.fileExists(atPath: "\(appInfo.bundlePath()!)/Frameworks/MetalANGLE.framework/MetalANGLE") {
@@ -389,13 +479,18 @@ class LCAppModel: ObservableObject, Hashable {
                 let fileURL = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("preloadLibraries.txt")
                 try fileContents?.write(to: fileURL)
             }
+            await willLaunch?()
+            LCUtils.zcLog("[ZC] runApp \(appInfo.displayName() ?? "?") branch=classic")
+            writeLaunchKeys()
             LCSharedUtils.launchToGuestApp(withClassicMode: classicMode)
         }
         
-        // Record the launch time
-        appInfo.lastLaunched = Date()
-
         await MainActor.run {
+            // Record the launch time
+            appInfo.lastLaunched = Date()
+            // And the launch count the desktop
+            // interface reports (2.0.0.51).
+            AppLaunchCounts.recordLaunch(homeKey: homeKey)
             isAppRunning = false
         }
     }
@@ -404,7 +499,9 @@ class LCAppModel: ObservableObject, Hashable {
         if isAppRunning {
             return
         }
-        isAppRunning = true
+        await MainActor.run {
+            isAppRunning = true
+        }
         defer {
             Task{ await MainActor.run {
                 self.isAppRunning = false
@@ -428,14 +525,17 @@ class LCAppModel: ObservableObject, Hashable {
                 signError = error;
                 signSuccess = success;
                 c.resume()
-            }, progressHandler: { signProgress in
+            }, progressHandler: { [self] signProgress in
                 guard let signProgress else {
                     return
                 }
-                self.isSigningInProgress = true
-                self.observer = signProgress.observe(\.fractionCompleted) { p, v in
+                DispatchQueue.main.async {
+                    self.isSigningInProgress = true
+                }
+                self.observer = signProgress.observe(\.fractionCompleted) { [weak self] progress, _ in
+                    let fraction = progress.fractionCompleted
                     DispatchQueue.main.async {
-                        self.signProgress = signProgress.fractionCompleted
+                        self?.signProgress = fraction
                     }
                 }
             }, forceSign: force)
@@ -446,31 +546,63 @@ class LCAppModel: ObservableObject, Hashable {
             }
         }
         
-        // sign its tweak
-        guard let tweakFolder = appInfo.tweakFolder else {
-            return
-        }
-        
-        let tweakFolderUrl : URL
-        if(appInfo.isShared) {
-            tweakFolderUrl = LCPath.lcGroupTweakPath.appendingPathComponent(tweakFolder)
-        } else {
-            tweakFolderUrl = LCPath.tweakPath.appendingPathComponent(tweakFolder)
-        }
-        try await LCUtils.signTweaks(tweakFolderUrl: tweakFolderUrl, force: force) { p in
-            Task{ await MainActor.run {
-                self.isSigningInProgress = true
-            }}
-        }
-        
-        // sign global tweak
-        try await LCUtils.signTweaks(tweakFolderUrl: LCPath.tweakPath, force: force) { p in
-            Task{ await MainActor.run {
-                self.isSigningInProgress = true
-            }}
+        // Guest-launch preflight for tweaks: verify the enabled
+        // modules this guest will load and re-sign only the invalid
+        // ones, before launch proceeds. Manual force-resign always
+        // signs; a plain launch signs only with module auto-sign on.
+        // Global tweaks load into every guest, with or without a
+        // dedicated folder, so they are signed either way.
+        if force || LCUtils.tweakAutoSignEnabled {
+            let tweakBase = appInfo.isShared ? LCPath.lcGroupTweakPath : LCPath.tweakPath
+            let preflight: () async throws -> Void = {
+                if let tweakFolder = self.appInfo.tweakFolder {
+                    // Dedicated folders load recursively.
+                    try await LCUtils.signTweaks(tweakFolderUrl: tweakBase.appendingPathComponent(tweakFolder), force: force, recursive: true, includeDisabled: force, disableOnFailure: !force) { p in
+                        Task{ await MainActor.run {
+                            self.isSigningInProgress = true
+                        }}
+                    }
+                }
+                try await LCUtils.signTweaks(tweakFolderUrl: tweakBase, force: force, includeDisabled: force, disableOnFailure: !force) { p in
+                    Task{ await MainActor.run {
+                        self.isSigningInProgress = true
+                    }}
+                }
+            }
+            if force {
+                // Manual force-resign is user-initiated: wait for it.
+                try await preflight()
+            } else {
+                // 2.0.0.6: preflight gets an 8s budget on the launch
+                // path. Signing must never wedge scene restore: on
+                // timeout the launch proceeds (modules stay unloaded
+                // this time) and signing finishes in the background.
+                let signTask = Task { try await preflight() }
+                let outcome: Result<Void, Error> = await withTaskGroup(of: Result<Void, Error>.self) { group in
+                    group.addTask {
+                        do {
+                            try await signTask.value
+                            return .success(())
+                        } catch {
+                            return .failure(error)
+                        }
+                    }
+                    group.addTask {
+                        try? await Task.sleep(nanoseconds: 8_000_000_000)
+                        return .failure("tweak-autosign: preflight budget exceeded")
+                    }
+                    let first = await group.next() ?? .success(())
+                    group.cancelAll()
+                    return first
+                }
+                if case .failure(let error) = outcome {
+                    LCUtils.zcLog("tweak-autosign: preflight failed for \(appInfo.displayName()): \(error.localizedDescription)")
+                }
+            }
         }
     }
 
+    @MainActor
     func setLocked(newLockState: Bool) async {
         // if locked state in appinfo already match with the new state, we just the change
         if appInfo.isLocked == newLockState {
@@ -500,6 +632,7 @@ class LCAppModel: ObservableObject, Hashable {
         }
     }
     
+    @MainActor
     func toggleHidden() async {
         delegate?.closeNavigationView()
         if appInfo.isHidden {
@@ -547,43 +680,5 @@ class LCAppModel: ObservableObject, Hashable {
             }
             return found
         }
-    }
-    
-    static func copy(fromApp: LCAppModel, toAppInfo: LCAppInfo) {
-        // copy previous configration to new app
-        toAppInfo.autoSaveDisabled = true
-        toAppInfo.isLocked = fromApp.appInfo.isLocked
-        toAppInfo.isHidden = fromApp.appInfo.isHidden
-        toAppInfo.isShared = fromApp.appInfo.isShared
-        
-        toAppInfo.containerInfo = fromApp.appInfo.containerInfo
-        toAppInfo.tweakFolder = fromApp.appInfo.tweakFolder
-        toAppInfo.dataUUID = fromApp.appInfo.dataUUID
-        
-        toAppInfo.spoofSDKVersion = fromApp.appInfo.spoofSDKVersion
-        toAppInfo.doSymlinkInbox = fromApp.appInfo.doSymlinkInbox
-
-        toAppInfo.selectedLanguage = fromApp.appInfo.selectedLanguage
-
-        toAppInfo.orientationLock = fromApp.appInfo.orientationLock
-        toAppInfo.dontInjectTweakLoader = fromApp.appInfo.dontInjectTweakLoader
-        toAppInfo.hideLiveContainer = fromApp.appInfo.hideLiveContainer
-        toAppInfo.dontLoadTweakLoader = fromApp.appInfo.dontLoadTweakLoader
-        toAppInfo.doUseLCBundleId = fromApp.appInfo.doUseLCBundleId
-        toAppInfo.fixFilePickerNew = fromApp.appInfo.fixFilePickerNew
-        toAppInfo.fixLocalNotification = fromApp.appInfo.fixLocalNotification
-        toAppInfo.fixBackgroundTaskIdentifiers = fromApp.appInfo.fixBackgroundTaskIdentifiers
-        
-        toAppInfo.isJITNeeded = fromApp.appInfo.isJITNeeded
-        toAppInfo.jitLaunchScriptJs = fromApp.appInfo.jitLaunchScriptJs
-        toAppInfo.helperProcessesSupport = fromApp.appInfo.helperProcessesSupport
-        
-        toAppInfo.multitaskSpecified = fromApp.appInfo.multitaskSpecified
-        toAppInfo.classicMode = fromApp.appInfo.classicMode
-        
-        toAppInfo.lastLaunched = fromApp.appInfo.lastLaunched
-        
-        toAppInfo.autoSaveDisabled = false
-        toAppInfo.save()
     }
 }

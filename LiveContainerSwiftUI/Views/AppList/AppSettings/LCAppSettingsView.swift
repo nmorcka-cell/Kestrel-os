@@ -39,6 +39,9 @@ struct LCAppSettingsView: View {
     @State private var selectUnusedContainerSheetShow = false
     
     @EnvironmentObject private var sharedModel : SharedModel
+    /// This view's own window, which the JIT script picker opens over: on
+    /// iPad another scene, such as an app's own window, can be connected too.
+    @EnvironmentObject private var sceneDelegate: SceneDelegate
     
     init(model: LCAppModel) {
         self.appInfo = model.appInfo
@@ -46,7 +49,19 @@ struct LCAppSettingsView: View {
     }
     
     var body: some View {
+        if model.uiIsShortcutApp {
+            ShortcutSettingsView(model: model)
+        } else {
+            guestSettings
+        }
+    }
+
+    private var guestSettings: some View {
         Form {
+            // The app's icon, name and what its page is for, as the Settings
+            // app's page for each app starts.
+            SettingsPageHeader(app: model)
+
             Section {
                 HStack {
                     Text("lc.appSettings.bundleId".loc)
@@ -76,7 +91,7 @@ struct LCAppSettingsView: View {
                             Text("lc.appSettings.tweakFolder".loc)
                                 .foregroundColor(.primary)
                             Spacer()
-                            Text(model.uiTweakFolder == nil ? "None" : model.uiTweakFolder!)
+                            Text(model.uiTweakFolder ?? "lc.common.none".loc)
                                 .multilineTextAlignment(.trailing)
                         }
                     }
@@ -94,7 +109,7 @@ struct LCAppSettingsView: View {
                 }
                 
                 if !model.uiIsShared {
-                    if LCUtils.isAppGroupAltStoreLike() || LCUtils.store() == .ADP {
+                    if LCSharedUtils.hasAppGroup() {
                         Button("lc.appSettings.toSharedApp".loc) {
                             Task { await moveToAppGroup()}
                         }
@@ -106,6 +121,7 @@ struct LCAppSettingsView: View {
                 }
             } header: {
                 Text("lc.common.data".loc)
+                .settingsSectionHeader()
             }
             
             Section {
@@ -113,6 +129,7 @@ struct LCAppSettingsView: View {
                     ForEach(model.uiContainers.indices, id:\.self) { i in
                         NavigationLink {
                             LCContainerView(container: model.uiContainers[i], uiDefaultDataFolder: $model.uiDefaultDataFolder, delegate: self)
+                                .settingsPageMargins()
                         } label: {
                             Text(model.uiContainers[i].name)
                         }
@@ -140,19 +157,18 @@ struct LCAppSettingsView: View {
                 
             } header: {
                 Text("lc.common.container".loc)
+                .settingsSectionHeader()
             }
             
             
             Section {
-                Toggle(isOn: $model.uiHelperProcessesSupport) {
-                    Text("lc.appSettings.helperProcessesSupport".loc)
-                }
-                .disabled(model.uiIs32bit)
                 Toggle(isOn: $model.uiIsJITNeeded) {
                     Text("lc.appSettings.launchWithJit".loc)
                 }
                 .disabled(model.uiIs32bit)
-                if #available(iOS 26.0, *), model.uiIsJITNeeded, !model.uiIs32bit {
+                // Only the tools that run a script for the app take one. Zeus
+                // answers what an app asks for itself, so it needs none.
+                if #available(iOS 26.0, *), model.uiIsJITNeeded, !model.uiIs32bit, JITEnablerType.current != .Zeus {
                     HStack {
                         Text("lc.appSettings.jit26.script".loc)
                         Spacer()
@@ -171,7 +187,7 @@ struct LCAppSettingsView: View {
                             }
                             .buttonStyle(BorderlessButtonStyle())
                         } else {
-                            Text("No file selected")
+                            Text("lc.common.noFileSelected".loc)
                                 .foregroundColor(.gray)
                         }
                         Button(action: {
@@ -190,9 +206,11 @@ struct LCAppSettingsView: View {
                             }
                             picker.delegate = documentPickerCoordinator
 
-                            if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                               let rootViewController = windowScene.windows.first?.rootViewController {
-                                rootViewController.present(picker, animated: true)
+                            if let rootViewController = sceneDelegate.window?.rootViewController
+                                ?? (UIApplication.shared.connectedScenes.first as? UIWindowScene)?.windows.first?.rootViewController {
+                                // From the top, since these settings open over the
+                                // Home Screen as a sheet or full screen cover.
+                                rootViewController.topPresentedViewController.present(picker, animated: true)
                             }
                         }) {
                             Text("lc.common.select".loc)
@@ -201,8 +219,8 @@ struct LCAppSettingsView: View {
                 }
                 if model.uiIs32bit {
                     Picker(selection: $model.uiSelected32BitEmulator) {
+                        Text("lc.common.default".loc).tag("")
                         ForEach(sharedModel.arm32EmuApps, id: \.self) { app in
-                            Text("lc.common.default".loc).tag("")
                             Text(app.appInfo.displayName()).tag(app.appInfo.relativeBundlePath!)
                         }
                     } label: {
@@ -210,29 +228,42 @@ struct LCAppSettingsView: View {
                     }
                 }
             } footer: {
-                    if #available(iOS 26.0, *), model.uiIsJITNeeded {
+
+                    if #available(iOS 26.0, *), model.uiIsJITNeeded, JITEnablerType.current != .Zeus {
                         Text("lc.appSettings.launchWithJitDesc".loc + "\n" + "lc.appSettings.jit26.scriptDesc".loc)
 
                     } else {
                         Text("lc.appSettings.launchWithJitDesc".loc)
                     }
+                
+            }
+
+            // 屏幕常亮 (2.0.0.58): the same pick as the
+            // list under Settings > General's master
+            // switch.
+            Section {
+                Toggle(isOn: $model.uiKeepScreenAwake) {
+                    Text("zc.keepAwake.title".loc)
+                }
+            } footer: {
+                Text("zc.keepAwake.appFooter".loc)
             }
 
             Section {
                 Toggle(isOn: $model.uiIsLocked) {
                     Text("lc.appSettings.lockApp".loc)
                 }
-                .onChange(of: model.uiIsLocked, perform: { newValue in
+                .onChange(of: model.uiIsLocked) { _, newValue in
                     Task { await model.setLocked(newLockState: newValue) }
-                })
+                }
 
                 if model.uiIsLocked {
                     Toggle(isOn: $model.uiIsHidden) {
                         Text("lc.appSettings.hideApp".loc)
                     }
-                    .onChange(of: model.uiIsHidden, perform: { _ in
+                    .onChange(of: model.uiIsHidden) {
                         Task { await toggleHidden() }
-                    })
+                    }
                     .transition(.opacity.combined(with: .slide)) 
                 }
             } footer: {
@@ -253,7 +284,9 @@ struct LCAppSettingsView: View {
                     }
                 }
             }
-            
+
+            AppHomeButtonSection(model: model)
+
             Section {
                 NavigationLink {
                     if let supportedLanguage = model.supportedLanguages {
@@ -266,7 +299,7 @@ struct LCAppSettingsView: View {
                                         VStack(alignment: .leading) {
                                             Text(Locale(identifier: language).localizedString(forIdentifier: language) ?? language)
                                             Text("\(Locale.current.localizedString(forIdentifier: language) ?? "") - \(language)")
-                                                .font(.footnote)
+                                                .font(.system(.footnote))
                                                 .foregroundStyle(.gray)
                                         }
                                         .tag(language)
@@ -278,6 +311,7 @@ struct LCAppSettingsView: View {
                             }
                             .pickerStyle(.inline)
                         }
+                        .settingsPageMargins()
 
                     } else {
                         Text("lc.common.loading".loc)
@@ -318,6 +352,7 @@ struct LCAppSettingsView: View {
                 }
             } header: {
                 Text("lc.appSettings.fixes".loc)
+                .settingsSectionHeader()
             } footer: {
                 Text("lc.appSettings.useLCBundleIdDesc".loc)
             }
@@ -404,6 +439,7 @@ struct LCAppSettingsView: View {
                 }
             } header: {
                 Text("lc.common.statistics")
+                .settingsSectionHeader()
             }
 
         }
@@ -505,7 +541,11 @@ struct LCAppSettingsView: View {
             return
         }
         
-        sharedModel.appDataFolderNames.append(newName)
+        // Only private data folders are listed, and a shared app's is in the
+        // app group.
+        if !model.uiIsShared {
+            sharedModel.appDataFolderNames.append(newName)
+        }
         let newContainer = LCContainer(folderName: newName, name: displayName, isShared: model.uiIsShared)
         // assign keychain group
         var keychainGroupSet : Set<Int> = Set(minimumCapacity: 3)
@@ -565,7 +605,7 @@ struct LCAppSettingsView: View {
             if fm.fileExists(atPath: url.appendingPathComponent("LCContainerInfo.plist").path) {
                 let plistInfo = try PropertyListSerialization.propertyList(from: Data(contentsOf: url.appendingPathComponent("LCContainerInfo.plist")), format: nil)
                 if let plistInfo = plistInfo as? [String : Any] {
-                    let name = plistInfo["folderName"] as? String ?? url.lastPathComponent
+                    let name = plistInfo["name"] as? String ?? url.lastPathComponent
                     container = LCContainer(infoDict: ["folderName": url.lastPathComponent, "name": name, "bookmarkData":bookmark], isShared: false)
                 }
             }
@@ -609,7 +649,7 @@ struct LCAppSettingsView: View {
     }
 
     func moveToAppGroup() async {
-        for container in appInfo.containers {
+        for container in model.uiContainers {
             if let runningLC = LCSharedUtils.getContainerUsingLCScheme(withFolderName: container.folderName) {
                 errorInfo = "lc.appSettings.appOpenInOtherLc %@ %@".localizeWithFormat(runningLC, runningLC)
                 errorShow = true
@@ -627,7 +667,7 @@ struct LCAppSettingsView: View {
             var moves: [(URL, URL)] = [];
             moves.append((
                 URL(fileURLWithPath: appInfo.bundlePath()),
-                LCPath.lcGroupBundlePath.appendingPathComponent(appInfo.relativeBundlePath)
+                LCPath.bundleURL(relativePath: appInfo.relativeBundlePath, isShared: true)
             ))
             for container in model.uiContainers {
                 if container.storageBookMark != nil {
@@ -664,7 +704,7 @@ struct LCAppSettingsView: View {
                 })
             }
             
-            appInfo.setBundlePath(LCPath.lcGroupBundlePath.appendingPathComponent(appInfo.relativeBundlePath).path)
+            appInfo.setBundlePath(LCPath.bundleURL(relativePath: appInfo.relativeBundlePath, isShared: true).path)
             appInfo.isShared = true
             model.uiIsShared = true
         } catch {
@@ -675,7 +715,7 @@ struct LCAppSettingsView: View {
     }
     
     func movePrivateDoc() async {
-        for container in appInfo.containers {
+        for container in model.uiContainers {
             if let runningLC = LCSharedUtils.getContainerUsingLCScheme(withFolderName: container.folderName) {                
                 errorInfo = "lc.appSettings.appOpenInOtherLc %@ %@".localizeWithFormat(runningLC, runningLC)
                 errorShow = true
@@ -691,7 +731,7 @@ struct LCAppSettingsView: View {
             var moves: [(URL, URL)] = [];
             moves.append((
                 URL(fileURLWithPath: appInfo.bundlePath()),
-                LCPath.bundlePath.appendingPathComponent(appInfo.relativeBundlePath)
+                LCPath.bundleURL(relativePath: appInfo.relativeBundlePath, isShared: false)
             ))
             for container in model.uiContainers {
                 if container.storageBookMark != nil {
@@ -722,7 +762,7 @@ struct LCAppSettingsView: View {
                 model.uiTweakFolder = tweakFolder
             }
             
-            appInfo.setBundlePath(LCPath.bundlePath.appendingPathComponent(appInfo.relativeBundlePath).path)
+            appInfo.setBundlePath(LCPath.bundleURL(relativePath: appInfo.relativeBundlePath, isShared: false).path)
             appInfo.isShared = false
             model.uiIsShared = false
             for container in model.uiContainers {
@@ -750,6 +790,15 @@ struct LCAppSettingsView: View {
     }
     
     func forceResign() async {
+        // An app open in a multitasking window runs from the files signing
+        // rewrites, which would end it.
+        for container in model.uiContainers {
+            if let usingLC = LCSharedUtils.getContainerUsingLCScheme(withFolderName: container.folderName) {
+                errorInfo = "lc.container.inUseBy %@".localizeWithFormat(usingLC)
+                errorShow = true
+                return
+            }
+        }
         if model.uiDontSign {
             guard let result = await signUnsignedAlert.open(), result else {
                 return

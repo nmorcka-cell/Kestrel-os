@@ -15,7 +15,6 @@ class LCContainer : ObservableObject, Hashable {
     @Published var storageBookMark: Data?
     @Published var resolvedContainerURL: URL?
     @Published var bookmarkResolved = false
-    var bookmarkResolveContinuation: UnsafeContinuation<(), Never>? = nil
     
     @Published var isolateAppGroup : Bool
 
@@ -185,10 +184,9 @@ extension LCAppInfo {
         get {
             if self is BuiltInSideStoreAppInfo {
                 let container = LCContainer(folderName: "", name: "SideStore", isShared: false)
-                container.resolvedContainerURL = LCPath.docPath.appendingPathComponent("SideStore")
+                container.resolvedContainerURL = ZCSideStoreSupport.containerURL
                 return [container]
             }
-            
             var upgrade = false
             // upgrade
             if let oldDataUUID = dataUUID, containerInfo == nil {
