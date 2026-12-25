@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-25.
 //
 //  OnboardingWelcomeHeader.swift
 //  LiveContainerSwiftUI
@@ -26,7 +27,7 @@ struct OnboardingWelcomeHeader: View {
 
     /// "Welcome to zContainer", with the name in pink.
     private var title: AttributedString {
-        let name = "zContainer"
+        let name = "Kestrel OS"
         var title = AttributedString("zc.onboarding.welcome.title %@".localizeWithFormat(name))
         if let range = title.range(of: name) {
             title[range].swiftUI.foregroundColor = OnboardingDesign.accent

@@ -122,7 +122,7 @@ struct LockScreen: View {
             guard !loadedNotes else { return }
             loadedNotes = true
             notes = [
-                LockNote(id: 1, app: "KESTREL OS", symbol: "sparkles", title: "Kestrel OS 3.3 is here",
+                LockNote(id: 1, app: "KESTREL OS", symbol: "sparkles", title: "Kestrel OS 3.5 is here",
                          message: "Hi \(deviceName) owner! Get tweaks and jailbreak apps in Perch, and use the floating button to leave any app."),
                 LockNote(id: 2, app: "CONTROL CENTER", symbol: "switch.2", title: "Pull down from the top",
                          message: "Swipe down from the top edge to open the new glass Control Center."),

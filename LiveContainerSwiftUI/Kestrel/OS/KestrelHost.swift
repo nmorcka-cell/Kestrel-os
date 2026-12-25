@@ -23,7 +23,21 @@ final class KestrelBridge: ObservableObject {
     /// True while zContainer's desktop is on screen.
     /// Not remembered: leaving an app with the floating button, or opening
     /// Kestrel OS again, always lands on the Kestrel OS home screen.
-    @Published var showContainer = false
+    @Published var showContainer = false {
+        didSet { syncWindows() }
+    }
+
+    /// Kestrel OS's desktop hides the app desktop's window dock and any app
+    /// windows, so nothing from the app desktop floats over Kestrel's apps.
+    private func syncWindows() {
+        guard #available(iOS 16.0, *) else { return }
+        let manager = MultitaskDockManager.shared
+        MultitaskDockManager.kestrelDesktopInFront = !showContainer
+        if !showContainer, MultitaskDockManager.hasVisibleGuestWindow {
+            manager.minimizeAllWindows()
+        }
+        manager.kestrelDesktopChanged()
+    }
 
     /// Installs .ipa files through zContainer's own installer.
     /// Set by the desktop host once zContainer's home model exists; Perch uses it
@@ -32,6 +46,9 @@ final class KestrelBridge: ObservableObject {
 
     private init() {
         UserDefaults.standard.removeObject(forKey: "kestrel.showContainer")
+        if #available(iOS 16.0, *) {
+            MultitaskDockManager.kestrelDesktopInFront = true
+        }
         // A guest app in a window (multitasking) asks the host to go home with
         // this notification when its floating button is tapped. zContainer
         // minimizes the window; Kestrel OS also comes to the front.

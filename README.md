@@ -1,4 +1,4 @@
-# Kestrel OS 3.4
+# Kestrel OS 3.5
 
 Kestrel OS is a pretend operating system for iPad and iPhone, with a Liquid Glass
 desktop, lock screen and Control Center. From 3.3 the only built-in apps are Apps,
@@ -29,6 +29,14 @@ Jailbreak apps that need root or system files may not open or may only partly wo
   daemons or Apple's own apps, themes, and anything else that needs a jailbroken device.
   Paid packages can't be bought or installed. Settings panes for the jailbreak Settings app
   don't show. Shared apps can't take tweaks (LiveContainer's own rule); make them private first.
+
+## One app ID
+
+Each release has two files. **KestrelOS-1AppID.ipa** has no app extensions, so it needs only
+one app ID (good for free Apple accounts, which allow 3 at a time). Apps then open full
+screen instead of in windows, and the share-sheet and launch extensions are left out.
+**KestrelOS.ipa** has the extensions and needs 4 app IDs. If an install without extensions
+tries to open an app in a window, it opens full screen instead.
 
 ## Installing apps and the certificate
 

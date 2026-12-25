@@ -95,7 +95,7 @@ final class PerchShell: ObservableObject {
         case "echo": out(args.joined(separator: " "))
         case "whoami": out("mobile")
         case "uname":
-            out(args.contains("-a") ? "Kestrel OS 3.4 (Darwin, \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)) arm64" : "Kestrel OS")
+            out(args.contains("-a") ? "Kestrel OS 3.5 (Darwin, \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)) arm64" : "Kestrel OS")
         case "date": out(Date().formatted(date: .complete, time: .standard))
         case "history":
             for (i, line) in history.enumerated() { out("\(i + 1)  \(line)") }

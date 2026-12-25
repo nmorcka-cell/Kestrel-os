@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-25.
 import Foundation
 
 /// What an app needs from the screens around it: JIT launches, the question
@@ -288,7 +289,11 @@ class LCAppModel: ObservableObject, Hashable {
         var currentDataFolder = containerFolderName ?? uiSelectedContainer?.folderName
 
         let classicMode = appInfo.defaultClassicMode
-        let multitask = classicMode == 0 ? (multitask ?? shouldLaunchInMultitaskMode) : false
+        // Kestrel OS: without the LiveProcess extension (installed with one
+        // app ID, extensions removed), apps open the classic way instead of
+        // failing to open in a window.
+        let multitask = classicMode == 0 && LCUtils.liveProcessBundleIdentifier() != nil
+            ? (multitask ?? shouldLaunchInMultitaskMode) : false
         LCUtils.zcLog("[ZC] runApp \(appInfo.displayName() ?? "?") multitask=\(multitask) classic=\(classicMode) specified=\(uiIsMultitaskModeSpecificed.rawValue) container=\(currentDataFolder ?? "nil")")
 
         // SideStore's container folder name is empty (its home is

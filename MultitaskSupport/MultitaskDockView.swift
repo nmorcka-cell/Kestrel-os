@@ -1,6 +1,7 @@
 //
 //  MultitaskDockView.swift
 //  LiveContainer
+//  Modified for Kestrel OS on 2026-12-25 (marked "Kestrel OS" below).
 //
 //  Created by boa-z on 2025/6/28.
 //
@@ -1998,8 +1999,25 @@ class AppInfoProvider {
     /// Re-asserts the switcher hiding on the hosting
     /// view, for the paths that show or reframe the
     /// dock while the deck is up.
+    /// Kestrel OS: true while the Kestrel OS desktop is in front, so the
+    /// dock doesn't float over its apps.
+    @objc public static var kestrelDesktopInFront = false
+
+    /// Kestrel OS: hides the dock while the Kestrel OS desktop is in front,
+    /// and brings it back as it was once the app desktop is in front again.
+    @objc public func kestrelDesktopChanged() {
+        guard let view = hostingController?.view else { return }
+        if Self.kestrelDesktopInFront {
+            enforceDockHiddenForSwitcher()
+        } else if isVisible && !isDockHiddenForSwitcher {
+            view.isHidden = false
+            view.alpha = 1
+            view.isUserInteractionEnabled = true
+        }
+    }
+
     private func enforceDockHiddenForSwitcher() {
-        guard isDockHiddenForSwitcher, let view = hostingController?.view else { return }
+        guard isDockHiddenForSwitcher || Self.kestrelDesktopInFront, let view = hostingController?.view else { return }
         view.layer.removeAllAnimations()
         view.isHidden = true
         view.alpha = 0

@@ -44,7 +44,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This action directly launches an app in normal mode in zContainer. To get the launch URL, open zContainer, hold the app, tap \"Add to Home Screen\" -> \"Copy Launch URL\""
+            "value": "This action directly launches an app in normal mode in Kestrel OS. To get the launch URL, open Kestrel OS, hold the app, tap \"Add to Home Screen\" -> \"Copy Launch URL\""
           }
         },
         "zh-Hans": {
@@ -170,7 +170,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The license of zContainer and LiveContainer"
+            "value": "The license of Kestrel OS and LiveContainer"
           }
         },
         "zh-Hans": {
@@ -206,7 +206,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Copyright © LiveContainer contributors. Changes for zContainer copyright © 2026 the zContainer authors.\n\nzContainer is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, version 3. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the license for details. The complete source code of this version, build scripts included, is at the link above."
+            "value": "Copyright © LiveContainer contributors. Changes for Kestrel OS copyright © 2026 the Kestrel OS authors.\n\nKestrel OS is free software: you can redistribute it and/or modify it under the terms of the GNU Affero General Public License as published by the Free Software Foundation, version 3. It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the license for details. The complete source code of this version, build scripts included, is at the link above."
           }
         },
         "zh-Hans": {
@@ -242,7 +242,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The open source software inside zContainer"
+            "value": "The open source software inside Kestrel OS"
           }
         },
         "zh-Hans": {
@@ -260,7 +260,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer includes this open source software. Its licenses ask for their full text to come with the app."
+            "value": "Kestrel OS includes this open source software. Its licenses ask for their full text to come with the app."
           }
         },
         "zh-Hans": {
@@ -278,7 +278,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer is a modified version of LiveContainer 3.8.11, changed for Zeus since October 18, 2026. All credit for LiveContainer goes to its authors."
+            "value": "Kestrel OS is a modified version of LiveContainer 3.8.11, changed for Zeus since October 18, 2026. All credit for LiveContainer goes to its authors."
           }
         },
         "zh-Hans": {
@@ -296,7 +296,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer Source Code"
+            "value": "Kestrel OS Source Code"
           }
         },
         "zh-Hans": {
@@ -350,7 +350,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About zContainer"
+            "value": "About Kestrel OS"
           }
         },
         "zh-Hans": {
@@ -506,7 +506,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please use your favorite way to enable JIT for current zContainer."
+            "value": "Please use your favorite way to enable JIT for current Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -874,7 +874,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manage apps in the primary zContainer"
+            "value": "Manage apps in the primary Kestrel OS"
           }
         },
         "zh-Hans": {
@@ -966,7 +966,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scheme \"%@\" cannot be opened by any app installed in zContainer."
+            "value": "Scheme \"%@\" cannot be opened by any app installed in Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -989,7 +989,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "App was signed successfully, but zContainer was unable to sign the following files. You may be able to use the app, but do expect crash."
+            "value": "App was signed successfully, but Kestrel OS was unable to sign the following files. You may be able to use the app, but do expect crash."
           }
         },
         "zh-Hans": {
@@ -1536,7 +1536,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hide zContainer from dyld API"
+            "value": "Hide Kestrel OS from dyld API"
           }
         },
         "zh-Hans": {
@@ -1675,7 +1675,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer will try to acquire JIT permission before launching the app."
+            "value": "Kestrel OS will try to acquire JIT permission before launching the app."
           }
         },
         "zh-Hans": {
@@ -1899,7 +1899,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Moving this app to Private Document Folder allows you to access its data and tweaks in the Files app, but it can not be run by other zContainers."
+            "value": "Moving this app to Private Document Folder allows you to access its data and tweaks in the Files app, but it can not be run by other Kestrel OSs."
           }
         },
         "zh-Hans": {
@@ -1945,7 +1945,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Moving this app to App Group allows other zContainers to run this app with all its data and tweak preserved. If you want to access its data and tweak again from the file app, move it back."
+            "value": "Moving this app to App Group allows other Kestrel OSs to run this app with all its data and tweak preserved. If you want to access its data and tweak again from the file app, move it back."
           }
         },
         "zh-Hans": {
@@ -1991,7 +1991,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use zContainer's Bundle ID"
+            "value": "Use Kestrel OS's Bundle ID"
           }
         },
         "zh-Hans": {
@@ -2014,7 +2014,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fixes these issues by using zContainer’s bundle identifier when overwriting main bundle."
+            "value": "Fixes these issues by using Kestrel OS’s bundle identifier when overwriting main bundle."
           }
         },
         "zh-Hans": {
@@ -2930,7 +2930,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer will use the default container when none is specified."
+            "value": "Kestrel OS will use the default container when none is specified."
           }
         },
         "zh-Hans": {
@@ -3500,7 +3500,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please restart zContainer to install apps."
+            "value": "Please restart Kestrel OS to install apps."
           }
         },
         "zh-Hans": {
@@ -4290,7 +4290,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer's bundle ID, \"%@\", does not match application-Identifier in entitlements, which expects the bundle ID to be \"%@\". Some functions may not be available."
+            "value": "Kestrel OS's bundle ID, \"%@\", does not match application-Identifier in entitlements, which expects the bundle ID to be \"%@\". Some functions may not be available."
           }
         },
         "zh-Hans": {
@@ -4457,7 +4457,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "If some app's account can not be synced between zContainers, it may be due to the app account being still stored in current zContainer's private keychain. Deleting the keychain may solve this issue, but it may sign you out of some of your accounts. Continue?"
+            "value": "If some app's account can not be synced between Kestrel OSs, it may be due to the app account being still stored in current Kestrel OS's private keychain. Deleting the keychain may solve this issue, but it may sign you out of some of your accounts. Continue?"
           }
         },
         "zh-Hans": {
@@ -4660,7 +4660,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer will not sign new apps until this option is off. When this option is on the app installed will remain unsigned."
+            "value": "Kestrel OS will not sign new apps until this option is off. When this option is on the app installed will remain unsigned."
           }
         },
         "zh-Hans": {
@@ -4746,7 +4746,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Load Tweaks to zContainer Itself"
+            "value": "Load Tweaks to Kestrel OS Itself"
           }
         },
         "zh-Hans": {
@@ -4769,7 +4769,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Place your tweaks into the global “Tweaks” folder and zContainer will pick them up."
+            "value": "Place your tweaks into the global “Tweaks” folder and Kestrel OS will pick them up."
           }
         },
         "zh-Hans": {
@@ -4792,7 +4792,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to validate certificate. Please check the password and verify the selected certificate is used to sign zContainer."
+            "value": "Failed to validate certificate. Please check the password and verify the selected certificate is used to sign Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -5072,7 +5072,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Multiple zContainers"
+            "value": "Multiple Kestrel OSs"
           }
         },
         "zh-Hans": {
@@ -5095,7 +5095,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer2 is signed with a different certificate from zContainer, so it will not work. Please install zContainer2 with the same account you used to install zContainer."
+            "value": "Kestrel OS2 is signed with a different certificate from Kestrel OS, so it will not work. Please install Kestrel OS2 with the same account you used to install Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -5118,7 +5118,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This is the second zContainer"
+            "value": "This is the second Kestrel OS"
           }
         },
         "zh-Hans": {
@@ -5291,7 +5291,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer is not signed with a development certificate so zContainer won't work at all. Please sign zContainer with a development certificate."
+            "value": "Kestrel OS is not signed with a development certificate so Kestrel OS won't work at all. Please sign Kestrel OS with a development certificate."
           }
         },
         "zh-Hans": {
@@ -5337,7 +5337,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Redirect URL Schemes to Host zContainer"
+            "value": "Redirect URL Schemes to Host Kestrel OS"
           }
         },
         "zh-Hans": {
@@ -5429,7 +5429,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "By default, zContainer asks you how to open a URL. Enable this to automatically open URL in current app."
+            "value": "By default, Kestrel OS asks you how to open a URL. Enable this to automatically open URL in current app."
           }
         },
         "zh-Hans": {
@@ -5475,7 +5475,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "By default, zContainer asks you before switching app. Enable this to switch app immediately. Any unsaved data will be lost."
+            "value": "By default, Kestrel OS asks you before switching app. Enable this to switch app immediately. Any unsaved data will be lost."
           }
         },
         "zh-Hans": {
@@ -5601,7 +5601,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Please don't use zContainer for piracy."
+            "value": "Please don't use Kestrel OS for piracy."
           }
         },
         "zh-Hans": {
@@ -5641,7 +5641,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer seems to crash during last app signing, and the app might be corrupted. Please consider reinstalling the app or switching to another signer."
+            "value": "Kestrel OS seems to crash during last app signing, and the app might be corrupted. Please consider reinstalling the app or switching to another signer."
           }
         },
         "zh-Hans": {
@@ -7301,7 +7301,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer"
+            "value": "Kestrel OS"
           }
         },
         "zh-Hans": {
@@ -7319,7 +7319,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer will sign the apps inside it with this certificate, from team %@."
+            "value": "Kestrel OS will sign the apps inside it with this certificate, from team %@."
           }
         },
         "zh-Hans": {
@@ -7337,7 +7337,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This certificate belongs to team %1$@, but team %2$@ signed zContainer, so the apps it signs wouldn’t open. Install zContainer again with Zeus, or use a certificate of team %2$@."
+            "value": "This certificate belongs to team %1$@, but team %2$@ signed Kestrel OS, so the apps it signs wouldn’t open. Install Kestrel OS again with Zeus, or use a certificate of team %2$@."
           }
         },
         "zh-Hans": {
@@ -7355,7 +7355,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer signs the apps inside it with the certificate of team %@ now."
+            "value": "Kestrel OS signs the apps inside it with the certificate of team %@ now."
           }
         },
         "zh-Hans": {
@@ -7391,7 +7391,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer will sign the apps inside it with this certificate, from team %@, in place of the one it uses now."
+            "value": "Kestrel OS will sign the apps inside it with this certificate, from team %@, in place of the one it uses now."
           }
         },
         "zh-Hans": {
@@ -7409,7 +7409,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This zContainer signs apps with the first zContainer’s certificate. Import the certificate in the first zContainer."
+            "value": "This Kestrel OS signs apps with the first Kestrel OS’s certificate. Import the certificate in the first Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -7445,7 +7445,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer couldn’t read this certificate file."
+            "value": "Kestrel OS couldn’t read this certificate file."
           }
         },
         "zh-Hans": {
@@ -7499,7 +7499,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Goes back to zContainer."
+            "value": "Goes back to Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -7517,7 +7517,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Go back to zContainer’s Home Screen to get what Zeus sent."
+            "value": "Go back to Kestrel OS’s Home Screen to get what Zeus sent."
           }
         },
         "zh-Hans": {
@@ -7535,7 +7535,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Go back to zContainer’s Home Screen, then open the certificate link again."
+            "value": "Go back to Kestrel OS’s Home Screen, then open the certificate link again."
           }
         },
         "zh-Hans": {
@@ -8591,7 +8591,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer is installing another app. Try again once it’s done."
+            "value": "Kestrel OS is installing another app. Try again once it’s done."
           }
         },
         "zh-Hans": {
@@ -8825,7 +8825,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can add more anytime, from Zeus or from zContainer’s Home Screen."
+            "value": "You can add more anytime, from Zeus or from Kestrel OS’s Home Screen."
           }
         },
         "zh-Hans": {
@@ -8879,7 +8879,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Send apps from Zeus, or add an IPA from Files. zContainer installs and signs them right here."
+            "value": "Send apps from Zeus, or add an IPA from Files. Kestrel OS installs and signs them right here."
           }
         },
         "zh-Hans": {
@@ -8969,7 +8969,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer is signing a small test library with its certificate, the way it signs your apps."
+            "value": "Kestrel OS is signing a small test library with its certificate, the way it signs your apps."
           }
         },
         "zh-Hans": {
@@ -8987,7 +8987,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer can’t sign apps with its certificate yet. Open Zeus to sign zContainer again, so it gets a fresh certificate."
+            "value": "Kestrel OS can’t sign apps with its certificate yet. Open Zeus to sign Kestrel OS again, so it gets a fresh certificate."
           }
         },
         "zh-Hans": {
@@ -9005,7 +9005,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Shared Storage and Separate Logins are optional: zContainer works without them, with fewer features. Zeus sets them up when it signs zContainer."
+            "value": "Shared Storage and Separate Logins are optional: Kestrel OS works without them, with fewer features. Zeus sets them up when it signs Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -9041,7 +9041,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer can sign your apps, and they’ll open without JIT."
+            "value": "Kestrel OS can sign your apps, and they’ll open without JIT."
           }
         },
         "zh-Hans": {
@@ -9077,7 +9077,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer is making sure its certificate belongs to the team that signed it."
+            "value": "Kestrel OS is making sure its certificate belongs to the team that signed it."
           }
         },
         "zh-Hans": {
@@ -9095,7 +9095,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer is connected to Zeus, and signs your apps with the certificate Zeus gave it."
+            "value": "Kestrel OS is connected to Zeus, and signs your apps with the certificate Zeus gave it."
           }
         },
         "zh-Hans": {
@@ -9113,7 +9113,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each time Zeus signs zContainer, it puts a fresh copy of the certificate inside. If you signed zContainer another way, import the .p12 that signed it."
+            "value": "Each time Zeus signs Kestrel OS, it puts a fresh copy of the certificate inside. If you signed Kestrel OS another way, import the .p12 that signed it."
           }
         },
         "zh-Hans": {
@@ -9149,7 +9149,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install zContainer from Zeus’s official source. Zeus signs it and puts your certificate inside, so zContainer can sign the apps you add."
+            "value": "Install Kestrel OS from Zeus’s official source. Zeus signs it and puts your certificate inside, so Kestrel OS can sign the apps you add."
           }
         },
         "zh-Hans": {
@@ -9167,7 +9167,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer can’t use its certificate, for the reason below. Open Zeus to sign zContainer again, or import the .p12 that signed zContainer."
+            "value": "Kestrel OS can’t use its certificate, for the reason below. Open Zeus to sign Kestrel OS again, or import the .p12 that signed Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -9185,7 +9185,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer can sign your apps with its certificate. Without Zeus on this iPhone, you can add them from Files."
+            "value": "Kestrel OS can sign your apps with its certificate. Without Zeus on this iPhone, you can add them from Files."
           }
         },
         "zh-Hans": {
@@ -9203,7 +9203,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer can sign your apps with its certificate. Without Zeus on this iPad, you can add them from Files."
+            "value": "Kestrel OS can sign your apps with its certificate. Without Zeus on this iPad, you can add them from Files."
           }
         },
         "zh-Hans": {
@@ -9239,7 +9239,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer and its certificate are both from team %@."
+            "value": "Kestrel OS and its certificate are both from team %@."
           }
         },
         "zh-Hans": {
@@ -9257,7 +9257,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The certificate is from team %1$@, but zContainer was signed by team %2$@."
+            "value": "The certificate is from team %1$@, but Kestrel OS was signed by team %2$@."
           }
         },
         "zh-Hans": {
@@ -9293,7 +9293,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checked once zContainer has a certificate."
+            "value": "Checked once Kestrel OS has a certificate."
           }
         },
         "zh-Hans": {
@@ -9455,7 +9455,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Anything you set up later is in Settings, on zContainer’s Home Screen."
+            "value": "Anything you set up later is in Settings, on Kestrel OS’s Home Screen."
           }
         },
         "zh-Hans": {
@@ -9509,7 +9509,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer is ready. Send apps from Zeus anytime, and they’ll land on its Home Screen."
+            "value": "Kestrel OS is ready. Send apps from Zeus anytime, and they’ll land on its Home Screen."
           }
         },
         "zh-Hans": {
@@ -9527,7 +9527,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer is ready. Add apps from Files anytime, and they’ll land on its Home Screen."
+            "value": "Kestrel OS is ready. Add apps from Files anytime, and they’ll land on its Home Screen."
           }
         },
         "zh-Hans": {
@@ -9545,7 +9545,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Start Using zContainer"
+            "value": "Start Using Kestrel OS"
           }
         },
         "zh-Hans": {
@@ -9707,7 +9707,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps inside zContainer all use its one app slot, so you can keep more apps than your Apple ID allows."
+            "value": "Apps inside Kestrel OS all use its one app slot, so you can keep more apps than your Apple ID allows."
           }
         },
         "zh-Hans": {
@@ -9743,7 +9743,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeus signs zContainer and hands it your certificate, so it can sign every app you add. There’s nothing to patch."
+            "value": "Zeus signs Kestrel OS and hands it your certificate, so it can sign every app you add. There’s nothing to patch."
           }
         },
         "zh-Hans": {
@@ -9761,7 +9761,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps inside zContainer share one sandbox, so they can see each other’s files and use zContainer’s certificate. Add only apps you trust."
+            "value": "Apps inside Kestrel OS share one sandbox, so they can see each other’s files and use Kestrel OS’s certificate. Add only apps you trust."
           }
         },
         "zh-Hans": {
@@ -9887,7 +9887,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps put on the iPhone’s Home Screen with Add to Home Screen get a zContainer frame around their icons."
+            "value": "Apps put on the iPhone’s Home Screen with Add to Home Screen get a Kestrel OS frame around their icons."
           }
         },
         "zh-Hans": {
@@ -9905,7 +9905,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps put on the iPad’s Home Screen with Add to Home Screen get a zContainer frame around their icons."
+            "value": "Apps put on the iPad’s Home Screen with Add to Home Screen get a Kestrel OS frame around their icons."
           }
         },
         "zh-Hans": {
@@ -10013,7 +10013,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manage how %@ runs in zContainer, such as its data, tweaks, and more."
+            "value": "Manage how %@ runs in Kestrel OS, such as its data, tweaks, and more."
           }
         },
         "zh-Hans": {
@@ -10031,7 +10031,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer Icon"
+            "value": "Kestrel OS Icon"
           }
         },
         "zh-Hans": {
@@ -10247,7 +10247,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apps you add to zContainer show up here, each with its settings."
+            "value": "Apps you add to Kestrel OS show up here, each with its settings."
           }
         },
         "zh-Hans": {
@@ -10373,7 +10373,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Links, shortcuts and other apps can’t open hidden apps, and the share sheet doesn’t offer them, until you unlock hidden apps in zContainer."
+            "value": "Links, shortcuts and other apps can’t open hidden apps, and the share sheet doesn’t offer them, until you unlock hidden apps in Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -10409,7 +10409,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Finish Setting Up zContainer"
+            "value": "Finish Setting Up Kestrel OS"
           }
         },
         "zh-Hans": {
@@ -10535,7 +10535,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Exports go to zContainer’s Documents folder, which Files shows. The certificate from Zeus and its password are never exported."
+            "value": "Exports go to Kestrel OS’s Documents folder, which Files shows. The certificate from Zeus and its password are never exported."
           }
         },
         "zh-Hans": {
@@ -10553,7 +10553,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Saved %@ to zContainer’s Documents folder."
+            "value": "Saved %@ to Kestrel OS’s Documents folder."
           }
         },
         "zh-Hans": {
@@ -10733,7 +10733,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Manage your overall setup and preferences for zContainer, such as storage, app data, and more."
+            "value": "Manage your overall setup and preferences for Kestrel OS, such as storage, app data, and more."
           }
         },
         "zh-Hans": {
@@ -10751,7 +10751,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Removes the notifications the apps inside zContainer sent, and the badge on zContainer’s icon."
+            "value": "Removes the notifications the apps inside Kestrel OS sent, and the badge on Kestrel OS’s icon."
           }
         },
         "zh-Hans": {
@@ -10895,7 +10895,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore zContainer"
+            "value": "Restore Kestrel OS"
           }
         },
         "zh-Hans": {
@@ -10913,7 +10913,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore zContainer"
+            "value": "Restore Kestrel OS"
           }
         },
         "zh-Hans": {
@@ -11003,7 +11003,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Restore zContainer?"
+            "value": "Restore Kestrel OS?"
           }
         },
         "zh-Hans": {
@@ -11129,7 +11129,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer has no certificate to sign with."
+            "value": "Kestrel OS has no certificate to sign with."
           }
         },
         "zh-Hans": {
@@ -11219,7 +11219,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The apps inside zContainer share their sign-ins with one another."
+            "value": "The apps inside Kestrel OS share their sign-ins with one another."
           }
         },
         "zh-Hans": {
@@ -11273,7 +11273,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer has no app group, so shared apps, the share sheet and updates from Zeus are off. Refresh zContainer in Zeus to add one."
+            "value": "Kestrel OS has no app group, so shared apps, the share sheet and updates from Zeus are off. Refresh Kestrel OS in Zeus to add one."
           }
         },
         "zh-Hans": {
@@ -11372,7 +11372,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer %@ is the latest version."
+            "value": "Kestrel OS %@ is the latest version."
           }
         },
         "zh-Hans": {
@@ -11396,7 +11396,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer Storage"
+            "value": "Kestrel OS Storage"
           }
         },
         "zh-Hans": {
@@ -11684,7 +11684,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To sign with your own certificate, import the .p12 that signed zContainer."
+            "value": "To sign with your own certificate, import the .p12 that signed Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -11720,7 +11720,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Or import the .p12 that signed zContainer, with its password."
+            "value": "Or import the .p12 that signed Kestrel OS, with its password."
           }
         },
         "zh-Hans": {
@@ -11738,7 +11738,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Without a certificate, zContainer can’t sign apps until Zeus signs it again."
+            "value": "Without a certificate, Kestrel OS can’t sign apps until Zeus signs it again."
           }
         },
         "zh-Hans": {
@@ -11846,7 +11846,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The certificate has expired. Open Zeus and sign zContainer again to get a new one."
+            "value": "The certificate has expired. Open Zeus and sign Kestrel OS again to get a new one."
           }
         },
         "zh-Hans": {
@@ -11882,7 +11882,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Imported by you. It must be from the team that signed zContainer."
+            "value": "Imported by you. It must be from the team that signed Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -11900,7 +11900,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "From Zeus. A new one comes each time Zeus signs zContainer."
+            "value": "From Zeus. A new one comes each time Zeus signs Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -11936,7 +11936,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer signs its apps with Zeus’s certificate."
+            "value": "Kestrel OS signs its apps with Zeus’s certificate."
           }
         },
         "zh-Hans": {
@@ -12080,7 +12080,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer can’t sign new apps until it has a certificate again."
+            "value": "Kestrel OS can’t sign new apps until it has a certificate again."
           }
         },
         "zh-Hans": {
@@ -12116,7 +12116,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apple revoked this certificate, so apps signed with it won’t open. Open Zeus and sign zContainer again to get a new one."
+            "value": "Apple revoked this certificate, so apps signed with it won’t open. Open Zeus and sign Kestrel OS again to get a new one."
           }
         },
         "zh-Hans": {
@@ -12134,7 +12134,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Signing with this certificate didn’t work. Open Zeus and sign zContainer again, then check the setup."
+            "value": "Signing with this certificate didn’t work. Open Zeus and sign Kestrel OS again, then check the setup."
           }
         },
         "zh-Hans": {
@@ -12422,7 +12422,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens %@ in zContainer"
+            "value": "Opens %@ in Kestrel OS"
           }
         },
         "zh-Hans": {
@@ -12440,7 +12440,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens %@ in zContainer."
+            "value": "Opens %@ in Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -12458,7 +12458,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opens %@ in zContainer with JIT."
+            "value": "Opens %@ in Kestrel OS with JIT."
           }
         },
         "zh-Hans": {
@@ -12584,7 +12584,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ is older than the version in zContainer. %2$@ keeps its data, but some apps can’t read data from a newer version."
+            "value": "%1$@ is older than the version in Kestrel OS. %2$@ keeps its data, but some apps can’t read data from a newer version."
           }
         },
         "zh-Hans": {
@@ -12836,7 +12836,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer doesn't hold this device's UDID yet. Finish pairing first, then ask again."
+            "value": "Kestrel OS doesn't hold this device's UDID yet. Finish pairing first, then ask again."
           }
         },
         "zh-Hans": {
@@ -12890,7 +12890,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The uninstall didn't finish. Try again in zContainer."
+            "value": "The uninstall didn't finish. Try again in Kestrel OS."
           }
         },
         "zh-Hans": {
@@ -12926,7 +12926,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer holds more than one copy of this app, so it can't tell which to uninstall."
+            "value": "Kestrel OS holds more than one copy of this app, so it can't tell which to uninstall."
           }
         },
         "zh-Hans": {
@@ -12944,7 +12944,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer doesn't hold the app Zeus asked to uninstall. It may already be gone."
+            "value": "Kestrel OS doesn't hold the app Zeus asked to uninstall. It may already be gone."
           }
         },
         "zh-Hans": {
@@ -12962,7 +12962,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This is a shared app. Make it private in zContainer first, then uninstall it."
+            "value": "This is a shared app. Make it private in Kestrel OS first, then uninstall it."
           }
         },
         "zh-Hans": {
@@ -12980,7 +12980,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer can’t reach what Zeus sent. Refresh zContainer in Zeus, then try again."
+            "value": "Kestrel OS can’t reach what Zeus sent. Refresh Kestrel OS in Zeus, then try again."
           }
         },
         "zh-Hans": {
@@ -12998,7 +12998,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "zContainer couldn’t read what Zeus sent. Send it again from Zeus."
+            "value": "Kestrel OS couldn’t read what Zeus sent. Send it again from Zeus."
           }
         },
         "zh-Hans": {

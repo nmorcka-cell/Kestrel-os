@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-25.
 @import Darwin;
 @import MachO;
 @import UIKit;
@@ -72,7 +73,7 @@ extern void ZCSSLog(NSString *message);
     [lcUserDefaults removeObjectForKey:@"selectedContainer"];
 
     if(!self.liveProcessBundleIdentifier) {
-        NSError *error = [NSError errorWithDomain:displayName code:2 userInfo:@{NSLocalizedDescriptionKey: @"LiveProcess extension not found. Please reinstall zContainer and select Keep Extensions"}];
+        NSError *error = [NSError errorWithDomain:displayName code:2 userInfo:@{NSLocalizedDescriptionKey: @"This app can't open in a window because Kestrel OS was installed without its extensions. Turn off window mode for it, or install Kestrel OS with Keep Extensions."}];
         if (completionHandler) completionHandler(nil, error);
         return;
     }
