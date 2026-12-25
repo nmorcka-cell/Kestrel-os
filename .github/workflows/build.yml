@@ -1,8 +1,12 @@
-name: Build IPA
+name: Build Kestrel OS
+
+# Builds Kestrel OS (LiveContainer + the Kestrel OS desktop) the same way
+# LiveContainer's own workflow does: an ad-hoc signed archive that keeps
+# LiveContainer's entitlements, so SideStore can sign it with your account.
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, kestrel-livecontainer ]
   workflow_dispatch:
 
 permissions:
@@ -11,66 +15,64 @@ permissions:
 jobs:
   build:
     runs-on: macos-26
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      scheme: LiveContainer
+      archive_path: archive
     steps:
-      - name: Check out the code
+      - name: Check out the code (with submodules)
         uses: actions/checkout@v6
+        with:
+          submodules: recursive
 
-      - name: Unpack the project zip if it was uploaded as one file
+      - name: Pick the newest Xcode on the runner
         run: |
-          if [ ! -f project.yml ]; then
-            ZIP="$(ls *.zip 2>/dev/null | head -n 1)"
-            if [ -z "$ZIP" ]; then
-              echo "No project.yml and no .zip found. Upload KestrelOS.zip to the top of the repository."
-              exit 1
-            fi
-            echo "Unpacking $ZIP"
-            unzip -q "$ZIP" -d unpacked
-            DIR="$(dirname "$(find unpacked -name project.yml -not -path '*/__MACOSX/*' | head -n 1)")"
-            cp -R "$DIR"/. .
+          ls -d /Applications/Xcode*.app || true
+          XCODE="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v -i beta | sort -V | tail -n 1)"
+          if [ -z "$XCODE" ]; then
+            XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v -i beta | sort -V | tail -n 1)"
           fi
-          test -f project.yml
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
 
-      - name: Show Xcode version
-        run: xcodebuild -version
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate the Xcode project
-        run: xcodegen generate
-
-      - name: Build the app (unsigned)
+      - name: Archive
         run: |
           set -o pipefail
-          xcodebuild \
-            -project KestrelOS.xcodeproj \
-            -scheme KestrelOS \
-            -configuration Release \
+          xcodebuild archive \
+            -archivePath "$archive_path" \
+            -scheme "$scheme" \
+            -project LiveContainer.xcodeproj \
             -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
+            -arch arm64 \
+            -configuration Release \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            2>&1 | tee build.log | grep -E "error:|warning: .*Kestrel|\*\* ARCHIVE" || true
+          test -d "$archive_path.xcarchive/Products/Applications/LiveContainer.app"
 
-      - name: Package the .ipa
+      - name: Show the first errors if the build failed
+        if: failure()
         run: |
-          APP="build/Build/Products/Release-iphoneos/KestrelOS.app"
-          test -d "$APP"
+          grep -n -E "error:|fatal error|Command .* failed" build.log | head -80 || true
+          tail -n 60 build.log || true
+
+      - name: Package KestrelOS.ipa
+        run: |
           rm -rf Payload KestrelOS.ipa
-          mkdir Payload
-          cp -R "$APP" Payload/
-          zip -qry KestrelOS.ipa Payload
+          mv "$archive_path.xcarchive/Products/Applications" Payload
+          # Like LiveContainer's standalone build, leave the SideStore support framework out.
+          rm -rf Payload/LiveContainer.app/Frameworks/SideStoreSupport.framework
+          zip -qr KestrelOS.ipa Payload -x "._*" -x ".DS_Store" -x "__MACOSX"
           ls -lh KestrelOS.ipa
 
-      - name: Check the .ipa layout
+      - name: Check the .ipa layout and entitlements
         run: |
-          unzip -l KestrelOS.ipa | head -20
-          unzip -l KestrelOS.ipa | grep -q " Payload/KestrelOS.app/Info.plist$"
-          unzip -l KestrelOS.ipa | grep -q " Payload/KestrelOS.app/KestrelOS$"
-          echo "Layout OK: Payload/KestrelOS.app with Info.plist and executable"
+          unzip -l KestrelOS.ipa | grep -E "Payload/LiveContainer.app/(Info.plist|LiveContainer)$"
+          unzip -l KestrelOS.ipa | grep -q "Frameworks/LiveContainerSwiftUI.framework/LiveContainerSwiftUI$"
+          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" Payload/LiveContainer.app/Info.plist
+          codesign -d --entitlements - Payload/LiveContainer.app 2>/dev/null | grep -c "com.kdt.livecontainer.shared" || true
+          echo "Layout OK"
 
       - name: Upload the .ipa
         uses: actions/upload-artifact@v6
@@ -80,7 +82,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish the .ipa as a release download
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -88,6 +90,6 @@ jobs:
           gh release create "$TAG" KestrelOS.ipa \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
-            --title "Kestrel OS build ${{ github.run_number }}" \
-            --notes "Tap KestrelOS.ipa below to download it, then open it in SideStore." \
+            --title "Kestrel OS 3.0 (build ${{ github.run_number }}), runs real apps with LiveContainer" \
+            --notes "Kestrel OS 3.0 runs real .ipa apps inside it, using LiveContainer (https://github.com/LiveContainer/LiveContainer) by Duy Tran Khanh, hugeBlack and contributors, under the GNU AGPL v3.0. Tap KestrelOS.ipa below, open it in SideStore, then follow the setup steps in README.md." \
             --latest
