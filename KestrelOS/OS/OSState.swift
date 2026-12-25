@@ -1,0 +1,118 @@
+import SwiftUI
+
+/// Every app that lives inside Kestrel OS.
+enum AppID: String, CaseIterable, Identifiable {
+    case calculator, notes, clock, sketch, snake, tiles, weather, checklist, settings, about
+
+    var id: String { rawValue }
+
+    var name: String {
+        switch self {
+        case .calculator: return "Calculator"
+        case .notes: return "Notes"
+        case .clock: return "Clock"
+        case .sketch: return "Sketch"
+        case .snake: return "Snake"
+        case .tiles: return "Tiles"
+        case .weather: return "Weather"
+        case .checklist: return "Checklist"
+        case .settings: return "Settings"
+        case .about: return "System"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .calculator: return "plus.forwardslash.minus"
+        case .notes: return "note.text"
+        case .clock: return "clock.fill"
+        case .sketch: return "paintbrush.pointed.fill"
+        case .snake: return "gamecontroller.fill"
+        case .tiles: return "square.grid.2x2.fill"
+        case .weather: return "cloud.sun.fill"
+        case .checklist: return "checklist"
+        case .settings: return "gearshape.fill"
+        case .about: return "cpu.fill"
+        }
+    }
+
+    var colors: [Color] {
+        switch self {
+        case .calculator: return [Color(red: 0.25, green: 0.25, blue: 0.30), Color(red: 0.10, green: 0.10, blue: 0.13)]
+        case .notes: return [Color(red: 1.00, green: 0.80, blue: 0.30), Color(red: 0.96, green: 0.55, blue: 0.15)]
+        case .clock: return [Color(red: 0.30, green: 0.30, blue: 0.40), Color(red: 0.05, green: 0.05, blue: 0.10)]
+        case .sketch: return [Color(red: 1.00, green: 0.45, blue: 0.55), Color(red: 0.70, green: 0.20, blue: 0.80)]
+        case .snake: return [Color(red: 0.35, green: 0.85, blue: 0.45), Color(red: 0.05, green: 0.50, blue: 0.30)]
+        case .tiles: return [Color(red: 0.98, green: 0.70, blue: 0.35), Color(red: 0.90, green: 0.35, blue: 0.20)]
+        case .weather: return [Color(red: 0.35, green: 0.75, blue: 1.00), Color(red: 0.15, green: 0.40, blue: 0.90)]
+        case .checklist: return [Color(red: 0.40, green: 0.90, blue: 0.85), Color(red: 0.10, green: 0.55, blue: 0.65)]
+        case .settings: return [Color(red: 0.65, green: 0.65, blue: 0.72), Color(red: 0.35, green: 0.36, blue: 0.42)]
+        case .about: return [Color(red: 0.55, green: 0.45, blue: 1.00), Color(red: 0.25, green: 0.15, blue: 0.70)]
+        }
+    }
+}
+
+/// When this run of the app started, for uptime and the pretend battery.
+enum SystemClock {
+    static let launchDate = Date()
+}
+
+/// The "kernel" of the fake OS: boot, lock and which app is open.
+@MainActor
+final class OSState: ObservableObject {
+    @Published var isBooting = true
+    @Published var isLocked = true
+    @Published var openApp: AppID? = nil
+
+    private let appSpring = Animation.spring(response: 0.42, dampingFraction: 0.86)
+
+    func boot() {
+        isBooting = true
+        openApp = nil
+        isLocked = true
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 2_200_000_000)
+            withAnimation(.easeInOut(duration: 0.6)) {
+                self?.isBooting = false
+            }
+        }
+    }
+
+    func unlock() {
+        withAnimation(.spring(response: 0.5, dampingFraction: 0.9)) {
+            isLocked = false
+        }
+    }
+
+    func lock() {
+        withAnimation(.easeInOut(duration: 0.35)) {
+            openApp = nil
+            isLocked = true
+        }
+    }
+
+    func open(_ app: AppID) {
+        withAnimation(appSpring) {
+            openApp = app
+        }
+    }
+
+    func goHome() {
+        withAnimation(appSpring) {
+            openApp = nil
+        }
+    }
+}
+
+/// Keys for settings that every part of the OS reads.
+enum SettingsKey {
+    static let wallpaper = "os.wallpaper"
+    static let accent = "os.accent"
+    static let appearance = "os.appearance"
+    static let use24h = "os.use24h"
+    static let showLabels = "os.showLabels"
+    static let deviceName = "os.deviceName"
+
+    static let all = [wallpaper, accent, appearance, use24h, showLabels, deviceName,
+                      "app.notes", "app.sketch", "app.snake.best", "app.tiles.best", "app.checklist", "app.weather.city"]
+}

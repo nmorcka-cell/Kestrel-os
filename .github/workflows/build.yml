@@ -1,0 +1,70 @@
+name: Build IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v6
+
+      - name: Unpack the project zip if it was uploaded as one file
+        run: |
+          if [ ! -f project.yml ]; then
+            ZIP="$(ls *.zip 2>/dev/null | head -n 1)"
+            if [ -z "$ZIP" ]; then
+              echo "No project.yml and no .zip found. Upload KestrelOS.zip to the top of the repository."
+              exit 1
+            fi
+            echo "Unpacking $ZIP"
+            unzip -q "$ZIP" -d unpacked
+            DIR="$(dirname "$(find unpacked -name project.yml -not -path '*/__MACOSX/*' | head -n 1)")"
+            cp -R "$DIR"/. .
+          fi
+          test -f project.yml
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate the Xcode project
+        run: xcodegen generate
+
+      - name: Build the app (unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project KestrelOS.xcodeproj \
+            -scheme KestrelOS \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package the .ipa
+        run: |
+          APP="build/Build/Products/Release-iphoneos/KestrelOS.app"
+          test -d "$APP"
+          rm -rf Payload KestrelOS.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry KestrelOS.ipa Payload
+          ls -lh KestrelOS.ipa
+
+      - name: Upload the .ipa
+        uses: actions/upload-artifact@v6
+        with:
+          name: KestrelOS-ipa
+          path: KestrelOS.ipa
+          if-no-files-found: error
