@@ -5,6 +5,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-26
@@ -62,9 +65,29 @@ jobs:
           zip -qry KestrelOS.ipa Payload
           ls -lh KestrelOS.ipa
 
+      - name: Check the .ipa layout
+        run: |
+          unzip -l KestrelOS.ipa | head -20
+          unzip -l KestrelOS.ipa | grep -q " Payload/KestrelOS.app/Info.plist$"
+          unzip -l KestrelOS.ipa | grep -q " Payload/KestrelOS.app/KestrelOS$"
+          echo "Layout OK: Payload/KestrelOS.app with Info.plist and executable"
+
       - name: Upload the .ipa
         uses: actions/upload-artifact@v6
         with:
           name: KestrelOS-ipa
           path: KestrelOS.ipa
           if-no-files-found: error
+
+      - name: Publish the .ipa as a release download
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" KestrelOS.ipa \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
+            --title "Kestrel OS build ${{ github.run_number }}" \
+            --notes "Tap KestrelOS.ipa below to download it, then open it in SideStore." \
+            --latest

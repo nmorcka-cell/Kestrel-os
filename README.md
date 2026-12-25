@@ -21,7 +21,7 @@ You don't need a Mac or Xcode. GitHub's own Mac computers build the app for you:
 
 1. `project.yml` describes the Xcode project. The build uses XcodeGen to turn it into an Xcode project.
 2. `.github/workflows/build.yml` runs on GitHub Actions (`macos-26` runner). It builds the app without signing and packs it into `KestrelOS.ipa`.
-3. The `.ipa` shows up as a downloadable "artifact" on the finished run.
+3. The `.ipa` is published on the repository's **Releases** page as a plain `KestrelOS.ipa` download (and also kept as a zipped "artifact" on the run).
 
 The workflow also works when the whole project is uploaded as one zip file (handy on an iPad, where you can't upload folders). If there's no `project.yml` at the top of the repository, it unzips the first `.zip` it finds and builds from that.
 
@@ -32,7 +32,7 @@ The workflow also works when the whole project is uploaded as one zip file (hand
 3. In the repository, tap **Add file**, then **Upload files**, and pick `KestrelOS.zip` from the Files app. Don't unzip it first. (Browser uploads can be up to 25 MiB; this zip is far smaller.) Tap **Commit changes**.
 4. Tap **Add file**, then **Create new file**. In the name box type `.github/workflows/build.yml` (typing each `/` makes a folder). Paste the whole contents of `build.yml` into the big box. Tap **Commit changes**.
 5. Open the **Actions** tab. A run called **Build IPA** starts by itself after step 4. If it doesn't, choose **Build IPA** on the left and tap **Run workflow**. It takes about 5 to 10 minutes.
-6. When the run has a green tick, open it and download **KestrelOS-ipa** under **Artifacts**. It downloads as a zip. Tap it in the Files app to unzip it and get `KestrelOS.ipa`.
+6. When the run has a green tick, open the repository's **Releases** (right side of the main page, or under **Code**), open the newest release and tap **KestrelOS.ipa**. That file goes straight into SideStore. Don't use the zipped artifact: SideStore can't read the zip around the .ipa.
 
 GitHub docs: adding files (https://docs.github.com/en/repositories/working-with-files/managing-files/adding-a-file-to-a-repository), running a workflow by hand (https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow), downloading artifacts (https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts). Artifacts are kept for 90 days by default.
 
