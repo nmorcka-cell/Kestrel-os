@@ -62,6 +62,7 @@ extension AppID {
         case .about: SystemApp()
         case .apps: AppsLauncherApp()
         case .credits: CreditsApp()
+        case .perch: PerchApp()
         }
     }
 }

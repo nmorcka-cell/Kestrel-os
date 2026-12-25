@@ -23,7 +23,7 @@ struct SettingsApp: View {
                         VStack(alignment: .leading) {
                             TextField("Device name", text: $deviceName)
                                 .font(.title3.weight(.semibold))
-                            Text("Kestrel OS 2.0").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Kestrel OS 3.2").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .padding(.vertical, 4)

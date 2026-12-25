@@ -43,6 +43,7 @@ enum KestrelCredits {
         ("CFastFind by Linus Henze", "MIT License"),
         ("xpn: Restoring Dyld Memory Loading", "Technique used to load apps"),
         ("FrontBoardAppLauncher", "Basis of multitasking support"),
+        ("libarchive (part of iOS), used by Perch to read repos and .deb packages", "BSD License"),
     ]
 }
 

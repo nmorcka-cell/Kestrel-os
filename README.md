@@ -1,8 +1,27 @@
-# Kestrel OS 3.1
+# Kestrel OS 3.2
 
 Kestrel OS is a pretend operating system for iPad and iPhone, with a Liquid Glass
 desktop, lock screen, Control Center and built-in apps. It can also install and run
 **real .ipa apps** inside it: its **Apps** icon opens a real app desktop.
+
+## Perch tweak store
+
+**Perch** is a tweak store in the spirit of Sileo. It reads normal Cydia/Sileo (APT)
+repos, lets you browse and search their packages, and installs **app tweaks** into the
+apps you run in Kestrel, using LiveContainer's built-in TweakLoader.
+
+- **Sources:** tap + and type a repo address. No repo is added until you add it.
+- **Get:** Perch downloads the .deb, finds the tweak libraries in it
+  (`Library/MobileSubstrate/DynamicLibraries`, `Library/TweakInject`, rootful or rootless),
+  checks they can load (arm64 code, no missing jailbreak libraries), and asks which apps
+  get it: single apps or **All apps**.
+- **Where files go:** an app's tweaks go in its own tweak folder inside `Tweaks`
+  (Perch makes one named "<App> Tweaks" and sets it in the app's settings if it has none).
+  **All apps** puts them in the root of `Tweaks`. Remove them in Perch's **Installed** tab.
+- **Not supported:** tweaks for SpringBoard, the Lock Screen, Control Center, system
+  daemons or Apple's own apps, themes, and anything else that needs a jailbroken device.
+  Paid packages can't be bought or installed. Settings panes for the jailbreak Settings app
+  don't show. Shared apps can't take tweaks (LiveContainer's own rule); make them private first.
 
 ## Credits
 

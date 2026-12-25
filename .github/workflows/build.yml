@@ -6,7 +6,7 @@ name: Build Kestrel OS
 
 on:
   push:
-    branches: [ main, kestrel-zcontainer ]
+    branches: [ main, kestrel-zcontainer, perch-store ]
   workflow_dispatch:
 
 permissions:
@@ -100,6 +100,6 @@ jobs:
           gh release create "$TAG" KestrelOS.ipa \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
-            --title "Kestrel OS 3.1 (build ${{ github.run_number }}), zContainer app desktop" \
-            --notes "Kestrel OS 3.1 runs real .ipa apps inside it with zContainer (https://github.com/Jonny-Zhou/zContainer) by Jonny, whose desktop comes from Zeus's zContainer, built on LiveContainer (https://github.com/LiveContainer/LiveContainer) by Duy Tran Khanh, hugeBlack and contributors. All under the GNU AGPL v3.0. Tap KestrelOS.ipa below, open it in SideStore, then follow the setup steps in README.md." \
+            --title "Kestrel OS 3.2 (build ${{ github.run_number }}), Perch tweak store" \
+            --notes "Kestrel OS 3.2 adds Perch, a tweak store that installs app tweaks from Cydia/Sileo repos into apps run inside Kestrel (SpringBoard and system tweaks need a jailbreak and are not supported). Kestrel OS runs real .ipa apps inside it with zContainer (https://github.com/Jonny-Zhou/zContainer) by Jonny, whose desktop comes from Zeus's zContainer, built on LiveContainer (https://github.com/LiveContainer/LiveContainer) by Duy Tran Khanh, hugeBlack and contributors. All under the GNU AGPL v3.0. Tap KestrelOS.ipa below, open it in SideStore, then follow the setup steps in README.md." \
             --latest

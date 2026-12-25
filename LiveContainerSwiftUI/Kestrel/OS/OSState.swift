@@ -3,13 +3,14 @@ import SwiftUI
 /// Every app that lives inside Kestrel OS.
 @available(iOS 26.0, *)
 enum AppID: String, CaseIterable, Identifiable {
-    case apps, calculator, notes, clock, sketch, snake, tiles, weather, checklist, settings, about, credits
+    case apps, perch, calculator, notes, clock, sketch, snake, tiles, weather, checklist, settings, about, credits
 
     var id: String { rawValue }
 
     var name: String {
         switch self {
         case .apps: return "Apps"
+        case .perch: return "Perch"
         case .calculator: return "Calculator"
         case .notes: return "Notes"
         case .clock: return "Clock"
@@ -27,6 +28,7 @@ enum AppID: String, CaseIterable, Identifiable {
     var symbol: String {
         switch self {
         case .apps: return "square.stack.3d.up.fill"
+        case .perch: return "puzzlepiece.extension.fill"
         case .calculator: return "plus.forwardslash.minus"
         case .notes: return "note.text"
         case .clock: return "clock.fill"
@@ -44,6 +46,7 @@ enum AppID: String, CaseIterable, Identifiable {
     var colors: [Color] {
         switch self {
         case .apps: return [Color(red: 0.20, green: 0.85, blue: 0.95), Color(red: 0.20, green: 0.30, blue: 0.95)]
+        case .perch: return [Color(red: 1.00, green: 0.62, blue: 0.25), Color(red: 0.55, green: 0.25, blue: 0.95)]
         case .calculator: return [Color(red: 0.25, green: 0.25, blue: 0.30), Color(red: 0.10, green: 0.10, blue: 0.13)]
         case .notes: return [Color(red: 1.00, green: 0.80, blue: 0.30), Color(red: 0.96, green: 0.55, blue: 0.15)]
         case .clock: return [Color(red: 0.30, green: 0.30, blue: 0.40), Color(red: 0.05, green: 0.05, blue: 0.10)]

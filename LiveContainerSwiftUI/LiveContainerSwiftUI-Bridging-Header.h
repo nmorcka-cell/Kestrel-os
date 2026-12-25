@@ -13,6 +13,7 @@
 #include "../LiveContainer/ZCJITSpawner.h"
 #include "Utilities/LCUtils.h"
 #include "Utilities/unarchive.h"
+#include "Kestrel/Perch/PerchArchive.h"
 #include "../MultitaskSupport/AppSceneViewController.h"
 #include "../MultitaskSupport/DecoratedAppSceneViewController.h"
 #include "../MultitaskSupport/LCWindowSnapManager.h"
