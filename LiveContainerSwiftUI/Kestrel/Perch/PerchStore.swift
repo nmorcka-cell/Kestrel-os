@@ -63,7 +63,7 @@ struct PerchStaged: Identifiable {
 
 @available(iOS 26.0, *)
 enum PerchTab: Hashable {
-    case browse, sources, installed
+    case browse, sources, installed, terminal
 }
 
 @available(iOS 26.0, *)

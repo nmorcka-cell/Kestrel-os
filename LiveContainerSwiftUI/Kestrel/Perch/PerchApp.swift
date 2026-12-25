@@ -36,6 +36,9 @@ struct PerchApp: View {
                 PerchInstalledView()
             }
             .badge(store.updateCount)
+            Tab("Terminal", systemImage: "apple.terminal", value: PerchTab.terminal) {
+                PerchTerminalView()
+            }
         }
         .environmentObject(store)
         .tint(PerchStyle.accent)

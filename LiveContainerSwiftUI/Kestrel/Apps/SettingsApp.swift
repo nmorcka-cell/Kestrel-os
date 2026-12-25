@@ -23,7 +23,7 @@ struct SettingsApp: View {
                         VStack(alignment: .leading) {
                             TextField("Device name", text: $deviceName)
                                 .font(.title3.weight(.semibold))
-                            Text("Kestrel OS 3.3").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Kestrel OS 3.4").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .padding(.vertical, 4)
@@ -132,6 +132,10 @@ struct SettingsApp: View {
                     Text("Frosted glass is easier to read. Clear glass shows more of your wallpaper. Pull down from the top edge for Control Center.")
                 }
 
+                KestrelInstallAppSection()
+
+                KestrelCertificateSection()
+
                 Section("Date & Time") {
                     Toggle("24-hour time", isOn: $use24h)
                 }
@@ -154,7 +158,7 @@ struct SettingsApp: View {
                         confirmReset = true
                     }
                 } footer: {
-                    Text("Removes notes, sketches, checklists, high scores and settings stored by Kestrel OS on this device. Apps installed in Apps, and their data, are not touched.")
+                    Text("Resets Kestrel OS's own settings on this device. Apps installed in Apps, their data, tweaks and the certificate are not touched.")
                 }
             }
             .navigationTitle("Settings")

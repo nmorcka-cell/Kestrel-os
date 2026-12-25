@@ -1,4 +1,4 @@
-# Kestrel OS 3.3
+# Kestrel OS 3.4
 
 Kestrel OS is a pretend operating system for iPad and iPhone, with a Liquid Glass
 desktop, lock screen and Control Center. From 3.3 the only built-in apps are Apps,
@@ -21,10 +21,22 @@ Jailbreak apps that need root or system files may not open or may only partly wo
 - **Where files go:** an app's tweaks go in its own tweak folder inside `Tweaks`
   (Perch makes one named "<App> Tweaks" and sets it in the app's settings if it has none).
   **All apps** puts them in the root of `Tweaks`. Remove them in Perch's **Installed** tab.
+- **Terminal:** Perch has a Terminal tab with built-in commands: `apt update`, `apt search`,
+  `apt install <package> [--all | --app <id>]`, `apt remove`, `apt add-repo`, `apt apps`, and
+  file commands (`ls`, `cd`, `cat`, `cp`, `mv`, `rm`, `mkdir`) inside Kestrel's own storage.
+  It isn't a full Unix shell: iOS doesn't let apps start other programs. Type `help`.
 - **Not supported:** tweaks for SpringBoard, the Lock Screen, Control Center, system
   daemons or Apple's own apps, themes, and anything else that needs a jailbroken device.
   Paid packages can't be bought or installed. Settings panes for the jailbreak Settings app
   don't show. Shared apps can't take tweaks (LiveContainer's own rule); make them private first.
+
+## Installing apps and the certificate
+
+- **Install an .ipa:** Kestrel's Settings > Apps > Install an app (.ipa), or open an .ipa with
+  Kestrel OS from the Share menu, or on the Apps screen long-press an empty spot and choose
+  Install from IPA.
+- **Certificate:** Settings > Signing certificate > Add Certificate (.p12 only), then its
+  password if it has one. It's stored where zContainer's signing reads it, and can be removed there.
 
 ## Leaving an app
 
