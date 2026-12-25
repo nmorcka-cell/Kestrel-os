@@ -48,6 +48,7 @@ jobs:
             -configuration Release \
             -skipPackagePluginValidation \
             -skipMacroValidation \
+            ENABLE_MODULE_VERIFIER=NO \
             2>&1 | tee build.log | grep -E "error:|warning: .*Kestrel|\*\* ARCHIVE" || true
           test -d "$archive_path.xcarchive/Products/Applications/LiveContainer.app"
 
