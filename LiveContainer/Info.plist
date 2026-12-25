@@ -72,10 +72,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>app.reiko.zcontainer.urlscheme</string>
+			<string>com.kestrelos.app.urlscheme</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>zcontainer</string>
+				<string>kestrelos</string>
 			</array>
 		</dict>
 	</array>
@@ -102,6 +102,7 @@
 	<string>public.app-category.education</string>
 	<key>LSApplicationQueriesSchemes</key>
 	<array>
+		<string>kestrelos</string>
 		<string>zcontainer</string>
 		<string>zeus</string>
 		<string>weixin</string>

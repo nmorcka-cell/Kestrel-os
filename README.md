@@ -33,11 +33,15 @@ Changes from zContainer (Dec 25 2026):
 - `LiveContainerSwiftUI/App/LiveContainerSwiftUIApp.swift`: the main window shows Kestrel OS on top of zContainer's desktop.
 - `LiveContainerSwiftUI/Home/Routing/HomeRouting.swift`: opening a link brings zContainer's desktop to the front.
 - `LiveContainerSwiftUI/Home/HomeButton/HostHomeButtonController.swift`: the floating Home button hides while the Kestrel desktop is in front.
-- `LiveContainer/Info.plist`: display name "Kestrel OS". `Resources/Assets.xcassets/ZCAppIcon.appiconset`: Kestrel OS icon.
-- `LiveContainer.xcodeproj`: LiveContainerSwiftUI framework targets iOS 26.0 (Liquid Glass).
+- `LiveContainer/Info.plist`: display name "Kestrel OS", URL scheme `kestrelos` (so it doesn't take zContainer's links).
+- `xcconfigs/Global.xcconfig`: bundle ID `com.kestrelos.app`, so it never replaces an installed zContainer. `Resources/Assets.xcassets/ZCAppIcon.appiconset`: Kestrel OS icon.
+- `LiveContainer.xcodeproj`: `ZCJITSpawner.m` and the task switcher files added to their targets so the Xcode build links; the Kestrel code is marked for iOS 26 (Liquid Glass).
+- The pinned ZCJIT sources are fetched during the build from Jonny-Zhou/LCTweaks, as zContainer's own build does.
 - `.github/workflows/`: one workflow that builds `KestrelOS.ipa` and posts it to Releases; zContainer's own release workflows were removed.
 
 ## Build
 
 Every push to `main` builds `KestrelOS.ipa` on GitHub Actions and posts it on the
-Releases page. Requires iPadOS/iOS 26.
+Releases page. The Kestrel desktop needs iPadOS/iOS 26; on older systems you get zContainer's desktop.
+
+Install Kestrel OS directly with SideStore. It can't run inside zContainer or LiveContainer, since it is a container app itself.
