@@ -124,10 +124,18 @@ struct KBackdropArt: View {
     let app: AppID
     @Environment(\.colorScheme) private var scheme
 
+    private var pair: (Color, Color) {
+        switch app {
+        // Their own near-black colors make a dull gray in light mode.
+        case .clock where scheme == .light, .calculator where scheme == .light, .camera where scheme == .light: (.orange, Color(red: 0.55, green: 0.62, blue: 0.85))
+        default: (app.colors[0], app.colors.count > 1 ? app.colors[1] : app.colors[0])
+        }
+    }
+
     var body: some View {
         let dark = scheme == .dark
         let base = dark ? Color(white: 0.07) : Color(white: 0.95)
-        let first = app.colors[0], second = app.colors.count > 1 ? app.colors[1] : app.colors[0]
+        let (first, second) = pair
         let strong = base.mix(with: first, by: dark ? 0.42 : 0.34)
         let soft = base.mix(with: second, by: dark ? 0.30 : 0.18)
         let faint = base.mix(with: first, by: dark ? 0.12 : 0.08)

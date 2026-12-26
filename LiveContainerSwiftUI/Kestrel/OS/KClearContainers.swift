@@ -51,6 +51,12 @@ struct KClearContainers: UIViewRepresentable {
             guard controller.isViewLoaded, controller.view.window === window,
                   area.insetBy(dx: -2, dy: -60).contains(controller.view.convert(controller.view.bounds, to: window)) else { return }
             if controller.view.backgroundColor != .clear { controller.view.backgroundColor = .clear }
+            // Bars inside a window get no side margin, so large titles would
+            // touch its edge.
+            if let bar = (controller as? UINavigationController)?.navigationBar, bar.directionalLayoutMargins.leading < 16 {
+                bar.directionalLayoutMargins.leading = 20
+                bar.directionalLayoutMargins.trailing = 20
+            }
             for child in controller.children { clear(child, within: area, in: window) }
         }
     }

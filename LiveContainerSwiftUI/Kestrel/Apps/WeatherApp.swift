@@ -93,6 +93,7 @@ struct WeatherApp: View {
         let now = WeatherData.current(for: city)
         let hour = Calendar.current.component(.hour, from: Date())
 
+        // `KWeatherBackdrop` draws the sky behind the whole window.
         ScrollView {
             VStack(spacing: 18) {
                 cities
@@ -124,11 +125,6 @@ struct WeatherApp: View {
         }
         .scrollIndicators(.hidden)
         .onGeometryChange(for: Bool.self) { $0.size.width > 680 } action: { isWide = $0 }
-        .background {
-            KSky(symbol: now.symbol, hour: hour)
-                .id(cityIndex)
-                .transition(.opacity)
-        }
         .animation(.smooth(duration: 0.6), value: cityIndex)
         .environment(\.colorScheme, .dark)
     }

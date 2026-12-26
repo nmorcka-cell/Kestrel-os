@@ -37,10 +37,20 @@ Every line is a real, separate feature you can see or use. Small variations of o
 31. Timers, the stopwatch and the focus timer keep going when you close their window.
 32. Tweaks made for libhooker and ElleKit can load too, not only Substrate ones.
 33. Tweak load errors start with a plain explanation.
+34. A full-screen Now Playing view in Music, with shuffle, repeat and a scrubber.
+35. Weather skies with sun, stars, clouds, rain or snow that follow the hour and the condition.
+36. Feels Like, Wind, Humidity and Chance of Rain in Weather (demo numbers, like the rest of it).
+37. Timer presets from 1 to 60 minutes.
+38. Fastest and slowest lap in the stopwatch.
+39. An All Tools home page in Toolbox.
+40. Counts for each smart list in Reminders.
+41. Swipe between months in Calendar.
 
 Changed: Kestrel Sign replaces the certificate and install sections in Settings and the Zeus step at first launch. In apps, a tap on the island opens it instead of closing the app; hold it to go home.
 
-Fixed: turning off the round exit button no longer removes the island and home bar line in apps. Tweaks that ask for `/usr/lib/libsubstrate.dylib` are now redirected; before, the new name didn't fit and they were left broken. Tweaks can be signed with a certificate that has no password.
+New look: windows are one piece from title bar to edge with bigger buttons to hit, and Settings, Weather, Clock, Music, Reminders, Calendar, Toolbox, Voice Memos, Journal, Kestrel Store and Kestrel Sign share new cards, colored tiles and page headers.
+
+Fixed: the tinted backdrops from 4.5 were hidden behind a white layer inside apps and now show. Clock and Calculator buttons were nearly black in dark mode. Generated song covers no longer change color at each launch. Turning off the round exit button no longer removes the island and home bar line in apps. Tweaks that ask for `/usr/lib/libsubstrate.dylib` are now redirected; before, the new name didn't fit and they were left broken. Tweaks can be signed with a certificate that has no password.
 
 ## 4.8
 

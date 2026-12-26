@@ -73,6 +73,11 @@ like iOS 26.
     time and reads it from the app group, so the one in use is copied there with its password;
     the rest stay in the Keychain. Don't remove that copy, or apps stop opening. Guest apps
     run inside Kestrel's process and don't use provisioning profiles of their own.
+  - `OS/KLook.swift` has the shared look: `kCard()` for content, `KSymbolTile`, `KPageHeader`
+    and `KBackdropArt`. Glass is only for things that float. Put `.kPage()` on each page inside
+    a navigation stack or the backdrop is hidden; sheets use `.scrollContentBackground(.visible)`.
+    The `ui-preview` branch has a workflow that builds the apps for the simulator and pushes
+    screenshots to `ui-shots`.
   - `OS/KTimers.swift` holds the timer, stopwatch and focus timer. `OS/KIslandActivity.swift`
     lists what the island can show, in order.
   - `Home/`: Kestrel items on zContainer's Home Screen (`KestrelHomeApps.swift` lists which
@@ -95,7 +100,7 @@ like iOS 26.
 
 ## Main features as of 4.9
 
-309 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
+317 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
 
 - Kestrel desktop on zContainer's Home Screen: folders, jiggle editing, dock, App Library,
   Kestrel widgets and a custom widget maker, page-turn effects (10, Cylinder-style).
