@@ -29,13 +29,15 @@ struct AppIcon: View {
     let size: CGFloat
     /// Lets Settings preview a style before it is picked.
     var styleOverride: IconStyle? = nil
+    var shapeOverride: Int? = nil
+    var accentOverride: Int? = nil
     @AppStorage(SettingsKey.iconStyle) var iconStyle = 0
     @AppStorage(SettingsKey.accent) var accent = 0
     @AppStorage(KStudio.shapeKey) private var shapeChoice = 0
     @AppStorage(KStudio.revisionKey) private var studioRevision = 0
 
     private var style: IconStyle { styleOverride ?? IconStyle(rawValue: iconStyle) ?? .standard }
-    private var shape: KIconShape { KIconShape(choice: shapeChoice) }
+    private var shape: KIconShape { KIconShape(choice: shapeOverride ?? shapeChoice) }
 
     /// One flat color per app, between its two palette colors.
     private var flat: Color { app.colors[0].mix(with: app.colors.count > 1 ? app.colors[1] : app.colors[0], by: 0.45) }
@@ -79,7 +81,7 @@ struct AppIcon: View {
                     glyph
                         .foregroundStyle(.white)
                         .frame(width: size, height: size)
-                        .kestrelGlass(shape, tint: Theme.accent(accent).opacity(0.75))
+                        .kestrelGlass(shape, tint: Theme.accent(accentOverride ?? accent).opacity(0.75))
                 case .outline:
                     shape
                         .fill(Color(white: 0.97))

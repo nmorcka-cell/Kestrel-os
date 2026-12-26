@@ -107,7 +107,7 @@ struct OSRootView: View {
 
             if os.isLocked && !os.isBooting {
                 ZStack {
-                    WallpaperView(index: wallpaper).ignoresSafeArea()
+                    KLockWallpaper(index: wallpaper)
                     LockScreen()
                     if os.askingPasscode {
                         KPasscodePad()

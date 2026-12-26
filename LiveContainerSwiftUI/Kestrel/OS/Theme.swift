@@ -87,6 +87,7 @@ enum Theme {
 
     static func wallpaper(_ index: Int) -> Wallpaper {
         if index == -2 { return custom }
+        if index == KTheme.themeWallpaper { return KTheme.wallpaperTheme?.wallpaper ?? wallpapers[0] }
         return wallpapers[max(0, min(index, wallpapers.count - 1))]
     }
 
@@ -108,7 +109,12 @@ enum Theme {
 @available(iOS 26.0, *)
 struct WallpaperView: View {
     let index: Int
+    /// Whether it may move, where the Animated Wallpaper setting is on.
+    var allowsMotion = false
+    var isPaused = false
     @AppStorage(SettingsKey.parallax) private var parallax = true
+    @AppStorage(KTheme.animatedKey) private var isAnimated = false
+    @AppStorage(KTheme.speedKey) private var speed = 1.0
     @ObservedObject private var motion = KMotion.shared
 
     var body: some View {
@@ -128,7 +134,12 @@ struct WallpaperView: View {
     }
 
     @ViewBuilder private var gradient: some View {
-        KWallpaperArt(wall: Theme.wallpaper(index == -2 ? -2 : max(index, 0)))
+        let wall = Theme.wallpaper(index < -1 ? index : max(index, 0))
+        if allowsMotion && isAnimated {
+            KLiveWallpaper(wall: wall, speed: speed, isPaused: isPaused)
+        } else {
+            KWallpaperArt(wall: wall)
+        }
     }
 }
 
@@ -136,6 +147,13 @@ struct WallpaperView: View {
 @available(iOS 26.0, *)
 struct KWallpaperArt: View {
     let wall: Wallpaper
+    /// Seconds into the animation; 0 is the still picture.
+    var time = 0.0
+
+    /// A slow swing between -1 and 1, still at 0 when time is 0.
+    private func swing(_ period: Double, _ offset: Double = 0) -> Double {
+        time == 0 ? 0 : sin(time * 2 * .pi / period + offset)
+    }
 
     var body: some View {
         GeometryReader { geo in
@@ -146,36 +164,37 @@ struct KWallpaperArt: View {
                 switch wall.style {
                 case .glow:
                     LinearGradient(colors: [a, b], startPoint: .topLeading, endPoint: .bottomTrailing)
-                    Circle().fill(c.opacity(0.45)).frame(width: size * 0.6, height: size * 0.6).blur(radius: size * 0.12).position(x: w * 0.75, y: h * 0.25)
-                    Circle().fill(a.opacity(0.8)).frame(width: size * 0.5, height: size * 0.5).blur(radius: size * 0.10).position(x: w * 0.15, y: h * 0.85)
+                    Circle().fill(c.opacity(0.45)).frame(width: size * 0.6, height: size * 0.6).blur(radius: size * 0.12).position(x: w * (0.75 + 0.14 * swing(19)), y: h * (0.25 + 0.12 * swing(23, 1)))
+                    Circle().fill(a.opacity(0.8)).frame(width: size * 0.5, height: size * 0.5).blur(radius: size * 0.10).position(x: w * (0.15 + 0.12 * swing(27, 2)), y: h * (0.85 + 0.08 * swing(17)))
                 case .mesh:
                     MeshGradient(width: 3, height: 3, points: [
-                        [0, 0], [0.5, 0], [1, 0],
-                        [0, 0.5], [0.62, 0.42], [1, 0.5],
-                        [0, 1], [0.5, 1], [1, 1]
+                        [0, 0], [Float(0.5 + 0.18 * swing(16)), 0], [1, 0],
+                        [0, Float(0.5 + 0.16 * swing(21, 1))], [Float(0.62 + 0.2 * swing(18, 2)), Float(0.42 + 0.18 * swing(24))], [1, Float(0.5 + 0.16 * swing(19, 3))],
+                        [0, 1], [Float(0.5 + 0.18 * swing(22, 4)), 1], [1, 1]
                     ], colors: [a, c, b, b, a, c, c, b, a])
                 case .rings:
                     RadialGradient(colors: [b, a], center: .center, startRadius: 0, endRadius: size * 0.7)
                     ForEach(0..<7, id: \.self) { i in
                         Circle()
-                            .stroke(c.opacity(0.10 + Double(i) * 0.03), lineWidth: size * 0.012)
+                            .stroke(c.opacity(0.10 + Double(i) * 0.03 + 0.06 * swing(8, -Double(i) * 0.8)), lineWidth: size * 0.012)
                             .frame(width: size * (0.2 + Double(i) * 0.16), height: size * (0.2 + Double(i) * 0.16))
+                            .scaleEffect(1 + 0.03 * swing(8, -Double(i) * 0.8))
                             .position(x: w * 0.5, y: h * 0.42)
                     }
                 case .waves:
                     LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)
                     ForEach(0..<5, id: \.self) { i in
-                        KWave(phase: Double(i) * 0.9, amplitude: 0.05 + Double(i) * 0.01)
+                        KWave(phase: Double(i) * 0.9 + time * (0.16 + Double(i) * 0.05) * (i % 2 == 0 ? 1 : -1), amplitude: 0.05 + Double(i) * 0.01)
                             .fill(c.opacity(0.10 + Double(i) * 0.05))
                             .offset(y: h * (0.25 + Double(i) * 0.12))
                     }
                 case .aurora:
                     LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)
-                    Ellipse().fill(c.opacity(0.55)).frame(width: w * 1.3, height: h * 0.25).rotationEffect(.degrees(-18)).blur(radius: size * 0.08).position(x: w * 0.5, y: h * 0.30)
-                    Ellipse().fill(c.opacity(0.35)).frame(width: w * 1.1, height: h * 0.18).rotationEffect(.degrees(12)).blur(radius: size * 0.07).position(x: w * 0.6, y: h * 0.45)
-                    Ellipse().fill(b.opacity(0.6)).frame(width: w * 0.9, height: h * 0.2).blur(radius: size * 0.06).position(x: w * 0.3, y: h * 0.62)
+                    Ellipse().fill(c.opacity(0.55)).frame(width: w * 1.3, height: h * 0.25).rotationEffect(.degrees(-18 + 9 * swing(26))).blur(radius: size * 0.08).position(x: w * (0.5 + 0.12 * swing(21)), y: h * (0.30 + 0.05 * swing(15, 1)))
+                    Ellipse().fill(c.opacity(0.35)).frame(width: w * 1.1, height: h * 0.18).rotationEffect(.degrees(12 + 10 * swing(19, 2))).blur(radius: size * 0.07).position(x: w * (0.6 + 0.14 * swing(24, 3)), y: h * (0.45 + 0.06 * swing(17)))
+                    Ellipse().fill(b.opacity(0.6)).frame(width: w * 0.9, height: h * 0.2).blur(radius: size * 0.06).position(x: w * (0.3 + 0.1 * swing(29, 1)), y: h * 0.62)
                 case .dots:
-                    LinearGradient(colors: [a, b], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    LinearGradient(colors: [a, b], startPoint: UnitPoint(x: 0.15 * swing(18), y: 0), endPoint: UnitPoint(x: 1, y: 1 + 0.15 * swing(22)))
                     Canvas { ctx, canvas in
                         let step = max(canvas.width, canvas.height) / 28
                         var y = step / 2
@@ -200,11 +219,12 @@ struct KWallpaperArt: View {
                     }
                     .rotationEffect(.degrees(-28))
                     .scaleEffect(2)
+                    .offset(x: w * 0.12 * swing(30))
                 case .horizon:
                     LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)
                     Circle().fill(LinearGradient(colors: [c, b], startPoint: .top, endPoint: .bottom))
                         .frame(width: size * 0.45, height: size * 0.45)
-                        .position(x: w * 0.5, y: h * 0.62)
+                        .position(x: w * 0.5, y: h * (0.62 + 0.035 * swing(20)))
                     Rectangle().fill(LinearGradient(colors: [a.opacity(0.9), a], startPoint: .top, endPoint: .bottom))
                         .frame(height: h * 0.32)
                         .position(x: w * 0.5, y: h * 0.84)

@@ -98,6 +98,13 @@ struct HomeScreenView: View {
             .padding(-2)
             .ignoresSafeArea()
 
+            // Kestrel OS: the animated wallpaper, over the still one.
+            KestrelHomeLiveWallpaper(isPlaying: model.presentedScreen == nil
+                && !model.hasFrontHostScreen
+                && !model.isCoveredByScreen
+                && model.searchPresence <= 0.9
+                && !desktopParallax)
+
             if !onboarding.coversHomeScreen {
                 HomeAnimationOverlay(guestOnStage: desktopParallax)
             }

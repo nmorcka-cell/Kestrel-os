@@ -84,7 +84,7 @@ struct KWindowView: View {
             }
         }
         .frame(width: f.width, height: f.height)
-        .modifier(KExposePlacement(window: window, frame: f, slot: slot, layer: layer))
+        .modifier(KExposePlacement(window: window, frame: f, slot: slot, layer: layer, isFloating: os.usesWindows))
         .transition(.scale(scale: 0.12, anchor: os.launchAnchor).combined(with: .opacity))
     }
 

@@ -49,6 +49,9 @@ struct KExposePlacement: ViewModifier {
     let frame: CGRect
     let slot: CGRect?
     let layer: CGSize
+    /// Floating windows have their own corners and shadow; full-screen ones
+    /// get them only here.
+    let isFloating: Bool
 
     @ObservedObject private var drag = KExposeDrag.shared
 
@@ -59,8 +62,10 @@ struct KExposePlacement: ViewModifier {
         let pulled = isOn && drag.window == window.id ? drag.offset : 0
         let hidden = window.minimized && !isOn
         content
-            .clipShape(.rect(cornerRadius: isOn ? 24 / max(scale, 0.1) : 0))
-            .shadow(color: .black.opacity(isOn ? 0.35 : 0), radius: 24 / max(scale, 0.1), y: 12)
+            // Left outside the window's edge when floating, so its shadow stays.
+            .clipShape(RoundedRectangle(cornerRadius: isOn && !isFloating ? 24 / max(scale, 0.1) : 0, style: .continuous)
+                .inset(by: isFloating ? -90 : 0))
+            .shadow(color: .black.opacity(isOn && !isFloating ? 0.35 : 0), radius: 24 / max(scale, 0.1), y: 12)
             .position(x: frame.midX, y: frame.midY)
             .scaleEffect(hidden ? 0.2 : scale,
                          anchor: hidden ? .bottom : UnitPoint(x: frame.midX / max(layer.width, 1), y: frame.midY / max(layer.height, 1)))

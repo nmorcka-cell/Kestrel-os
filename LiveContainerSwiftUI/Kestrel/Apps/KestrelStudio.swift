@@ -187,6 +187,8 @@ struct KStudioPage: View {
     @State private var fonts = KStudio.importedFonts
 
     var body: some View {
+        KThemeGallery()
+
         Section {
             HStack(spacing: 14) {
                 ForEach([AppID.music, .notes, .photos, .settings], id: \.self) { app in
@@ -196,7 +198,7 @@ struct KStudioPage: View {
             .padding(.vertical, 4)
             .id(revision)
         } footer: {
-            Text("Kestrel Studio themes Kestrel OS with icon packs, fonts and shapes you import. Changes show right away.")
+            Text("Fine-tune the icons and fonts below. These changes show right away.")
         }
 
         Section("Icons") {
