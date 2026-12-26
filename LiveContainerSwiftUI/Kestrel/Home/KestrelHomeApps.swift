@@ -14,7 +14,7 @@ enum KestrelHomeApps {
     /// The Kestrel apps that get an icon on the Home Screen, in the order
     /// they are first placed. "apps" is not one: the Home Screen is the apps.
     static let ids: [String] = [
-        "perch", "settings", "files", "photos", "camera", "music", "browser",
+        "store", "perch", "settings", "files", "photos", "camera", "music", "browser",
         "notes", "reminders", "calendar", "clock", "weather", "calculator",
         "maps", "translate", "assistant", "studio", "journal", "memos",
         "preview", "toolbox", "tinker", "credits"

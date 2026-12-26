@@ -1,4 +1,9 @@
-Kestrel OS 4.4.1: import a settings backup right from Settings > General (Back Up & Restore), as well as from Tinker.
+Kestrel OS 4.5: Kestrel Store, a richer look for every Kestrel app, SourceBox installs fixed and backup import in Settings.
+
+- **Kestrel Store:** browse app sources, add your own (the SideStore and AltStore format), and tap GET to install onto the Home Screen. The built-in source is AltStore's official one.
+- **SourceBox:** when SourceBox runs inside Kestrel, its installs now go straight back to the Home Screen and install, instead of asking you to restart.
+- **New look:** every Kestrel app now sits on its own tinted glass backdrop with its own accent color, instead of plain white lists.
+- **Backup import:** Settings > General has Back Up & Restore, so you can import a Kestrel settings backup there too.
 
 Kestrel OS 4.4: Kestrel Island in Kestrel OS, the Tinker tweak app, page-turn effects and one Settings app.
 

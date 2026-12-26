@@ -240,6 +240,7 @@ struct KWindowView: View {
 
     private var content: some View {
         window.app.content
+            .modifier(KAppBackdrop(app: window.app))
             .environment(\.kWindowID, window.id)
             .environment(\.kPayload, window.payload)
             .frame(maxWidth: .infinity, maxHeight: .infinity)

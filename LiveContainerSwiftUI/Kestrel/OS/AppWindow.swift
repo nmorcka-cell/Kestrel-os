@@ -44,6 +44,44 @@ extension AppID {
         case .preview: KPreviewApp()
         case .toolbox: KToolboxApp()
         case .tinker: KTinkerApp()
+        case .store: KStoreApp()
+        }
+    }
+}
+
+/// Kestrel OS 4.5: each app sits on its own tinted, glassy backdrop with its
+/// own accent, instead of plain white lists. Lists and forms let it show
+/// through, and their rows become frosted cards.
+@available(iOS 26.0, *)
+struct KAppBackdrop: ViewModifier {
+    let app: AppID
+    @Environment(\.colorScheme) private var scheme
+    @AppStorage("os.appBackdrops") private var enabled = true
+
+    func body(content: Content) -> some View {
+        if enabled {
+            content
+                .scrollContentBackground(.hidden)
+                .tint(app.colors[0])
+                .background {
+                    ZStack {
+                        (scheme == .dark ? Color(white: 0.06) : Color(white: 0.95))
+                        LinearGradient(colors: [app.colors[0].opacity(scheme == .dark ? 0.35 : 0.22),
+                                                (app.colors.count > 1 ? app.colors[1] : app.colors[0]).opacity(scheme == .dark ? 0.18 : 0.10),
+                                                .clear],
+                                       startPoint: .topLeading, endPoint: .bottomTrailing)
+                        GeometryReader { geo in
+                            Circle()
+                                .fill(app.colors[0].opacity(scheme == .dark ? 0.28 : 0.18))
+                                .frame(width: geo.size.width * 0.7)
+                                .blur(radius: 80)
+                                .offset(x: geo.size.width * 0.45, y: -geo.size.height * 0.15)
+                        }
+                    }
+                    .ignoresSafeArea()
+                }
+        } else {
+            content
         }
     }
 }

@@ -678,7 +678,14 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
     // What Zeus sent waits in the app group, and zContainer's Home Screen
     // takes it once it is back, so the link itself has nothing left to do.
     if([urlHost.lowercaseString isEqualToString:@"zeus-request"]) {
-        LCShowAlert(@"zc.guestTweak.restartToGetFromZeus".loc);
+        // Kestrel OS 4.4.1: go back to the Home Screen right away so it takes
+        // the request (SourceBox installs this way), instead of asking the
+        // person to restart.
+        [NSUserDefaults.lcSharedDefaults setObject:url.absoluteString forKey:@"KestrelPendingZeusURL"];
+        [NSUserDefaults.lcSharedDefaults synchronize];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [(id)NSClassFromString(@"LCSharedUtils") relaunchHostProcess];
+        });
         return LCControlAppURLHandlingStop;
     }
 

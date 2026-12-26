@@ -2,9 +2,20 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
-## 4.4.1 (new in this release)
+## 4.5 (new in this release)
 
 1. Back up and import Kestrel settings from Settings > General, not only from Tinker.
+2. Apps SourceBox installs from inside Kestrel now go straight back to the Home Screen and install, without a restart prompt.
+3. Kestrel Store app.
+4. Built-in source in Kestrel Store.
+5. Add your own app sources (SideStore and AltStore format).
+6. Remove sources.
+7. Featured app banner.
+8. App pages with description, version, size and what's new.
+9. One-tap GET installs onto the Home Screen.
+10. Search across all sources.
+11. Pull to refresh sources.
+12. Every Kestrel app has its own tinted glass backdrop and accent color.
 
 ## 4.4
 
@@ -247,4 +258,4 @@ Every line is a real, separate feature you can see or use. Small variations of o
 157. Credits and licenses.
 158. One-app-ID build (KestrelOS-1AppID.ipa).
 
-Total so far: 223 features (158 through 4.2, 34 in 4.3, 5 in 4.3.1, 25 in 4.4 and 1 in 4.4.1; line 5 of 4.3 introduces the Toolbox and isn't counted on its own).
+Total so far: 234 features (158 through 4.2, 34 in 4.3, 5 in 4.3.1, 25 in 4.4 and 12 in 4.5; line 5 of 4.3 introduces the Toolbox and isn't counted on its own).

@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (links from stores running inside Kestrel).
 //
 //  HomeRouting.swift
 //  LiveContainerSwiftUI
@@ -71,6 +72,15 @@ struct HomeRouting: ViewModifier {
     private func scenePhaseChanged(from oldPhase: ScenePhase, to newPhase: ScenePhase) {
         switch newPhase {
         case .active:
+            // Kestrel OS 4.4.1: a Zeus link a store sent from inside
+            // Kestrel (SourceBox) is taken here, as if it came in now.
+            let shared = LCUtils.appGroupUserDefault
+            if let text = shared.string(forKey: "KestrelPendingZeusURL") {
+                shared.removeObject(forKey: "KestrelPendingZeusURL")
+                if let url = URL(string: text), let route = router.dispatchURL(url) {
+                    onRoute(route)
+                }
+            }
             // Recovery validation (2.0.0.6): clean up multitask
             // windows whose guest died while we were backgrounded.
             MultitaskDockManager.shared.patrolDeadWindows()
