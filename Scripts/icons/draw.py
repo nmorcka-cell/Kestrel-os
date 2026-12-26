@@ -179,6 +179,11 @@ I['sign']=(['#49d6a0','#0d4a6b'],lg('r','#ff8a5c','#d9402f')+lg('s','#ffffff','#
  G(P(_pts,'url(#s)','stroke="#ffffff" stroke-width="26" stroke-linejoin="round"'))+C(512,472,222,'#e3f6ee')+
  L('M392 520C420 430 470 380 486 410C504 446 430 540 462 556C500 574 530 470 556 486C576 500 548 548 580 552C606 554 622 532 640 510','#0f7a5c',34))
 
+# --- arcade: a game pad
+I['arcade']=(['#a06bff','#e8447f'],lg('a','#ffffff','#dfe5f5'),
+ G(P('M330 356H694C800 356 862 440 878 560C894 684 868 760 800 760C736 760 716 700 672 650H352C308 700 288 760 224 760C156 760 130 684 146 560C162 440 224 356 330 356Z','url(#a)'))+
+ L('M338 444V572M274 508H402','#4b3a8f',46)+C(690,452,34,'#ff5d73')+C(690,564,34,'#2fbf71')+C(634,508,34,'#2f7bf5')+C(746,508,34,'#ffb52e'))
+
 def svg(bg,ex,art,mode):
     b=''
     if mode=='full': b=f'<rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" fill="url(#lit)"/>'

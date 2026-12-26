@@ -10,6 +10,8 @@ enum KTool: String, CaseIterable, Identifiable {
     case units, tip, qrMake, scanner, level, focus, habits, countdowns
     case random, text, color, system, clipboard, password, ruler, morse
     case encode, dates, stopwatchLaps, tally
+    // Kestrel OS 5.0
+    case metronome, sleep, breathe, loudness, score, wheel, percent, ratio, numbers, reaction, contrast
 
     var id: String { rawValue }
 
@@ -35,6 +37,17 @@ enum KTool: String, CaseIterable, Identifiable {
         case .dates: return "Date Calculator"
         case .stopwatchLaps: return "Lap Counter"
         case .tally: return "Tally Counter"
+        case .metronome: return "Metronome"
+        case .sleep: return "Sleep Sounds"
+        case .breathe: return "Breathing"
+        case .loudness: return "Sound Meter"
+        case .score: return "Scoreboard"
+        case .wheel: return "Picker Wheel"
+        case .percent: return "Percent & Discount"
+        case .ratio: return "Aspect Ratio"
+        case .numbers: return "Numbers & Roman"
+        case .reaction: return "Reaction Test"
+        case .contrast: return "Color Contrast"
         }
     }
 
@@ -60,6 +73,17 @@ enum KTool: String, CaseIterable, Identifiable {
         case .dates: return "calendar"
         case .stopwatchLaps: return "figure.run"
         case .tally: return "plus.circle"
+        case .metronome: return "metronome.fill"
+        case .sleep: return "moon.zzz.fill"
+        case .breathe: return "wind"
+        case .loudness: return "ear.fill"
+        case .score: return "sportscourt.fill"
+        case .wheel: return "chart.pie.fill"
+        case .percent: return "tag.fill"
+        case .ratio: return "aspectratio.fill"
+        case .numbers: return "textformat.123"
+        case .reaction: return "bolt.fill"
+        case .contrast: return "circle.lefthalf.filled"
         }
     }
 }
@@ -68,9 +92,10 @@ enum KTool: String, CaseIterable, Identifiable {
 extension KTool {
     /// The home page's groups.
     static let groups: [(name: String, tools: [KTool])] = [
-        ("Everyday", [.units, .tip, .dates, .random, .tally, .text]),
-        ("Scan & Make", [.qrMake, .scanner, .password, .color]),
+        ("Everyday", [.units, .tip, .percent, .dates, .random, .wheel, .tally, .score, .text, .numbers]),
+        ("Scan & Make", [.qrMake, .scanner, .password, .color, .contrast, .ratio]),
         ("Time & Habits", [.focus, .habits, .countdowns, .stopwatchLaps]),
+        ("Sound & Calm", [.metronome, .sleep, .breathe, .loudness, .reaction]),
         ("Device & Code", [.level, .ruler, .system, .clipboard, .morse, .encode])
     ]
 
@@ -85,6 +110,17 @@ extension KTool {
         case .text, .clipboard: .brown
         case .password, .morse: .teal
         case .ruler, .dates: .purple
+        case .metronome: .orange
+        case .sleep: .indigo
+        case .breathe: .teal
+        case .loudness: .green
+        case .score: .red
+        case .wheel: .pink
+        case .percent: .green
+        case .ratio: .blue
+        case .numbers: .brown
+        case .reaction: .purple
+        case .contrast: .gray
         }
     }
 }
@@ -181,6 +217,17 @@ struct KToolView: View {
         case .dates: KDateCalculator()
         case .stopwatchLaps: KLapCounter()
         case .tally: KTallyCounter()
+        case .metronome: KMetronomeTool()
+        case .sleep: KSleepSoundsTool()
+        case .breathe: KBreathingTool()
+        case .loudness: KSoundMeterTool()
+        case .score: KScoreboardTool()
+        case .wheel: KPickerWheelTool()
+        case .percent: KPercentTool()
+        case .ratio: KRatioTool()
+        case .numbers: KNumberTool()
+        case .reaction: KReactionTool()
+        case .contrast: KContrastTool()
         }
     }
 }

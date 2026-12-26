@@ -8,6 +8,8 @@ struct OSRootView: View {
     @ObservedObject private var os = OSState.shared
     @ObservedObject private var bridge = KestrelBridge.shared
     @ObservedObject private var notes = KNotificationStore.shared
+    // Read so a new accent color shows everywhere at once.
+    @ObservedObject private var colors = KPaletteStore.shared
     @AppStorage(SettingsKey.wallpaper) private var wallpaper = 0
     @AppStorage(SettingsKey.appearance) private var appearance = 0
     @AppStorage(SettingsKey.accent) private var accent = 0

@@ -12,6 +12,8 @@ struct Wallpaper {
 /// How a wallpaper draws its colors. All Kestrel originals.
 enum WallStyle: Int, CaseIterable {
     case glow, mesh, rings, waves, aurora, dots, stripes, horizon
+    // Kestrel OS 5.0
+    case rays, bubbles, grid, peaks
 
     var name: String {
         switch self {
@@ -23,6 +25,10 @@ enum WallStyle: Int, CaseIterable {
         case .dots: return "Dots"
         case .stripes: return "Stripes"
         case .horizon: return "Horizon"
+        case .rays: return "Rays"
+        case .bubbles: return "Bubbles"
+        case .grid: return "Grid"
+        case .peaks: return "Peaks"
         }
     }
 }
@@ -58,7 +64,15 @@ enum Theme {
         Wallpaper(name: "Lavender", colors: [rgb(0.80, 0.75, 0.98), rgb(0.55, 0.45, 0.85)], glow: rgb(1.0, 0.90, 0.95), style: .mesh),
         Wallpaper(name: "Volcano", colors: [rgb(0.10, 0.02, 0.02), rgb(0.60, 0.08, 0.05)], glow: rgb(1.0, 0.55, 0.10), style: .aurora),
         Wallpaper(name: "Pool", colors: [rgb(0.55, 0.90, 0.98), rgb(0.10, 0.55, 0.85)], glow: rgb(1.0, 1.0, 1.0), style: .waves),
-        Wallpaper(name: "Retro", colors: [rgb(0.15, 0.05, 0.30), rgb(0.95, 0.35, 0.55)], glow: rgb(1.0, 0.85, 0.30), style: .horizon)
+        Wallpaper(name: "Retro", colors: [rgb(0.15, 0.05, 0.30), rgb(0.95, 0.35, 0.55)], glow: rgb(1.0, 0.85, 0.30), style: .horizon),
+        Wallpaper(name: "Sunburst", colors: [rgb(0.96, 0.52, 0.20), rgb(0.80, 0.16, 0.30)], glow: rgb(1.0, 0.88, 0.50), style: .rays),
+        Wallpaper(name: "Spotlight", colors: [rgb(0.10, 0.08, 0.28), rgb(0.02, 0.02, 0.08)], glow: rgb(0.55, 0.60, 1.0), style: .rays),
+        Wallpaper(name: "Fizz", colors: [rgb(0.12, 0.62, 0.78), rgb(0.06, 0.28, 0.58)], glow: rgb(0.90, 1.0, 1.0), style: .bubbles),
+        Wallpaper(name: "Lava Lamp", colors: [rgb(0.42, 0.06, 0.30), rgb(0.90, 0.26, 0.22)], glow: rgb(1.0, 0.72, 0.30), style: .bubbles),
+        Wallpaper(name: "Night Grid", colors: [rgb(0.05, 0.03, 0.16), rgb(0.36, 0.08, 0.42)], glow: rgb(1.0, 0.36, 0.80), style: .grid),
+        Wallpaper(name: "Blueprint", colors: [rgb(0.06, 0.22, 0.48), rgb(0.08, 0.34, 0.66)], glow: rgb(0.80, 0.92, 1.0), style: .grid),
+        Wallpaper(name: "First Light", colors: [rgb(0.98, 0.70, 0.56), rgb(0.30, 0.26, 0.52)], glow: rgb(1.0, 0.94, 0.78), style: .peaks),
+        Wallpaper(name: "Pine Ridge", colors: [rgb(0.62, 0.80, 0.86), rgb(0.06, 0.24, 0.26)], glow: rgb(1.0, 1.0, 0.92), style: .peaks)
     ]
 
     static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
@@ -91,8 +105,10 @@ enum Theme {
         return wallpapers[max(0, min(index, wallpapers.count - 1))]
     }
 
+    /// -1 is a color of your own, from Settings > Colors.
     static func accent(_ index: Int) -> Color {
-        accents[max(0, min(index, accents.count - 1))].color
+        if index == KPaletteStore.customAccent { return KPaletteStore.shared.palette.accent.color }
+        return accents[max(0, min(index, accents.count - 1))].color
     }
 
     static func colorScheme(_ appearance: Int) -> ColorScheme? {
@@ -228,11 +244,85 @@ struct KWallpaperArt: View {
                     Rectangle().fill(LinearGradient(colors: [a.opacity(0.9), a], startPoint: .top, endPoint: .bottom))
                         .frame(height: h * 0.32)
                         .position(x: w * 0.5, y: h * 0.84)
+                case .rays:
+                    LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)
+                    Canvas { drawing, canvas in
+                        let from = CGPoint(x: canvas.width * 0.5, y: canvas.height * 0.9)
+                        let far = hypot(canvas.width, canvas.height)
+                        for i in 0..<14 {
+                            let angle = Double(i) / 14 * 2 * .pi + time * 0.03
+                            var ray = Path()
+                            ray.move(to: from)
+                            ray.addLine(to: CGPoint(x: from.x + cos(angle) * far, y: from.y + sin(angle) * far))
+                            ray.addLine(to: CGPoint(x: from.x + cos(angle + .pi / 14) * far, y: from.y + sin(angle + .pi / 14) * far))
+                            ray.closeSubpath()
+                            drawing.fill(ray, with: .radialGradient(Gradient(colors: [c.opacity(0.42), c.opacity(0.04)]), center: from, startRadius: 0, endRadius: far * 0.8))
+                        }
+                    }
+                case .bubbles:
+                    LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)
+                    ForEach(0..<16, id: \.self) { i in
+                        let part = Double((i * 7 + 3) % 16) / 16, wide = size * (0.05 + Double((i * 5) % 7) * 0.028)
+                        Circle()
+                            .fill(RadialGradient(colors: [c.opacity(0.05), c.opacity(0.32)], center: .init(x: 0.4, y: 0.35), startRadius: 0, endRadius: wide * 0.6))
+                            .frame(width: wide, height: wide)
+                            .position(x: w * (0.04 + part * 0.92 + 0.02 * swing(9 + Double(i), Double(i))), y: h * (Double((i * 11 + 5) % 16) / 15 + 0.05 * swing(14 + Double(i % 5) * 3, Double(i))))
+                    }
+                case .grid:
+                    LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)
+                    Canvas { drawing, canvas in
+                        let top = canvas.height * 0.52, deep = canvas.height - top
+                        var lines = Path()
+                        for i in -14...14 {
+                            lines.move(to: CGPoint(x: canvas.width / 2 + Double(i) * canvas.width * 0.03, y: top))
+                            lines.addLine(to: CGPoint(x: canvas.width / 2 + Double(i) * canvas.width * 0.26, y: canvas.height))
+                        }
+                        let slide = (time * 0.25).truncatingRemainder(dividingBy: 1)
+                        for i in 0..<12 {
+                            let part = (Double(i) + slide) / 12
+                            lines.move(to: CGPoint(x: 0, y: top + deep * part * part))
+                            lines.addLine(to: CGPoint(x: canvas.width, y: top + deep * part * part))
+                        }
+                        drawing.stroke(lines, with: .linearGradient(Gradient(colors: [c.opacity(0), c.opacity(0.6)]), startPoint: CGPoint(x: 0, y: top), endPoint: CGPoint(x: 0, y: canvas.height)), lineWidth: 1.5)
+                    }
+                    Circle().fill(LinearGradient(colors: [c, c.opacity(0.1)], startPoint: .top, endPoint: .bottom))
+                        .frame(width: size * 0.22, height: size * 0.22)
+                        .position(x: w * 0.5, y: h * 0.40)
+                case .peaks:
+                    LinearGradient(colors: [a, c], startPoint: .top, endPoint: .center)
+                    Circle().fill(c).frame(width: size * 0.13, height: size * 0.13).position(x: w * 0.68, y: h * (0.30 + 0.02 * swing(24)))
+                    ForEach(0..<4, id: \.self) { i in
+                        KPeaks(seed: i, height: 0.30 - Double(i) * 0.03)
+                            .fill(b.opacity(0.35 + Double(i) * 0.21))
+                            .offset(x: w * 0.012 * swing(30, Double(i)), y: h * (0.32 + Double(i) * 0.14))
+                    }
                 }
             }
             .frame(width: w, height: h)
             .clipped()
         }
+    }
+}
+
+/// A row of mountains, for the Peaks style.
+@available(iOS 26.0, *)
+struct KPeaks: Shape {
+    let seed: Int
+    let height: Double
+
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let count = 9
+        path.move(to: CGPoint(x: -rect.width * 0.05, y: rect.height))
+        for i in 0...count {
+            // High and low points take turns, each a little different.
+            let tall = Double((i * 7 + seed * 5) % 10) / 10
+            let y = i % 2 == 0 ? height * (0.75 + tall * 0.25) : height * tall * 0.45
+            path.addLine(to: CGPoint(x: rect.width * (Double(i) / Double(count) * 1.1 - 0.05), y: rect.height * y))
+        }
+        path.addLine(to: CGPoint(x: rect.width * 1.05, y: rect.height))
+        path.closeSubpath()
+        return path
     }
 }
 

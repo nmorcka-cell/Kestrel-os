@@ -206,6 +206,7 @@ struct KTinkerRestore: View {
             UserDefaults.standard.set(value, forKey: key)
             count += 1
         }
+        KPaletteStore.shared.reload()
         message = count == 0 ? "That backup had no Kestrel settings in it." : "Restored \(count) settings. Restart Kestrel OS to see all of them."
     }
 }

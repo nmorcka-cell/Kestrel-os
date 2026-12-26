@@ -2,6 +2,56 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
+## 5.0
+
+1. Any color you like as the accent.
+2. One color for all of Kestrel OS, or each app its own.
+3. A color of its own for any single app.
+4. Backdrop styles: Mesh, Gradient, Solid or None.
+5. A slider for how much color backdrops have.
+6. A second backdrop color.
+7. Suggestions for colors that go well with yours.
+8. Window button colors: classic, accent, gray or your own three.
+9. A colored edge around windows.
+10. Color in cards.
+11. A slider for how solid cards are.
+12. A colored edge around Kestrel Island.
+13. Your own color for the status bar.
+14. Nine ready-made palettes.
+15. Save your own palettes.
+16. Surprise Me makes a random palette, with Undo.
+17. Match My Wallpaper takes the colors from your wallpaper or photo.
+18. Color codes to share a palette with someone.
+19. A live preview in light and dark.
+20. Arcade, a new app with best scores: Merge.
+21. Minefield, with three levels and flags.
+22. Snake, with three speeds and arrow keys.
+23. Pairs, with 6, 8 or 12 pairs.
+24. Three in a Row against Kestrel, with three levels.
+25. Lights Out.
+26. Slide, from 3 by 3 to 5 by 5.
+27. Code Breaker.
+28. Merge keeps your game when you close it.
+29. Metronome, with tap tempo and bars.
+30. Sleep Sounds: white, pink and brown noise, ocean and fan, with a stop timer.
+31. Breathing patterns.
+32. Sound Meter.
+33. Scoreboard.
+34. Picker Wheel.
+35. Percent, discount and change calculator.
+36. Aspect Ratio calculator.
+37. Numbers as Roman, binary, octal, hexadecimal and words.
+38. Reaction Test.
+39. Color Contrast checker.
+40. Rays wallpaper style.
+41. Bubbles wallpaper style.
+42. Grid wallpaper style.
+43. Peaks wallpaper style.
+44. Eight new wallpapers in the new styles.
+45. Colors, Arcade and Sleep Sounds controls for Control Center.
+
+Built together with 4.8 and 4.9, which were never released on their own.
+
 ## 4.9
 
 1. A dashboard with your certificate, what expires when, app and signing counts, and what needs attention.

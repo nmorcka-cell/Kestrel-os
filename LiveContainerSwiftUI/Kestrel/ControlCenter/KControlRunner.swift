@@ -14,6 +14,7 @@ enum KControlRunner {
         case .exitButton: return KExitButton.isOn
         case .liveWallpaper: return d.bool(forKey: KTheme.animatedKey)
         case .focus: return OSState.shared.focus != nil
+        case .sleepSounds: return KLoopPlayer.shared.playing != nil
         default: return false
         }
     }
@@ -29,6 +30,7 @@ enum KControlRunner {
         case .focus: return OSState.shared.focus?.name ?? "Off"
         case .alarm: return KAlarmStore.shared.nextAlarmText
         case .quickReminder: return "\(KReminderStore.shared.items.filter { !$0.done }.count) to do"
+        case .sleepSounds: return KLoopPlayer.shared.playing ?? "Off"
         case .notificationCenter: return "\(KNotificationStore.shared.notes.count)"
         default: return nil
         }
@@ -66,6 +68,11 @@ enum KControlRunner {
         case .browser: open(.browser)
         case .toolbox: open(.toolbox)
         case .store: open(.store)
+        case .colors: open(.settings, "colors")
+        case .arcade: open(.arcade)
+        case .sleepSounds:
+            // Stops what plays, or opens the sounds to pick one.
+            if KLoopPlayer.shared.playing != nil { KLoopPlayer.shared.stop() } else { open(.toolbox, "sleep") }
         case .nowPlaying: open(.music)
         case .focus: open(.settings, "focus")
         case .lock: os.lock()

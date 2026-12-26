@@ -59,6 +59,7 @@ struct KWindowView: View {
     @EnvironmentObject private var os: OSState
     @AppStorage(KestrelIslandView.enabledKey) private var islandOn = true
     @AppStorage(KAppBackdrop.enabledKey) private var hasBackdrop = true
+    @ObservedObject private var colors = KPaletteStore.shared
     @State private var moveOffset: CGSize = .zero
     @State private var resizeDelta: CGSize = .zero
     @State private var homeDrag: CGFloat = 0
@@ -100,7 +101,7 @@ struct KWindowView: View {
         .clipShape(RoundedRectangle(cornerRadius: window.fullScreen ? 14 : 22, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: window.fullScreen ? 14 : 22, style: .continuous)
-                .strokeBorder(.white.opacity(isFront ? 0.28 : 0.12), lineWidth: 1)
+                .strokeBorder(edge.opacity(isFront ? 1 : 0.45), lineWidth: colors.palette.windowEdge == nil ? 1 : 2.5)
         )
         .shadow(color: .black.opacity(isFront ? 0.35 : 0.18), radius: isFront ? 30 : 14, y: isFront ? 14 : 6)
         .overlay {
@@ -118,6 +119,8 @@ struct KWindowView: View {
             if floating { resizeHandle }
         }
     }
+
+    private var edge: Color { colors.palette.windowEdge?.color ?? .white.opacity(0.28) }
 
     private var titleBar: some View {
         ZStack {
@@ -272,16 +275,17 @@ struct KWindowView: View {
 struct KWindowControls: View {
     let window: KWindow
     var isFront = true
+    @ObservedObject private var colors = KPaletteStore.shared
     @EnvironmentObject private var os: OSState
 
     var body: some View {
         HStack(spacing: 0) {
-            dot(.red, symbol: "xmark", label: "Close") { os.close(window.id) }
-            dot(.yellow, symbol: "minus", label: "Minimize") { os.minimize(window.id) }
+            dot(colors.palette.windowButton(0), symbol: "xmark", label: "Close") { os.close(window.id) }
+            dot(colors.palette.windowButton(1), symbol: "minus", label: "Minimize") { os.minimize(window.id) }
             Menu {
                 KWindowMenuItems(window: window)
             } label: {
-                light(.green, "arrow.up.left.and.arrow.down.right")
+                light(colors.palette.windowButton(2), "arrow.up.left.and.arrow.down.right")
             } primaryAction: {
                 os.toggleFullScreen(window.id)
             }

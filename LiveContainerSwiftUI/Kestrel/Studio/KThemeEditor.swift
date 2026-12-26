@@ -56,6 +56,7 @@ struct KThemeEditor: View {
                     Section("Look") {
                         Picker("Accent", selection: $theme.accent) {
                             ForEach(Theme.accents.indices, id: \.self) { Text(Theme.accents[$0].name).tag($0) }
+                            Text("My Own Color").tag(KPaletteStore.customAccent)
                         }
                         Picker("Appearance", selection: $theme.appearance) {
                             Text("Automatic").tag(0)

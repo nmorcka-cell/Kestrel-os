@@ -47,6 +47,7 @@ extension AppID {
         case .store: KStoreApp()
         case .library: EmptyView()
         case .sign: KSignApp()
+        case .arcade: KArcadeApp()
         }
     }
 }
@@ -62,13 +63,14 @@ struct KAppBackdrop: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     @AppStorage(KAppBackdrop.enabledKey) private var enabled = true
     @AppStorage(SettingsKey.accent) private var accent = 0
+    @ObservedObject private var colors = KPaletteStore.shared
 
     func body(content: Content) -> some View {
         if enabled {
             content
                 .scrollContentBackground(.hidden)
                 .background { KClearContainers() }
-                .tint(app == .settings ? Theme.accent(accent) : app.accent(in: scheme))
+                .tint(app == .settings ? Theme.accent(accent) : colors.palette.tint(for: app, in: scheme))
         } else {
             content
         }

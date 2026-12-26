@@ -15,6 +15,7 @@ struct KestrelIslandView: View {
     @ObservedObject private var timers = KTimers.shared
     @ObservedObject private var recorder = KRecorder.shared
     @ObservedObject private var queue = KSignQueue.shared
+    @ObservedObject private var colors = KPaletteStore.shared
     @Environment(AppLaunchCoordinator.self) private var installer
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var isExpanded = false
@@ -99,7 +100,7 @@ struct KestrelIslandView: View {
         .frame(width: width(activity, isOpen: isOpen))
         .background(.black, in: shape)
         .clipShape(shape)
-        .overlay { shape.strokeBorder(.white.opacity(isOpen ? 0.14 : 0.08), lineWidth: 0.5) }
+        .overlay { shape.strokeBorder(colors.palette.islandEdge?.color ?? .white.opacity(isOpen ? 0.14 : 0.08), lineWidth: colors.palette.islandEdge == nil ? 0.5 : 2) }
         .shadow(color: .black.opacity(isOpen ? 0.4 : 0), radius: 20, y: 8)
         .scaleEffect(pressed && !isOpen ? 1.06 : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.6), value: pressed)

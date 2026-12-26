@@ -10,13 +10,17 @@ private struct KCardStyle: ViewModifier {
     let padding: Double?
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @ObservedObject private var colors = KPaletteStore.shared
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
         content
             .padding(padding ?? 0)
             .background {
-                shape.fill(scheme == .dark ? Color.white.opacity(contrast == .increased ? 0.16 : 0.09) : Color.white.opacity(contrast == .increased ? 1 : 0.78))
+                let usual = scheme == .dark ? (contrast == .increased ? 0.16 : 0.09) : (contrast == .increased ? 1 : 0.78)
+                let palette = colors.palette
+                shape.fill(Color.white.mix(with: palette.accent.color, by: palette.cardTint * (scheme == .dark ? 0.8 : 0.35))
+                    .opacity(min(1, usual * (contrast == .increased ? 1 : palette.cardOpacity) + (scheme == .dark ? palette.cardTint * 0.12 : 0))))
             }
             .overlay {
                 shape.strokeBorder(Color.primary.opacity(contrast == .increased ? 0.35 : 0.07), lineWidth: contrast == .increased ? 1 : 0.5)
@@ -122,9 +126,16 @@ struct KCardPress: ButtonStyle {
 @available(iOS 26.0, *)
 struct KBackdropArt: View {
     let app: AppID
+    @ObservedObject private var colors = KPaletteStore.shared
     @Environment(\.colorScheme) private var scheme
 
     private var pair: (Color, Color) {
+        let palette = colors.palette
+        if palette.mode == .single || palette.apps[app.rawValue] != nil { return palette.colors(for: app) }
+        return usual
+    }
+
+    private var usual: (Color, Color) {
         switch app {
         // Their own near-black colors make a dull gray in light mode.
         case .clock where scheme == .light, .calculator where scheme == .light, .camera where scheme == .light: (.orange, Color(red: 0.55, green: 0.62, blue: 0.85))
@@ -136,15 +147,28 @@ struct KBackdropArt: View {
         let dark = scheme == .dark
         let base = dark ? Color(white: 0.07) : Color(white: 0.95)
         let (first, second) = pair
-        let strong = base.mix(with: first, by: dark ? 0.42 : 0.34)
-        let soft = base.mix(with: second, by: dark ? 0.30 : 0.18)
-        let faint = base.mix(with: first, by: dark ? 0.12 : 0.08)
+        // Never so strong that text on it gets hard to read.
+        let amount = colors.palette.strength
+        let strong = base.mix(with: first, by: min(0.68, (dark ? 0.42 : 0.34) * amount))
+        let soft = base.mix(with: second, by: min(0.6, (dark ? 0.30 : 0.18) * amount))
+        let faint = base.mix(with: first, by: min(0.4, (dark ? 0.12 : 0.08) * amount))
+        Group {
+            switch colors.palette.backdrop {
+            case .mesh: mesh(strong, soft, faint, base)
+            case .gradient: LinearGradient(colors: [strong, soft], startPoint: .topLeading, endPoint: .bottomTrailing)
+            case .solid: strong
+            case .off: Color(.systemGroupedBackground)
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+
+    private func mesh(_ strong: Color, _ soft: Color, _ faint: Color, _ base: Color) -> some View {
         MeshGradient(width: 3, height: 3, points: [
             [0, 0], [0.55, 0], [1, 0],
             [0, 0.45], [0.5, 0.35], [1, 0.5],
             [0, 1], [0.5, 1], [1, 1]
         ], colors: [strong, soft, strong, soft, faint, faint, faint, base, soft])
-        .ignoresSafeArea()
-        .accessibilityHidden(true)
     }
 }

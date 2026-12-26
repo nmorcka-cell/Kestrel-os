@@ -3,6 +3,7 @@ import SwiftUI
 @available(iOS 26.0, *)
 struct StatusBar: View {
     var foreground: Color = .white
+    @ObservedObject private var colors = KPaletteStore.shared
     @AppStorage(SettingsKey.use24h) private var use24h = false
     @EnvironmentObject private var os: OSState
     @ObservedObject private var battery = KBattery.shared
@@ -11,6 +12,8 @@ struct StatusBar: View {
     @AppStorage("tinker.hideBatteryText") private var hideBatteryText = false
     @AppStorage("tinker.hideSignal") private var hideSignal = false
     @AppStorage("tinker.showDate") private var showDate = false
+
+    private var shown: Color { colors.palette.statusBar?.color ?? foreground }
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -37,10 +40,10 @@ struct StatusBar: View {
                 if os.wifiOn {
                     Image(systemName: "wifi")
                 }
-                BatteryView(level: battery.level, color: foreground, charging: battery.isCharging, showsPercent: !hideBatteryText)
+                BatteryView(level: battery.level, color: shown, charging: battery.isCharging, showsPercent: !hideBatteryText)
             }
             .font(.system(size: 13, weight: .semibold))
-            .foregroundStyle(foreground)
+            .foregroundStyle(shown)
             .padding(.horizontal, 22)
             .frame(height: 30)
         }

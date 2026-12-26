@@ -7,6 +7,8 @@ struct KTileView: View {
 
     @EnvironmentObject private var os: OSState
     @ObservedObject private var music = KMusicPlayer.shared
+    @ObservedObject private var colors = KPaletteStore.shared
+    @ObservedObject private var loop = KLoopPlayer.shared
     @AppStorage(SettingsKey.accent) private var accent = 0
     // Read so the control redraws when its setting changes.
     @AppStorage(SettingsKey.appearance) private var appearance = 0

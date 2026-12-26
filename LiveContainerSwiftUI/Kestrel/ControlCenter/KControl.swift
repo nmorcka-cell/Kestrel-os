@@ -9,6 +9,8 @@ enum KControl: String, CaseIterable, Identifiable, Codable {
     case exitButton
     // Kestrel OS 4.8
     case library, themes, liveWallpaper, notificationCenter, files, browser, toolbox, store
+    // Kestrel OS 5.0
+    case colors, arcade, sleepSounds
     // The bigger pieces, which can be moved and removed like any control.
     case connectivity, nowPlaying, brightness, volume, focus
 
@@ -46,6 +48,9 @@ enum KControl: String, CaseIterable, Identifiable, Codable {
         case .browser: return "Glide"
         case .toolbox: return "Toolbox"
         case .store: return "Kestrel Store"
+        case .colors: return "Colors"
+        case .arcade: return "Arcade"
+        case .sleepSounds: return "Sleep Sounds"
         case .connectivity: return "Status Icons"
         case .nowPlaying: return "Now Playing"
         case .brightness: return "Brightness"
@@ -86,6 +91,9 @@ enum KControl: String, CaseIterable, Identifiable, Codable {
         case .browser: return "safari.fill"
         case .toolbox: return "wrench.and.screwdriver.fill"
         case .store: return "bag.fill"
+        case .colors: return "swatchpalette.fill"
+        case .arcade: return "gamecontroller.fill"
+        case .sleepSounds: return "moon.zzz.fill"
         case .connectivity: return "antenna.radiowaves.left.and.right"
         case .nowPlaying: return "play.square.stack.fill"
         case .brightness: return "sun.max.fill"

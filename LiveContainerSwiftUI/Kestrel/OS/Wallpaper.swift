@@ -251,7 +251,6 @@ struct KWallpaperMaker: View {
                     Picker("Style", selection: $style) {
                         ForEach(WallStyle.allCases, id: \.self) { Text($0.name).tag($0) }
                     }
-                    .pickerStyle(.segmented)
                 }
                 Section("Colors") {
                     ColorPicker("First color", selection: $a, supportsOpacity: false)

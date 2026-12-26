@@ -1,7 +1,7 @@
 # Kestrel OS handover (for an AI agent picking up this repo)
 
-Last updated: 2026-12-26, at Kestrel OS 4.9. Written by the Claude
-session that built 4.0 to 4.9, for the next agent. Read this file, then
+Last updated: 2026-12-26, at Kestrel OS 5.0. Written by the Claude
+session that built 4.0 to 5.0, for the next agent. Read this file, then
 [`docs/CHANGELOG.md`](CHANGELOG.md) and [`docs/iOS26-FEATURES.md`](iOS26-FEATURES.md).
 
 ## What this is
@@ -78,6 +78,10 @@ like iOS 26.
     a navigation stack or the backdrop is hidden; sheets use `.scrollContentBackground(.visible)`.
     The `ui-preview` branch has a workflow that builds the apps for the simulator and pushes
     screenshots to `ui-shots`.
+  - `Colors/`: `KPalette` holds every color people can change and `KPaletteStore` keeps it. Read
+    app colors through `palette.colors(for:)` and `palette.tint(for:in:)`, not `app.colors`.
+  - `Arcade/`: the games. Their rules are plain Swift without SwiftUI, like `KRGB`, `KPalette`
+    and `KToolMath`, so they can be compiled and tested on Linux.
   - `OS/KTimers.swift` holds the timer, stopwatch and focus timer. `OS/KIslandActivity.swift`
     lists what the island can show, in order.
   - `Home/`: Kestrel items on zContainer's Home Screen (`KestrelHomeApps.swift` lists which
@@ -104,9 +108,9 @@ like iOS 26.
 - Settings are mostly `UserDefaults` keys with prefixes `os.`, `tinker.`, `studio.`,
   `display.`, `tool.`, `app.`, `kestrel.`, `store.`. Tinker's backup/restore exports these.
 
-## Main features as of 4.9
+## Main features as of 5.0
 
-317 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
+362 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
 
 - Kestrel desktop on zContainer's Home Screen: folders, jiggle editing, dock, App Library,
   Kestrel widgets and a custom widget maker, page-turn effects (10, Cylinder-style).
@@ -158,7 +162,7 @@ like iOS 26.
   show its own versions.
 - SourceBox itself stays in Chinese: its source is not public and has no license, so it was
   not modified.
-- Nothing in 4.0 to 4.9 has been tested on a real device by the agents; only CI builds pass.
+- Nothing in 4.0 to 5.0 has been tested on a real device by the agents; only CI builds pass.
   The owner tests on his iPad and reports bugs.
 
 ## Credits and license (keep these)

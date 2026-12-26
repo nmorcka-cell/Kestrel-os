@@ -4,7 +4,7 @@ import Charts
 /// The pages of Kestrel Settings.
 @available(iOS 26.0, *)
 enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
-    case general, display, wallpaper, homeScreen, lockScreen, controlCenter
+    case general, display, colors, wallpaper, homeScreen, lockScreen, controlCenter
     case notifications, focus, screenTime, battery, sounds, multitasking
     case accessibility, search, apps, appManager, jit, theming, container, update, privacy, about
 
@@ -13,7 +13,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
     /// The sidebar's groups, in order.
     static let groups: [[KSettingsPage]] = [
         [.general, .update, .accessibility, .search],
-        [.display, .wallpaper, .homeScreen, .lockScreen, .controlCenter, .theming],
+        [.display, .colors, .wallpaper, .homeScreen, .lockScreen, .controlCenter, .theming],
         [.notifications, .focus, .screenTime, .sounds, .battery],
         [.multitasking, .apps, .appManager, .jit, .container],
         [.privacy]
@@ -23,6 +23,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .general: return "General"
         case .display: return "Display & Brightness"
+        case .colors: return "Colors"
         case .wallpaper: return "Wallpaper"
         case .homeScreen: return "Home Screen & App Library"
         case .lockScreen: return "Lock Screen"
@@ -50,6 +51,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .general: return "gear"
         case .display: return "sun.max.fill"
+        case .colors: return "swatchpalette.fill"
         case .wallpaper: return "photo.on.rectangle"
         case .homeScreen: return "apps.ipad"
         case .lockScreen: return "lock.rectangle.stack"
@@ -78,6 +80,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         switch self {
         case .general, .about: return nil
         case .display: return "Light or dark, accent color, brightness and text."
+        case .colors: return "Make every part of Kestrel OS the color you want."
         case .wallpaper: return "The picture behind your Home Screen and Lock Screen."
         case .homeScreen: return "Icons, glass and the apps on your Home Screen."
         case .lockScreen: return "The clock, widgets, buttons and your passcode."
@@ -117,6 +120,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .appManager: return .teal
         case .jit: return .yellow
         case .theming: return .pink
+        case .colors: return .purple
         case .container: return .gray
         case .update: return .gray
         }
@@ -182,6 +186,7 @@ struct SettingsApp: View {
             case "jit": page = .jit
             case "apps": page = .appManager
             case "themes": page = .theming
+            case "colors": page = .colors
             case "container": page = .container
             case "update": page = .update
             case "exit": page = .multitasking
@@ -196,7 +201,6 @@ struct KSettingsDetail: View {
     let page: KSettingsPage
     @EnvironmentObject private var os: OSState
     @ObservedObject private var battery = KBattery.shared
-    @AppStorage(SettingsKey.accent) private var accent = 0
     @AppStorage(SettingsKey.appearance) private var appearance = 0
     @AppStorage(SettingsKey.use24h) private var use24h = false
     @AppStorage(SettingsKey.deviceName) private var deviceName = "Kestrel"
@@ -228,6 +232,7 @@ struct KSettingsDetail: View {
             case .display:
                 display
                 KDisplayFilterSection()
+            case .colors: KColorsPage()
             case .wallpaper:
                 Section("Wallpaper") { KWallpaperPicker() }
                 Section {
@@ -302,32 +307,16 @@ struct KSettingsDetail: View {
     }
 
     @ViewBuilder private var display: some View {
-        Section("Appearance") {
+        Section {
             Picker("Mode", selection: $appearance) {
                 Text("Automatic").tag(0)
                 Text("Light").tag(1)
                 Text("Dark").tag(2)
             }
             .pickerStyle(.segmented)
-            HStack {
-                Text("Accent")
-                Spacer()
-                HStack(spacing: 0) {
-                    ForEach(Theme.accents.indices, id: \.self) { i in
-                        Button { withAnimation(.snappy) { accent = i } } label: {
-                            Circle().fill(Theme.accents[i].color.gradient)
-                                .frame(width: 28, height: 28)
-                                .padding(4)
-                                .overlay { Circle().strokeBorder(Theme.accents[i].color, lineWidth: 2).opacity(accent == i ? 1 : 0) }
-                                .frame(width: 44, height: 44)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(PressableStyle())
-                        .accessibilityLabel(Theme.accents[i].name)
-                        .accessibilityAddTraits(accent == i ? .isSelected : [])
-                    }
-                }
-            }
+            KAccentRow()
+        } footer: {
+            Text("Settings > Colors has every other color, or any color of your own.")
         }
         Section("Brightness") {
             HStack {
@@ -571,6 +560,7 @@ struct KSettingsDetail: View {
         }
         .confirmationDialog("Erase Kestrel OS's settings?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button("Erase Settings", role: .destructive) {
+                KPaletteStore.shared.edit { $0 = KPalette.presets[0] }
                 for key in SettingsKey.all { UserDefaults.standard.removeObject(forKey: key) }
                 os.boot()
             }

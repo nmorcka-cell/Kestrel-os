@@ -1,11 +1,11 @@
-# Kestrel OS 4.9
+# Kestrel OS 5.0
 
 > **AI agents and new contributors:** start with [docs/HANDOVER.md](docs/HANDOVER.md). It
-> explains what has been built (4.0 to 4.9), how the build and release work, where the code
+> explains what has been built (4.0 to 5.0), how the build and release work, where the code
 > is, what can't work inside an app, and the credits that must stay. The full numbered
 > feature list is in [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
-Current release: **Kestrel OS 4.9**, 317 features.
+Current release: **Kestrel OS 5.0**, 362 features.
 
 Kestrel OS is an iPad and iPhone app with its own original design that feels like
 iOS 26 and iPadOS 26: Liquid Glass, a lock screen, Notification Center, Control
