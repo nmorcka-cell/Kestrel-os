@@ -1,4 +1,11 @@
-# Kestrel OS 4.0
+# Kestrel OS 4.5
+
+> **AI agents and new contributors:** start with [docs/HANDOVER.md](docs/HANDOVER.md). It
+> explains what has been built (4.0 to 4.5), how the build and release work, where the code
+> is, what can't work inside an app, and the credits that must stay. The full numbered
+> feature list is in [docs/CHANGELOG.md](docs/CHANGELOG.md).
+
+Current release: **Kestrel OS 4.5 (build 49)**, 234 features.
 
 Kestrel OS is an iPad and iPhone app with its own original design that feels like
 iOS 26 and iPadOS 26: Liquid Glass, a lock screen, Notification Center, Control
@@ -70,13 +77,15 @@ tries to open an app in a window, it opens full screen instead.
 
 ## Leaving an app
 
-A floating button shows over every app you run (zContainer's Home button, on by default
-in Kestrel). Drag it to any edge; it remembers where you put it and fades when you leave
-it alone. Tap it to go back to the Kestrel OS home screen. Long-press closes all apps.
-It can be turned off in zContainer's Settings > Appearance.
+Inside an app, swipe up on the home bar line at the bottom to go home (swipe up and hold
+for the app switcher), or tap the black pill at the top (hold it to hide it until that app
+closes). Each of these, and the round floating button, can be turned off in Settings >
+Multitasking & Gestures. A three-finger tap inside an app always brings the round button
+back.
 
 ## Credits
 
+- **SourceBox** by **Jonny** is a separate app store app; Kestrel accepts its install links.
 - **[zContainer](https://github.com/Jonny-Zhou/zContainer)** by **Jonny ([@Jonny-Zhou](https://github.com/Jonny-Zhou))**
   is the app desktop inside Apps (icons, folders, wallpapers, sources, app launching).
   Its desktop design comes from **Zeus's zContainer** ([getzeusapp/LiveContainer](https://github.com/getzeusapp/LiveContainer)).

@@ -1,0 +1,156 @@
+# Kestrel OS handover (for an AI agent picking up this repo)
+
+Last updated: 2026-12-26, at Kestrel OS 4.5 (release `build-49`). Written by the Claude
+session that built 4.0 to 4.5, for the next agent. Read this file, then
+[`docs/CHANGELOG.md`](CHANGELOG.md) and [`docs/iOS26-FEATURES.md`](iOS26-FEATURES.md).
+
+## What this is
+
+Kestrel OS is an iPad app (the owner uses an iPad Pro M5 on iPadOS 26) that looks and
+behaves like its own operating system, in the style of iOS 26 / iPadOS 26 (Liquid Glass),
+and runs real `.ipa` apps inside it. It is a fork of **zContainer** (by Jonny, built on
+**LiveContainer**), so the app engine is LiveContainer's: guest apps run in-process, signed
+with the user's certificate.
+
+Everything visual in Kestrel is original. Do not add Apple system files, IPSW contents,
+Apple icons, wallpapers, sounds or other Apple artwork. SF Symbols used through SwiftUI are
+fine. The owner asked for an "iOS 26 replica"; the agreed scope is an original OS that feels
+like iOS 26.
+
+## How it is built and released
+
+- No Xcode and no Mac. Everything builds on GitHub Actions (`.github/workflows/build.yml`,
+  macOS runner, unsigned build, then packaged into `.ipa` files).
+- Work happens on branch `kestrel-4`. Every push there runs a check build. Pushing
+  `kestrel-4:main` builds and publishes a GitHub Release named `build-N` with two files:
+  - `KestrelOS-1AppID.ipa`: no app extensions, needs one app ID. This is the one the owner
+    uses (free Apple ID with SideStore). Apps open full screen in this build.
+  - `KestrelOS.ipa`: with share and launch extensions, needs 4 app IDs.
+- The release title comes from a `--title "Kestrel OS X.Y (build ..."` string in
+  `build.yml`. Update it, plus the version strings in
+  `LiveContainerSwiftUI/Kestrel/Apps/SettingsApp.swift` (search for `"Kestrel OS 4.5"`),
+  `RELEASE_NOTES.md` and `docs/CHANGELOG.md`, for every new version.
+- `build.yml` also accepts `workflow_call` with `ref` and `release` inputs, and writes a
+  `KestrelBuild` number into `Info.plist`.
+- `auto-update.yml` runs weekly (and by hand). It diffs upstream `Jonny-Zhou/zContainer`
+  against the pin in `Scripts/zc/upstream-pin.txt` (baseline `985355f`), applies the
+  upstream change on a branch, builds it through `build.yml`, and only if green merges to
+  `main` and releases. On conflict or failure it leaves `main` alone.
+- The owner installs with **SideStore**. Kestrel cannot run inside zContainer or
+  LiveContainer (it is a container itself).
+- Build logs keep only error lines. To find errors in a failed run:
+  `grep -oE "[A-Za-z+/_]+\.(swift|m):[0-9]+:[0-9]+: error: .*"`. A linker failure only
+  shows "linker command failed".
+- The repo must stay **private**. Never embed a GitHub token in the app.
+
+## Where the code is
+
+- `LiveContainerSwiftUI/Kestrel/` is all Kestrel code (SwiftUI, `@available(iOS 26.0, *)`,
+  types prefixed `K`). The Xcode project uses a synchronized group, so new `.swift` files
+  there are picked up without editing the project file.
+  - `OS/`: the OS shell. `OSState.swift` (the `AppID` enum: every Kestrel app's id, name,
+    symbol, colors, category), `OSRootView.swift`, `Windowing.swift` (windows, menu bar,
+    switcher), `AppWindow.swift` (`AppID.content` switch that shows each app, and
+    `KAppBackdrop`, the tinted glass background every app gets), `LockScreen.swift`,
+    `ControlCenter.swift`, `KNotifications.swift`, `Spotlight.swift`, `StatusBar.swift`,
+    `KestrelIsland.swift` (the black island at the top), `Wallpaper.swift`, `Widgets.swift`,
+    `Theme.swift`, `Glass.swift`, `KestrelHost.swift` (`KestrelDesktopHost`, the bridge to
+    zContainer: `KestrelBridge.shared.installIPAs`, pending install links, display filters).
+  - `Apps/`: the built-in apps (Files, Photos, Camera, Music, Browser "Glide", Notes,
+    Reminders, Calendar, Clock, Weather, Calculator, Maps, Translate and AI apps in
+    `IntelligenceApps.swift`, Journal, Voice Memos, Preview, Toolbox, Tinker, Kestrel Store,
+    Settings, Credits) and the Settings pages (`SettingsApp.swift`,
+    `KestrelPowerSettings.swift`, `KestrelSigningSettings.swift`,
+    `KestrelSoftwareUpdate.swift`, `KestrelStudio.swift`, `KestrelSystemExtras.swift`).
+  - `Home/`: Kestrel items on zContainer's Home Screen (`KestrelHomeApps.swift` lists which
+    Kestrel apps appear), custom widgets, page-turn effects.
+  - `Perch/`: the Sileo-style tweak store and its Terminal.
+- To add a Kestrel app: add a case to `AppID` in `OSState.swift` and to each of its switches
+  (name, symbol, colors, category), add it to `AppID.content` in `AppWindow.swift`, and to
+  `KestrelHomeApps.ids`.
+- `TweakLoader/` (Objective-C) runs inside guest apps. `HomeButton/LCHomeButtonViewController.m`
+  holds the in-app home bar line, the in-app Kestrel Island pill and the round exit button.
+  `UIKit+GuestHooks.m` handles URLs opened by guest apps and the audio fix. TweakLoader
+  cannot link host classes directly; call them through `NSClassFromString`, e.g.
+  `[(id)NSClassFromString(@"LCSharedUtils") relaunchHostProcess]`.
+- zContainer's own UI (`LiveContainerSwiftUI/Home`, `Settings`, `Onboarding`, ...) is still
+  there. Its Home Screen is Kestrel's real Home Screen since 4.0. Its settings pages are
+  reached from Kestrel Settings > Apps Engine; the separate zContainer Settings icon is gone.
+- Settings are mostly `UserDefaults` keys with prefixes `os.`, `tinker.`, `studio.`,
+  `display.`, `tool.`, `app.`, `kestrel.`, `store.`. Tinker's backup/restore exports these.
+
+## Main features as of 4.5
+
+234 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
+
+- Kestrel desktop on zContainer's Home Screen: folders, jiggle editing, dock, App Library,
+  Kestrel widgets and a custom widget maker, page-turn effects (10, Cylinder-style).
+- Lock screen with customizing and an optional passcode, Notification Center (top-left
+  swipe), Control Center (top-right swipe), Focus, Spotlight, iPad windows with a menu bar.
+- Kestrel Island: a black island at the top of Kestrel (music, charging, notifications; tap
+  to expand, hold for Control Center). Inside guest apps a pill at the top closes the app on
+  tap and hides on hold until that app closes.
+- Leaving apps: home bar line (swipe up for home, up and hold for the switcher), the island
+  pill, or the round button. Each can be turned off in Settings > Multitasking & Gestures.
+  A three-finger tap inside an app always brings the round button back, so the user can
+  never get stuck.
+- Settings: grouped sidebar; Apps & Signing (any .p12 from the same team as Kestrel's own
+  signature; SideStore can export one); App Manager (change bundle ID, JIT, export or clear
+  data); JIT (built-in StikJIT module, pairing file, LocalDevVPN, developer disk image; on
+  M5 chips only apps that support iOS 26 script JIT benefit); Software Update (reads
+  Releases with a read-only GitHub token the user pastes, stored in the Keychain); Back Up &
+  Restore under General; Sounds (apps play sound in Silent Mode, switchable).
+- Kestrel Studio: icon packs, single-app icons, fonts, icon shapes, labels, wallpapers
+  (23+ built in, maker, custom from Photos/Files).
+- Tinker (Nugget-inspired, Kestrel-only): status bar text, seconds, date, hide battery % or
+  signal, island options, page effects, `.tendies` wallpaper import, settings backup.
+- Kestrel Store: SideStore/AltStore-format JSON sources. Built-in source is
+  `https://apps.altstore.io` (only official, free apps). Users can add or remove their own
+  sources. GET downloads the `.ipa` and installs it with `KestrelBridge.shared.installIPAs`.
+  Never add pirated, cracked or modded App Store apps to the built-in source.
+- Perch: APT repo browser that installs `.deb` app tweaks and jailbreak `.app` packages into
+  guest apps through LiveContainer's TweakLoader; `.deb` and `.dylib` from Files too.
+- Toolbox: 20 everyday tools. Display filters (Warm Screen, Grayscale, Extra Dim).
+- SourceBox (Jonny's Chinese store app) works with Kestrel: Kestrel registers the
+  `zcontainer` and `livecontainer` URL schemes, and when SourceBox runs inside Kestrel its
+  `install` and `zeus-request` links relaunch to the Kestrel home and install there
+  (`KestrelPendingInstallURL`, `KestrelPendingZeusURL`, handled in `HomeRouting.swift` and
+  `KestrelHost.swift`). If the real zContainer or LiveContainer is also installed, iPadOS
+  decides which app gets those links.
+
+## What cannot work inside an app (and was told to the owner)
+
+- Nugget's system tweaks and its "restore": they change iPadOS by restoring a modified
+  backup from a computer over USB. No sideloaded app can do that on the device. Tinker
+  only changes Kestrel itself and says so.
+- Cylinder Reborn: a jailbreak SpringBoard tweak. Kestrel has its own page effects instead.
+- SpringBoard, Lock Screen and system-daemon tweaks, themes for iPadOS itself, anything
+  needing a jailbreak.
+- Android APKs: zContainer removed its Android support in 2.0.0.71; there is no code for it.
+- Encrypted (FairPlay) App Store `.ipa` files and pirated or modded apps: not supported, and
+  not to be added.
+- Real phone calls, iMessage, FaceTime, Wallet, real system-wide settings: an app can only
+  show its own versions.
+- SourceBox itself stays in Chinese: its source is not public and has no license, so it was
+  not modified.
+- Nothing in 4.0 to 4.5 has been tested on a real device by the agents; only CI builds pass.
+  The owner tests on his iPad and reports bugs.
+
+## Credits and license (keep these)
+
+- **zContainer** by Jonny ([@Jonny-Zhou](https://github.com/Jonny-Zhou)); its desktop design
+  from Zeus's zContainer ([getzeusapp/LiveContainer](https://github.com/getzeusapp/LiveContainer)).
+- **LiveContainer** by Duy Tran Khanh ([@khanhduytran0](https://github.com/khanhduytran0)),
+  SwiftUI interface by [@hugeBlack](https://github.com/hugeBlack), and contributors.
+- **SourceBox** by Jonny (external app; Kestrel only accepts its links).
+- StikJIT (MPL 2.0), SideStore support code, OpenSSL, ElleKit's CydiaSubstrate, zsign,
+  litehook.
+- The whole project is **AGPL v3.0** (`LICENSE`). The in-app Credits app must stay.
+  Files changed for Kestrel carry a `// Modified for Kestrel OS on <date>` line.
+
+## Working with the owner
+
+- The owner (Nicholas) writes short, excited requests and tests each build on his iPad.
+  Keep replies plain and short, release a build for each round, and give an honest feature
+  count (he asked for "300+ features"; count only real, distinct ones).
+- Do not make the repo public, invite anyone or change account settings.
