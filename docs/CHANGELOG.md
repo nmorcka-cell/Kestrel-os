@@ -2,6 +2,46 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
+## 4.9
+
+1. A dashboard with your certificate, what expires when, app and signing counts, and what needs attention.
+2. Keep several certificates and switch between them.
+3. Certificate details: team, dates, serial number and Apple's validity answer.
+4. Rings that count down the days left.
+5. Plain explanations for missing, expired and other-team certificates.
+6. Import provisioning profiles and see their app ID, team, devices, permissions and end date.
+7. A countdown for Kestrel OS itself, from its own profile.
+8. An .ipa library, so you can install a file again without finding it.
+9. App details for each .ipa: icon, bundle ID, version, size and the iOS it needs.
+10. Status for each .ipa: not installed, installed, update ready or encrypted.
+11. A check for App Store encryption before you install.
+12. Pick a certificate for one install.
+13. Install many .ipa files at once.
+14. A signing queue with progress that you can stop.
+15. Sign one installed app, or all of them, again.
+16. Signing history with the reason for each problem.
+17. Signing presets.
+18. Notifications 7, 3 and 1 days before something expires.
+19. Back up certificates to a password-locked file, and restore them.
+20. Storage used by apps and .ipa files, with cleanup.
+21. Kestrel Island shows the timer, with pause and cancel.
+22. Kestrel Island shows the stopwatch, with laps.
+23. Kestrel Island shows the Toolbox focus timer.
+24. Kestrel Island shows a voice recording, with a stop button.
+25. Kestrel Island shows installs and signing.
+26. A small second bubble when two things are going on.
+27. Tap the quiet island for the time, battery and five shortcuts.
+28. The island in apps shows the time and battery.
+29. The island in apps shows what the app is playing.
+30. The island in apps opens with Home, Switch and Hide.
+31. Timers, the stopwatch and the focus timer keep going when you close their window.
+32. Tweaks made for libhooker and ElleKit can load too, not only Substrate ones.
+33. Tweak load errors start with a plain explanation.
+
+Changed: Kestrel Sign replaces the certificate and install sections in Settings and the Zeus step at first launch. In apps, a tap on the island opens it instead of closing the app; hold it to go home.
+
+Fixed: turning off the round exit button no longer removes the island and home bar line in apps. Tweaks that ask for `/usr/lib/libsubstrate.dylib` are now redirected; before, the new name didn't fit and they were left broken. Tweaks can be signed with a certificate that has no password.
+
 ## 4.8
 
 1. App Library, with folders by kind for Kestrel's own and installed apps.

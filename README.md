@@ -1,11 +1,11 @@
-# Kestrel OS 4.7
+# Kestrel OS 4.9
 
 > **AI agents and new contributors:** start with [docs/HANDOVER.md](docs/HANDOVER.md). It
-> explains what has been built (4.0 to 4.7), how the build and release work, where the code
+> explains what has been built (4.0 to 4.9), how the build and release work, where the code
 > is, what can't work inside an app, and the credits that must stay. The full numbered
 > feature list is in [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
-Current release: **Kestrel OS 4.7**, 241 features.
+Current release: **Kestrel OS 4.9**, 309 features.
 
 Kestrel OS is an iPad and iPhone app with its own original design that feels like
 iOS 26 and iPadOS 26: Liquid Glass, a lock screen, Notification Center, Control
@@ -32,7 +32,7 @@ Kestrel OS signs the apps you add with a .p12 certificate. **Any certificate wor
 not only one from Zeus, as long as it's from the same team that signed Kestrel OS (an
 iOS rule: apps signed by another team won't open). If SideStore installed Kestrel OS:
 open SideStore, go to **Settings > Export Signing Certificate**, save the .p12 with a
-password, then in Kestrel **Settings > Apps & Signing** tap **Add Certificate**.
+password, then in Kestrel open **Kestrel Sign > Certificates** and tap **Add a Certificate**.
 
 ## Perch tweak store
 

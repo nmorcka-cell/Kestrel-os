@@ -1,7 +1,7 @@
 # Kestrel OS handover (for an AI agent picking up this repo)
 
-Last updated: 2026-12-26, at Kestrel OS 4.5 (release `build-49`). Written by the Claude
-session that built 4.0 to 4.5, for the next agent. Read this file, then
+Last updated: 2026-12-26, at Kestrel OS 4.9. Written by the Claude
+session that built 4.0 to 4.9, for the next agent. Read this file, then
 [`docs/CHANGELOG.md`](CHANGELOG.md) and [`docs/iOS26-FEATURES.md`](iOS26-FEATURES.md).
 
 ## What this is
@@ -61,13 +61,20 @@ like iOS 26.
     Reminders, Calendar, Clock, Weather, Calculator, Maps, Translate and AI apps in
     `IntelligenceApps.swift`, Journal, Voice Memos, Preview, Toolbox, Tinker, Kestrel Store,
     Settings, Credits) and the Settings pages (`SettingsApp.swift`,
-    `KestrelPowerSettings.swift`, `KestrelSigningSettings.swift`,
+    `KestrelPowerSettings.swift`,
     `KestrelSoftwareUpdate.swift`, `KestrelStudio.swift`, `KestrelSystemExtras.swift`).
   - `Icons/`: icon artwork (`KArt-<app id>.png` and `-fg.png` with a clear background), made
     by `Scripts/icons/draw.py`. A new Kestrel app needs both files.
   - `Library/` (App Library), `Studio/` (themes, `KLiveWallpaper`), `LockScreen/`,
     `ControlCenter/` (`KControl` lists the controls, `KControlRunner` runs them) and
     `OS/Expose.swift`, all from 4.8.
+  - `Sign/`: Kestrel Sign (4.9). It is the interface, storage and queue; zContainer's engine
+    still does the signing (ZSign). The engine signs and opens apps with one certificate at a
+    time and reads it from the app group, so the one in use is copied there with its password;
+    the rest stay in the Keychain. Don't remove that copy, or apps stop opening. Guest apps
+    run inside Kestrel's process and don't use provisioning profiles of their own.
+  - `OS/KTimers.swift` holds the timer, stopwatch and focus timer. `OS/KIslandActivity.swift`
+    lists what the island can show, in order.
   - `Home/`: Kestrel items on zContainer's Home Screen (`KestrelHomeApps.swift` lists which
     Kestrel apps appear), custom widgets, page-turn effects.
   - `Perch/`: the Sileo-style tweak store and its Terminal.
@@ -75,7 +82,8 @@ like iOS 26.
   (name, symbol, colors, category), add it to `AppID.content` in `AppWindow.swift`, and to
   `KestrelHomeApps.ids`.
 - `TweakLoader/` (Objective-C) runs inside guest apps. `HomeButton/LCHomeButtonViewController.m`
-  holds the in-app home bar line, the in-app Kestrel Island pill and the round exit button.
+  holds the in-app home bar line, the round exit button and the island, which is `LCKestrelIslandView.m`. A new `.m` file in
+  TweakLoader must be added to its `membershipExceptions` list in `project.pbxproj`.
   `UIKit+GuestHooks.m` handles URLs opened by guest apps and the audio fix. TweakLoader
   cannot link host classes directly; call them through `NSClassFromString`, e.g.
   `[(id)NSClassFromString(@"LCSharedUtils") relaunchHostProcess]`.
@@ -85,17 +93,17 @@ like iOS 26.
 - Settings are mostly `UserDefaults` keys with prefixes `os.`, `tinker.`, `studio.`,
   `display.`, `tool.`, `app.`, `kestrel.`, `store.`. Tinker's backup/restore exports these.
 
-## Main features as of 4.7
+## Main features as of 4.9
 
-241 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
+309 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
 
 - Kestrel desktop on zContainer's Home Screen: folders, jiggle editing, dock, App Library,
   Kestrel widgets and a custom widget maker, page-turn effects (10, Cylinder-style).
 - Lock screen with customizing and an optional passcode, Notification Center (top-left
   swipe), Control Center (top-right swipe), Focus, Spotlight, iPad windows with a menu bar.
-- Kestrel Island: a black island at the top of Kestrel (music, charging, notifications; tap
-  to expand, hold for Control Center). Inside guest apps a pill at the top closes the app on
-  tap and hides on hold until that app closes.
+- Kestrel Island: a black island at the top of Kestrel (notifications, installs,
+  charging, recording, timers, music; tap to expand, hold for Control Center). Inside guest
+  apps it shows time, battery or music; tap for Home, Switch and Hide, hold to go home.
 - Leaving apps: home bar line (swipe up for home, up and hold for the switcher), the island
   pill, or the round button. Each can be turned off in Settings > Multitasking & Gestures.
   A three-finger tap inside an app always brings the round button back, so the user can
@@ -139,7 +147,7 @@ like iOS 26.
   show its own versions.
 - SourceBox itself stays in Chinese: its source is not public and has no license, so it was
   not modified.
-- Nothing in 4.0 to 4.5 has been tested on a real device by the agents; only CI builds pass.
+- Nothing in 4.0 to 4.9 has been tested on a real device by the agents; only CI builds pass.
   The owner tests on his iPad and reports bugs.
 
 ## Credits and license (keep these)
