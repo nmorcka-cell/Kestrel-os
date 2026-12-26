@@ -16,6 +16,7 @@ open('/tmp/Studio.swift','w').write(d[:d.index('struct KStudioPage')].rsplit('//
 open('/tmp/Bits.swift','w').write('import SwiftUI\n'+a[a.index('struct KIslandPlace'):]+'\n@available(iOS 26.0, *)\n'+b[b.index('struct KIslandBars'):]+'\nenum KestrelIslandView { static let enabledKey = "os.islandHome" }\n@available(iOS 26.0, *)\n'+t)
 open('/tmp/AppWindow.swift','w').write(s[:i]+s[j:])
 P
+sed -i "" "s/private(set) var/var/" $K/Apps/MusicApp.swift
 FILES="$(cat Preview/files.txt | sed "s#^#$K/#")"
 swiftc -swift-version 5 -parse-as-library -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target arm64-apple-ios26.0-simulator $FILES /tmp/AppWindow.swift /tmp/Bits.swift /tmp/Studio.swift Preview/Stubs.swift -o $A/P > shots/log.txt 2>&1
 if [ $? -eq 0 ]; then
