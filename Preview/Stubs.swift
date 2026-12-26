@@ -1,5 +1,5 @@
 import SwiftUI
-final class KestrelBridge { static let shared = KestrelBridge(); var setHomeWallpaper: ((UIImage) -> Void)?; var installIPAs: (([URL]) -> Void)?; var showContainer = false; func openContainer() {}; var restoreHomeIcon: ((String) -> Void)? }
+final class KestrelBridge { static let shared = KestrelBridge(); var setHomeWallpaper: ((Data) -> Bool)?; var installIPAs: (([URL]) -> Void)?; var showContainer = false; func openContainer() {}; var restoreHomeIcon: ((String) -> Void)? }
 enum KestrelHomeApps { static let ids = ["files","music"]; static var hidden: Set<String> = []; static var isEnabled = true }
 struct CreditsApp: View { var body: some View { Text("Credits") } }
 struct KestrelLogo: View { let size: CGFloat; var body: some View { Image(systemName: "bird.fill").resizable().scaledToFit().padding(size*0.2).frame(width: size, height: size).foregroundStyle(.white).background(.indigo.gradient, in: .rect(cornerRadius: size*0.23)) } }
