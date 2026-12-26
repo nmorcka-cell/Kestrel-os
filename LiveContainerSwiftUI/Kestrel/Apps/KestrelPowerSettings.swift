@@ -311,7 +311,7 @@ enum KDataExport {
 @available(iOS 26.0, *)
 struct KJITPage: View {
     @ObservedObject private var status = ZCJITStatus.shared
-    @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var enabler: JITEnablerType = .Zeus
+    @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var enabler: JITEnablerType = .off
     @State private var available = ZCJITModule.isAvailable
     @State private var pairing = ZCJITModule.pairingSummary
     @State private var ddi = ZCJITModule.ddiCacheSummary
@@ -321,8 +321,8 @@ struct KJITPage: View {
     @State private var progress: String?
 
     private var builtInOn: Bool { enabler == .BuiltIn && available }
-    private var pairingFound: Bool { pairing.hasPrefix("已找到") }
-    private var ddiReady: Bool { ddi.hasPrefix("已缓存") }
+    private var pairingFound: Bool { pairing.hasPrefix("Found") }
+    private var ddiReady: Bool { ddi.hasPrefix("Downloaded") }
 
     var body: some View {
         Section {
@@ -337,7 +337,7 @@ struct KJITPage: View {
                         message = "Built-in JIT couldn't turn on. Step that failed: installing the JIT module. " + (ZCJITModule.lastError ?? "The module file wasn't found after restoring it.")
                     }
                 } else {
-                    enabler = .Zeus
+                    enabler = .off
                 }
             }))
             LabeledContent("Status", value: statusText)

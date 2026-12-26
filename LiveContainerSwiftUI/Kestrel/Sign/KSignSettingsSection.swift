@@ -6,9 +6,6 @@ import SwiftUI
 struct KSignSettingsSection: View {
     @ObservedObject private var store = KCertificateStore.shared
 
-    /// Whether the separate Zeus app is on this device.
-    static var usesZeus: Bool { ZeusConnection.zeusURL.map(UIApplication.shared.canOpenURL) ?? false }
-
     var body: some View {
         Section {
             HStack(spacing: 14) {

@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  HomeRouter+Certificates.swift
 //  LiveContainerSwiftUI
@@ -20,7 +21,7 @@ extension HomeRouter {
         guard acceptsCertificates() else {
             return
         }
-        guard let teamID = await ZeusCertificateImport.teamID(of: certificate.certificateData, password: certificate.password) else {
+        guard let teamID = await EngineCertificateImport.teamID(of: certificate.certificateData, password: certificate.password) else {
             launchProblem = "lc.settings.invalidCertError".loc
             return
         }
@@ -56,7 +57,7 @@ extension HomeRouter {
     /// use it, or asks for the password again when it doesn't open.
     func unlock(_ locked: LockedCertificate, password: String) async {
         let certificate = CertificateLink(certificateData: locked.data, password: password)
-        guard let teamID = await ZeusCertificateImport.teamID(of: locked.data, password: password) else {
+        guard let teamID = await EngineCertificateImport.teamID(of: locked.data, password: password) else {
             lockedCertificate = LockedCertificate(data: locked.data, isRetry: true)
             return
         }
@@ -72,9 +73,9 @@ extension HomeRouter {
         let certificate = offer.certificate
         switch offer.source {
         case .link, .file:
-            ZeusCertificateImport.store(certificate.certificateData, password: certificate.password)
+            EngineCertificateImport.store(certificate.certificateData, password: certificate.password)
         case let .zeus(requestID, serialNumber, expiresAt):
-            ZeusCertificateImport.storeFromZeus(
+            EngineCertificateImport.storeFromZeus(
                 certificate.certificateData,
                 password: certificate.password,
                 teamID: offer.teamID,
@@ -84,9 +85,6 @@ extension HomeRouter {
             ZeusGroup.writeResult(ZeusRequestResult(id: requestID, outcome: .accepted))
         }
         certificatesStored += 1
-        guard !onboarding.isPresented else {
-            return
-        }
         let (passed, error) = await ZeusCertificate.validateJITLessSetup()
         ZeusCertificate.lastCheckPassed = passed
         guard passed else {

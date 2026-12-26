@@ -127,7 +127,11 @@ struct CreditsApp: View {
                 } header: {
                     Text("License")
                 } footer: {
-                    Text("zContainer and LiveContainer are free software: you can redistribute them and/or modify them under the terms of the GNU Affero General Public License as published by the Free Software Foundation, version 3. They are distributed WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. Kestrel OS is a modified version of zContainer (changed Dec 25 2026: the Kestrel OS desktop and apps were added on top), and its complete source code is available under the same license. zContainer's own Settings > About lists the full license texts of its parts.")
+                    Text("zContainer and LiveContainer are free software: you can redistribute them and/or modify them under the terms of the GNU Affero General Public License as published by the Free Software Foundation, version 3. They are distributed WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. Kestrel OS is a modified version of zContainer (changed Dec 25 2026: the Kestrel OS desktop and apps were added on top), and its complete source code is available under the same license. The full license texts of its parts are below.")
+                }
+
+                Section {
+                    NavigationLink("Full License Texts") { LCAboutView().settingsPageMargins() }
                 }
 
                 Section("Kestrel OS") {

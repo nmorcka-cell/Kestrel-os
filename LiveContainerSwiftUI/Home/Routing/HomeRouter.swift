@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  HomeRouter.swift
 //  LiveContainerSwiftUI
@@ -28,7 +29,7 @@ final class HomeRouter {
     @ObservationIgnored let sharedModel: SharedModel
     /// Holds install links while onboarding shows, while apps it received are
     /// still coming in, or while another app installs, and the apps Zeus sends.
-    @ObservationIgnored let onboarding: OnboardingModel
+    @ObservationIgnored let installs: PendingInstallModel
 
     /// A .p12 file zContainer was asked to open, while its password is
     /// asked for.
@@ -52,10 +53,10 @@ final class HomeRouter {
     /// Whether `crashReport` is on screen.
     var isShowingCrashReport = false
 
-    init(coordinator: AppLaunchCoordinator, onboarding: OnboardingModel) {
+    init(coordinator: AppLaunchCoordinator, installs: PendingInstallModel) {
         self.coordinator = coordinator
         self.sharedModel = coordinator.sharedModel
-        self.onboarding = onboarding
+        self.installs = installs
         coordinator.onAppsChanged = { [sharedModel] in
             ZeusGroup.writeManifest(from: sharedModel)
         }
@@ -89,7 +90,7 @@ final class HomeRouter {
     /// downloading at once, since a one-time link from Zeus only answers for
     /// about a minute.
     private func send(_ link: AppLink) {
-        if onboarding.takeLink(link, whileInstalling: coordinator.isInstalling) {
+        if installs.takeLink(link, whileInstalling: coordinator.isInstalling) {
             return
         }
         coordinator.handle(link)

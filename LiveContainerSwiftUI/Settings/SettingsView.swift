@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  SettingsView.swift
 //  LiveContainerSwiftUI
@@ -6,53 +7,19 @@
 import SwiftUI
 import UIKit
 
-/// zContainer's Settings, opened from the Settings icon on the Home Screen
-/// and laid out like the Settings app: a large "Settings" title over a
-/// grouped list, with Zeus at the top where the Apple Account sits. On iPad
-/// the list is a sidebar with the page picked in it beside it, as in the
-/// iPad's Settings app (SettingsSplitView).
-///
-/// Every page is pushed with NavigationLink's destination form, because the
-/// LiveContainer pages it reuses (About, Storage, the app settings, Tweaks
-/// and the rest) push theirs that way, and the two forms shouldn't be mixed
-/// in one navigation stack.
+/// The Settings of safe mode, when Kestrel's own desktop doesn't run after
+/// crashes. Everywhere else, Kestrel's Settings app opens instead.
 struct SettingsView: View {
-    /// The certificate and setup state the pages share.
-    @State private var connection = ZeusConnection()
     @Environment(HomeScreenModel.self) private var model
 
     var body: some View {
-        Group {
-            // SharedModel.isPhone never changes while zContainer runs, so
-            // Settings never switches between the two layouts.
-            if SharedModel.isPhone {
-                NavigationStack {
-                    SettingsRootList()
-                        .navigationTitle("lc.tabView.settings".loc)
-                        // The native edge-swipe back: pages
-                        // pop level by level on UIKit's own
-                        // recognizer, and the last swipe at
-                        // the root closes Settings to the
-                        // desktop. The bridge sits inside
-                        // the stack so it can reach the
-                        // stack's navigation controller
-                        // (2.0.0.58: outside the stack the
-                        // lookup never found it and the
-                        // bridge never installed).
-                        .background(SettingsPopGestureBridge {
-                            model.dismissPresentedScreen()
-                        })
+        NavigationStack {
+            List { EngineOptions() }
+                .navigationTitle("Settings")
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) { Button("Done") { model.dismissPresentedScreen() } }
                 }
-            } else {
-                SettingsSplitView()
-            }
-        }
-        .environment(connection)
-        // Entering Settings re-checks module updates, so the
-        // badges on the way to module management are current
-        // (2.0.0.9).
-        .task {
-            await ModuleUpdateCenter.shared.checkAll()
+                .background(SettingsPopGestureBridge { model.dismissPresentedScreen() })
         }
     }
 }

@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  HomeRouter+LaunchChecks.swift
 //  LiveContainerSwiftUI
@@ -54,7 +55,7 @@ extension HomeRouter {
                 LCUtils.zcLog("[ZC] sign recovery: \(name) re-signed")
             } catch {
                 LCUtils.zcLog("[ZC] sign recovery: \(name) re-sign failed: \(error.localizedDescription)")
-                crashReport = "上次签名「\(name)」时 zContainer 被系统终止，自动重新签名也失败了：\(error.localizedDescription)\n\n可以长按「\(name)」图标重新签名，或删除后重新安装。"
+                crashReport = "Kestrel OS was closed while it signed \(name), and signing it again failed: \(error.localizedDescription)\n\nPress and hold \(name) to sign it again, or delete it and install it again."
                 isShowingCrashReport = true
             }
         }
@@ -135,7 +136,7 @@ extension HomeRouter {
     /// quietly, and shows what went wrong if something did, unless onboarding
     /// shows, whose steps say so themselves.
     func checkZeusCertificate() async {
-        guard let problem = await ZeusCertificate.checkIfNeeded(), !onboarding.isPresented else {
+        guard let problem = await ZeusCertificate.checkIfNeeded() else {
             return
         }
         launchProblem = problem

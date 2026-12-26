@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  LCUtilsExtensions.swift
 //  LiveContainer
@@ -489,43 +490,8 @@ extension LCUtils {
         }
     }
     
-    /// Asks Zeus to start zContainer with JIT, as it starts its own apps:
-    /// Zeus relaunches it with the debugger attached, through the iPhone's own
-    /// services, and zContainer then opens the app waiting to launch. With
-    /// `pid`, Zeus attaches to that process instead, an app running in a
-    /// multitasking window. The link takes the form StikDebug's does, with the
-    /// app's JIT script as base64. Returns whether Zeus could be opened.
-    static func askZeusForJIT(withScript script: String?, pid: Int? = nil) async -> Bool {
-        guard let url = zeusJITURL(script: script, pid: pid) else {
-            return false
-        }
-        return await UIApplication.shared.open(url)
-    }
-
-    /// The link that asks Zeus for JIT, every value percent-encoded, as a
-    /// script's base64 holds characters a query would otherwise misread.
-    static func zeusJITURL(script: String?, pid: Int?) -> URL? {
-        var allowed = CharacterSet.alphanumerics
-        allowed.insert(charactersIn: "-._~")
-        func item(_ name: String, _ value: String) -> URLQueryItem {
-            URLQueryItem(name: name, value: value.addingPercentEncoding(withAllowedCharacters: allowed))
-        }
-        var items = [item("bundle-id", Bundle.main.bundleIdentifier ?? "")]
-        if let pid {
-            items.append(item("pid", String(pid)))
-        }
-        if let script, !script.isEmpty {
-            items.append(item("script-data", script))
-        }
-        var components = URLComponents()
-        components.scheme = "zeus"
-        components.host = "enable-jit"
-        components.percentEncodedQueryItems = items
-        return components.url
-    }
-
-    /// What zContainer says when Zeus, set to enable JIT, isn't there.
-    static let zeusMissingForJIT = "Zeus isn't on this iPhone. Install Zeus, or choose another way to enable JIT in Settings > Advanced > JIT."
+    /// Shown when an app wants JIT and nothing is set up to turn it on.
+    static let jitIsOff = "JIT is off. Turn on Built-in JIT in Settings > JIT, then open the app again."
 
     public static func askForJIT(withScript script: String? = nil, appName: String? = nil, classicMode: UInt = 0, onServerMessage: ((String) -> Void)? = nil) async -> Bool {
         // if LiveContainer is installed by TrollStore
@@ -538,11 +504,8 @@ extension LCUtils {
         let groupUserDefaults = LCUtils.appGroupUserDefault
         let jitEnabler = JITEnablerType.current
 
-        if jitEnabler == .Zeus {
-            onServerMessage?("JIT acquisition will continue in Zeus.")
-            if !(await askZeusForJIT(withScript: script)) {
-                onServerMessage?(zeusMissingForJIT)
-            }
+        if jitEnabler == .off {
+            onServerMessage?(jitIsOff)
             return false
         } else if(jitEnabler == .SideJITServer){
             guard
@@ -637,7 +600,7 @@ extension LCUtils {
                     }
                 }
                 guard let appToLaunch else {
-                    onServerMessage?("StosDebug is not installed in zContainer.")
+                    onServerMessage?("StosDebug is not installed in Kestrel OS.")
                     return false
                 }
                 
@@ -700,7 +663,7 @@ extension LCUtils {
                     }
                 }
                 guard let appToLaunch else {
-                    onServerMessage?("StikDebug is not installed in zContainer.")
+                    onServerMessage?("StikDebug is not installed in Kestrel OS.")
                     return false
                 }
                 

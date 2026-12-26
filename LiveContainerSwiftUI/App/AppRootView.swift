@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  AppRootView.swift
 //  LiveContainerSwiftUI
@@ -5,19 +6,13 @@
 
 import SwiftUI
 
-/// The main window's root: the Home Screen, with onboarding over it while it
-/// shows. Onboarding sits in the same view tree rather than being presented,
-/// so the questions and errors installs raise from the Home Screen still show
-/// over it. When onboarding finishes it fades away while the Home Screen
-/// fades in and its icons settle from a little closer, as after unlocking.
+/// The main window's root: the Home Screen.
 struct AppRootView: View {
-    @Environment(OnboardingModel.self) private var onboarding
     @Environment(HomeScreenModel.self) private var home
     @Environment(HomeRouter.self) private var router
     @Environment(WallpaperStore.self) private var wallpaper
     @Environment(HomeAnimationStore.self) private var homeAnimation
     @Environment(SystemAppearance.self) private var systemAppearance
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var sceneDelegate: SceneDelegate
     @EnvironmentObject private var sharedModel: SharedModel
@@ -25,18 +20,6 @@ struct AppRootView: View {
     var body: some View {
         ZStack {
             HomeScreenView()
-                .scaleEffect(onboarding.isPresented && !reduceMotion ? OnboardingDesign.homeArrivalScale : 1)
-                .opacity(onboarding.isPresented ? 0 : 1)
-                // Hidden under onboarding for touches and VoiceOver alike.
-                .allowsHitTesting(!onboarding.isPresented)
-                .accessibilityHidden(onboarding.isPresented)
-
-            if onboarding.isPresented {
-                OnboardingView(startsAtConnect: onboarding.startsAtConnect)
-                    .transition(.opacity)
-                    .zIndex(1)
-            }
-
         }
         // Icon preparation warms up behind the
         // desktop at utility priority on appear.
@@ -49,7 +32,6 @@ struct AppRootView: View {
         // driven from the window root so the hosting controller
         // always sees it (2.0.0.11).
         .homeStatusBarHidden(home.isEditing || home.isFolderShown)
-        .onChange(of: onboarding.isPresented, onboardingChanged)
         // The floating Home button's own window follows
         // the surface in front (2.0.0.10):
         // one refresh per surface change, fanned out here so
@@ -58,7 +40,6 @@ struct AppRootView: View {
         .onChange(of: home.frontHostScreenID) { refreshSurfaces() }
         .onChange(of: home.isSearching) { refreshSurfaces() }
         .onChange(of: home.isPickingSplitApp) { refreshSurfaces() }
-        .onChange(of: onboarding.isPresented) { refreshSurfaces() }
         // Module updates surface on the Settings icon, not only
         // inside module management (2.0.0.9): show the last known
         // ones at once, then check in the background.
@@ -67,7 +48,7 @@ struct AppRootView: View {
             // inside this tree (2.0.0.105): an overlay
             // screen in the same hosting controller,
             // this environment as-is.
-            HostHomeButtonController.shared.start(model: home, onboarding: onboarding)
+            HostHomeButtonController.shared.start(model: home)
             // The desktop organizer's channel (2.0.0.50):
             // the standalone organizer app asks through
             // the Zeus group or a link, and the host
@@ -84,14 +65,6 @@ struct AppRootView: View {
             // settings move in, and the table's legacy
             // read path becomes a link.
             ZCModulesMigration.runIfNeeded()
-            // The translator is built in (2.0.0.29): the
-            // host assist loads the bundled payload into
-            // SideStore, so the seeded Tweaks copy from
-            // earlier builds is retired here — a disabled
-            // copy keeps it off through the settings
-            // toggle.
-            TranslatorBuiltIn.migrateShellIfNeeded()
-        TranslatorBuiltIn.syncLogToHostLogs()
             // The built-in JIT payload seeds into its
             // ZCModules home the same way, once: deleting
             // it sticks (ZCJITModuleSeeded tombstone), and
@@ -100,8 +73,7 @@ struct AppRootView: View {
             ZCJITModule.seedIfAbsent()
             // Cold start lands on the desktop (2.0.0.49).
             // The box guest seeds from the bundled IPA
-            // on first launch (2.0.0.114), once
-            // onboarding is out of the way and the
+            // on first launch (2.0.0.114), once the
             // desktop has settled; a tap on its icon
             // meanwhile waits on the same run. Its
             // update check follows at cold start too
@@ -117,9 +89,6 @@ struct AppRootView: View {
             // Each check now waits its turn; the known
             // badges and prompts already showed.
             Task { @MainActor in
-                while onboarding.isPresented {
-                    try? await Task.sleep(nanoseconds: 500_000_000)
-                }
                 try? await Task.sleep(nanoseconds: 2_000_000_000)
                 await BundledSourceBox.ensureSeeded(
                     coordinator: home.coordinator, reason: .launch)
@@ -223,12 +192,4 @@ struct AppRootView: View {
         HostHomeButtonController.shared.validateAndRestore()
     }
 
-    /// Closes what's open over the Home Screen, like Settings, when
-    /// onboarding opens from it, since onboarding shows under presented
-    /// screens.
-    private func onboardingChanged() {
-        if onboarding.isPresented {
-            home.showHomeScreen()
-        }
-    }
 }

@@ -1336,7 +1336,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
     if (!LCSharedUtils.certificatePassword && !isSideStore) {
 #if !TARGET_OS_SIMULATOR
         if(@available(iOS 26.0 ,*))  {
-            return @"JIT-less mode is required since iOS 26, and it needs the certificate that signed this app. Install this app with Zeus and let it use Zeus's certificate, or import a certificate in Settings.";
+            return @"JIT-less mode is required since iOS 26, and it needs the certificate that signed this app. Open Kestrel Sign and add the certificate.";
         }
 #endif
         // First of all, let's check if we have JIT

@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeScreenModel.swift
@@ -178,9 +179,6 @@ final class HomeScreenModel {
     var isEnteringInstallURL = false
     /// The install link being typed.
     var installURL = ""
-    /// The Settings page Settings opens on next, when a menu
-    /// asked for one (SideStore's 壁纸 item, 2.0.0.9).
-    var settingsInitialPage: SettingsPage?
     /// Whether Files is open to pick an IPA for SideStore.
     var isChoosingSideStoreIPA = false
     /// Whether the question asking for a SideStore install link shows.

@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  BundledSourceBox.swift
 //  LiveContainerSwiftUI
@@ -143,7 +144,7 @@ enum BundledSourceBox {
                                subdirectory: "SourceBox") else {
             LCUtils.zcLog("[ZC] bundled sourcebox: seed IPA missing from bundle")
             if reason == .iconTap {
-                coordinator.errorMessage = "SourceBox 安装包缺失，请更新 zContainer 后重试"
+                coordinator.errorMessage = "SourceBox's installer is missing. Update Kestrel OS and try again."
             }
             return nil
         }

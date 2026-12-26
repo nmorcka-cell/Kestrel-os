@@ -5,6 +5,7 @@ Kestrel OS 4.9: a new look, Kestrel Sign, a new Kestrel Island and tweak fixes. 
 - **Island fix:** turning off the round exit button no longer hides the island in apps.
 - **Tweaks:** more Substrate, libhooker and ElleKit tweaks can load. Install a tweak again in Perch to get the fix. Tweaks that change iPadOS itself still can't work without a jailbreak.
 - **New look:** windows, Settings, Weather, Clock, Music, Reminders, Calendar, Toolbox and more have been redesigned. Music has a full Now Playing screen, and Weather has moving skies.
+- **Cleanup:** leftover zContainer and Zeus pages are gone from the app; Credits still thanks them. The useful options are in Settings > Advanced. Kestrel OS also no longer offers zContainer's updates as its own.
 - **Limits:** encrypted App Store files can't be signed, and a certificate must be from the team that signed Kestrel OS.
 
 Kestrel OS 4.8: a big visual update.

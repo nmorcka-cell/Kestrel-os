@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  HomeRouter+ZeusRequests.swift
 //  LiveContainerSwiftUI
@@ -87,7 +88,7 @@ extension HomeRouter {
             markTaken(id)
             switch request.kind {
             case .app:
-                onboarding.pendingInstalls.receive(zeusRequest: request)
+                installs.pendingInstalls.receive(zeusRequest: request)
             case .certificate:
                 await reviewZeusCertificate(request)
             case .deviceInfo:
@@ -112,7 +113,7 @@ extension HomeRouter {
             fail(request, because: "zc.zeusRequest.unreadable".loc)
             return
         }
-        guard let teamID = await ZeusCertificateImport.teamID(of: payload.certificate, password: payload.password) else {
+        guard let teamID = await EngineCertificateImport.teamID(of: payload.certificate, password: payload.password) else {
             fail(request, because: "lc.settings.invalidCertError".loc)
             return
         }

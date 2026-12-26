@@ -94,7 +94,13 @@ like iOS 26.
   `[(id)NSClassFromString(@"LCSharedUtils") relaunchHostProcess]`.
 - zContainer's own UI (`LiveContainerSwiftUI/Home`, `Settings`, `Onboarding`, ...) is still
   there. Its Home Screen is Kestrel's real Home Screen since 4.0. Its settings pages are
-  reached from Kestrel Settings > Apps Engine; the separate zContainer Settings icon is gone.
+  reached from Kestrel Settings > Advanced (`Settings/Advanced/EngineOptions.swift`), which is also the
+  whole of Settings in safe mode. In 4.9 the owner had everything visible about zContainer and
+  Zeus removed except the credits: the engine's Settings pages, the Zeus pages and JIT link, the
+  first-launch setup, the offer to update to plain zContainer, the SideStore translator and the
+  alternate icons. Don't bring them back. `ZeusShared/` and `HomeRouter+ZeusRequests` stay,
+  unseen, because SourceBox sends its installs that way; app group and keychain names stay
+  because changing them would lose data. `auto-update.yml` leaves files deleted here deleted.
 - Settings are mostly `UserDefaults` keys with prefixes `os.`, `tinker.`, `studio.`,
   `display.`, `tool.`, `app.`, `kestrel.`, `store.`. Tinker's backup/restore exports these.
 

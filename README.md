@@ -12,7 +12,7 @@ iOS 26 and iPadOS 26: Liquid Glass, a lock screen, Notification Center, Control
 Center, Focus, Spotlight, windows with a menu bar, and a set of Kestrel apps. It also
 installs and runs **real .ipa apps** inside it.
 
-Since 4.0 the app desktop (zContainer's Home Screen) is Kestrel OS's real home
+Since 4.0 the app desktop is Kestrel OS's real home
 screen. Your installed apps and Kestrel's own apps (Perch, Settings, Files, Photos,
 Camera, Music, Glide, Notes, Reminders, Calendar, Clock, Weather, Calculator, Maps,
 Translate, Kestrel Assist, Image Studio, Journal, Voice Memos, Preview, Credits) share
@@ -29,7 +29,7 @@ iOS 26 feature and what an app can and can't do.
 ## Signing certificate
 
 Kestrel OS signs the apps you add with a .p12 certificate. **Any certificate works**,
-not only one from Zeus, as long as it's from the same team that signed Kestrel OS (an
+as long as it's from the same team that signed Kestrel OS (an
 iOS rule: apps signed by another team won't open). If SideStore installed Kestrel OS:
 open SideStore, go to **Settings > Export Signing Certificate**, save the .p12 with a
 password, then in Kestrel open **Kestrel Sign > Certificates** and tap **Add a Certificate**.
@@ -38,7 +38,7 @@ password, then in Kestrel open **Kestrel Sign > Certificates** and tap **Add a C
 
 **Perch** is a tweak store in the spirit of Sileo. It reads normal Cydia/Sileo (APT)
 repos, lets you browse and search their packages, adds **jailbreak apps** (packages with
-an `.app` in `Applications`) to Kestrel through zContainer's installer, and installs
+an `.app` in `Applications`) to Kestrel, and installs
 **app tweaks** into the apps you run in Kestrel, using LiveContainer's built-in TweakLoader.
 Jailbreak apps that need root or system files may not open or may only partly work.
 
@@ -77,7 +77,7 @@ goes over your copy, so apps and data stay. iPadOS doesn't let an app replace it
   Kestrel OS from the Share menu, or on the Apps screen long-press an empty spot and choose
   Install from IPA.
 - **Certificate:** Settings > Signing certificate > Add Certificate (.p12 only), then its
-  password if it has one. It's stored where zContainer's signing reads it, and can be removed there.
+  password if it has one. It's kept in the Keychain and can be removed there.
 
 ## Leaving an app
 
@@ -126,6 +126,6 @@ Changes from zContainer (Dec 25 2026):
 ## Build
 
 Every push to `main` builds `KestrelOs(version).ipa` on GitHub Actions and posts it on the
-Releases page. The Kestrel desktop needs iPadOS/iOS 26; on older systems you get zContainer's desktop.
+Releases page. The Kestrel desktop needs iPadOS/iOS 26; on older systems you get a plain app desktop.
 
 Install Kestrel OS directly with SideStore. It can't run inside zContainer or LiveContainer, since it is a container app itself.

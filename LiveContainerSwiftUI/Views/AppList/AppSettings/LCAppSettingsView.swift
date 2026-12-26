@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  LCAppSettingsView.swift
 //  LiveContainerSwiftUI
@@ -168,7 +169,7 @@ struct LCAppSettingsView: View {
                 .disabled(model.uiIs32bit)
                 // Only the tools that run a script for the app take one. Zeus
                 // answers what an app asks for itself, so it needs none.
-                if #available(iOS 26.0, *), model.uiIsJITNeeded, !model.uiIs32bit, JITEnablerType.current != .Zeus {
+                if #available(iOS 26.0, *), model.uiIsJITNeeded, !model.uiIs32bit, JITEnablerType.current != .off {
                     HStack {
                         Text("lc.appSettings.jit26.script".loc)
                         Spacer()
@@ -229,7 +230,7 @@ struct LCAppSettingsView: View {
                 }
             } footer: {
 
-                    if #available(iOS 26.0, *), model.uiIsJITNeeded, JITEnablerType.current != .Zeus {
+                    if #available(iOS 26.0, *), model.uiIsJITNeeded, JITEnablerType.current != .off {
                         Text("lc.appSettings.launchWithJitDesc".loc + "\n" + "lc.appSettings.jit26.scriptDesc".loc)
 
                     } else {

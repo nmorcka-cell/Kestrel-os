@@ -129,7 +129,8 @@ struct KTinkerWallpapers: View {
     var body: some View {
         Section {
             NavigationLink {
-                SettingsPageView(page: .wallpaper)
+                WallpaperSettingsView()
+                    .settingsPageMargins()
                     .environmentObject(DataManager.shared.model)
                     .navigationTitle("Home Screen Wallpaper")
                     .kPage()

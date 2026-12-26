@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //  Modified for Kestrel OS on 2026-12-26 (English text).
 //
 //  DesktopUpdatePrompt.swift
@@ -24,16 +25,7 @@ import UIKit
 final class DesktopUpdateCenter {
     static let shared = DesktopUpdateCenter()
 
-    struct ZCUpdate: Equatable {
-        var version: String
-        var notes: String
-        var sourceURL: URL
-    }
-
-    private(set) var zcUpdate: ZCUpdate?
     private(set) var moduleUpdateCount = 0
-    /// A newer 汉化词表 waiting on its channel (2.0.0.12).
-    private(set) var tableUpdateVersion: String?
     @ObservationIgnored private var moduleSignature = ""
     @ObservationIgnored private var isRefreshing = false
 
@@ -64,18 +56,18 @@ final class DesktopUpdateCenter {
     /// The exact update set on offer right now; dismissal is
     /// remembered against it.
     private var signature: String {
-        "zc=\(zcUpdate?.version ?? "-");modules=\(moduleSignature);table=\(tableUpdateVersion ?? "-")"
+        "modules=\(moduleSignature)"
     }
 
     var hasUpdates: Bool {
-        zcUpdate != nil || moduleUpdateCount > 0 || tableUpdateVersion != nil
+        moduleUpdateCount > 0
     }
 
     /// Every update waiting, counted the way the Settings
     /// icon's badge counts them: each module, the zContainer
     /// update and the 汉化词表 update (2.0.0.16).
     var pendingUpdateCount: Int {
-        moduleUpdateCount + (zcUpdate == nil ? 0 : 1) + (tableUpdateVersion == nil ? 0 : 1)
+        moduleUpdateCount
     }
 
     /// This build's version, as the update sheet shows it.
@@ -133,9 +125,6 @@ final class DesktopUpdateCenter {
     /// must stop counting as waiting at once.
     func syncFromCenters() {
         syncModules()
-        if ZCSideStoreSupport.isAvailable {
-            tableUpdateVersion = TranslatorTableCenter.shared.available?.version
-        }
     }
 
     /// Hides the banner for this update set; a newer version
@@ -177,36 +166,7 @@ final class DesktopUpdateCenter {
         defer { isRefreshing = false }
         await ModuleUpdateCenter.shared.checkAll()
         syncModules()
-        if ZCSideStoreSupport.isAvailable {
-            await TranslatorTableCenter.shared.check()
-            tableUpdateVersion = TranslatorTableCenter.shared.available?.version
-        }
-        await checkZCUpdate()
         defaults.set(Date(), forKey: Self.lastCheckKey)
-        appendZCUpdateToAutoNotice()
-    }
-
-    /// zContainer's own update joins the shared
-    /// auto-update notice (2.0.0.58) once its check
-    /// lands: one notice for them all. It cannot
-    /// install itself, so the item carries its
-    /// notes and says it waits for the manual
-    /// update route. No notice round this launch,
-    /// no item — the update banner still carries
-    /// it on its own.
-    private func appendZCUpdateToAutoNotice() {
-        guard let zcUpdate, !autoNoticeItems.isEmpty,
-              !autoNoticeItems.contains(where: { $0.id == "zc" }) else {
-            return
-        }
-        autoNoticeItems.append(AutoUpdateCenter.NoticeItem(
-            id: "zc",
-            name: "Kestrel OS (update by hand)",
-            version: zcUpdate.version,
-            notes: zcUpdate.notes,
-            failed: false
-        ))
-        autoNoticeAutoHidden = false
     }
 
     private func syncModules() {
@@ -217,31 +177,6 @@ final class DesktopUpdateCenter {
             .joined(separator: ",")
     }
 
-    private func checkZCUpdate() async {
-        let source = ZCSideStoreSupport.isAvailable
-            ? "https://raw.githubusercontent.com/Jonny-Zhou/zContainer/release/zc-ss.json"
-            : "https://raw.githubusercontent.com/Jonny-Zhou/zContainer/release/zc.json"
-        guard let url = URL(string: source),
-              let data = try? await ZCDownloadEngine.shared.data(from: url, bypassCache: true),
-              let probe = try? JSONDecoder().decode(ZCSourceProbe.self, from: data),
-              let app = probe.apps.first else {
-            return
-        }
-        let current = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-        if ModuleVersion.compare(app.version, current) == .orderedDescending {
-            zcUpdate = ZCUpdate(version: app.version, notes: app.versionDescription ?? "", sourceURL: url)
-        } else {
-            zcUpdate = nil
-        }
-    }
-}
-
-private struct ZCSourceProbe: Decodable {
-    struct App: Decodable {
-        var version: String
-        var versionDescription: String?
-    }
-    var apps: [App]
 }
 
 /// The banner itself, dressed as an iOS notification
@@ -252,8 +187,6 @@ private struct ZCSourceProbe: Decodable {
 /// swipe up both dismiss this update set.
 struct DesktopUpdateBanner: View {
     @State private var showModules = false
-    @State private var showTranslator = false
-    @State private var showZCUpdate = false
     @State private var dragOffset: CGFloat = 0
 
     var body: some View {
@@ -299,17 +232,7 @@ struct DesktopUpdateBanner: View {
             .padding(.horizontal, 10)
             .contentShape(.rect)
             .onTapGesture {
-                // Land where the waiting update is taken
-                // (2.0.0.29): module management only for
-                // module updates; the table opens its
-                // own settings page.
-                if center.zcUpdate != nil {
-                    showZCUpdate = true
-                } else if center.moduleUpdateCount > 0 {
-                    showModules = true
-                } else if center.tableUpdateVersion != nil {
-                    showTranslator = true
-                }
+                showModules = true
             }
             .offset(y: dragOffset)
             .gesture(
@@ -350,21 +273,6 @@ struct DesktopUpdateBanner: View {
                         }
                 }
             }
-            .sheet(isPresented: $showTranslator) {
-                NavigationStack {
-                    TranslatorSettingsView()
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Done") { showTranslator = false }
-                            }
-                        }
-                }
-            }
-            .sheet(isPresented: $showZCUpdate) {
-                if let zcUpdate = center.zcUpdate {
-                    ZCUpdateSheet(update: zcUpdate)
-                }
-            }
         }
     }
 
@@ -395,7 +303,7 @@ struct DesktopUpdateBanner: View {
     /// update set, a sheet standing open, or a finger
     /// holding the banner mid-drag.
     private func autoHideKey(_ center: DesktopUpdateCenter) -> String {
-        let sheetUp = showModules || showTranslator || showZCUpdate
+        let sheetUp = showModules
         return "\(center.bannerAutoHideToken)|\(sheetUp)|\(dragOffset != 0)"
     }
 
@@ -403,14 +311,8 @@ struct DesktopUpdateBanner: View {
     /// notification's body reads.
     private func bodyText(_ center: DesktopUpdateCenter) -> String {
         var parts: [String] = []
-        if let zcUpdate = center.zcUpdate {
-            parts.append("Kestrel OS \(zcUpdate.version) is available")
-        }
         if center.moduleUpdateCount > 0 {
             parts.append("\(center.moduleUpdateCount) module updates")
-        }
-        if let tableVersion = center.tableUpdateVersion {
-            parts.append("Translation table \(tableVersion) is available")
         }
         return parts.joined(separator: " · ")
     }
@@ -606,404 +508,5 @@ struct AutoUpdateNotesSheet: View {
                 }
             }
         }
-    }
-}
-
-/// The store the update sheet opens the source in
-/// (2.0.0.40): Classic first and the first-run default,
-/// then SideStore and BariStore. The store picked last
-/// is remembered as the default for the next sheet.
-private enum ZCUpdateStore: String, CaseIterable {
-    case classic
-    case sideStore
-    case bariStore
-
-    var name: String {
-        switch self {
-        case .classic: "Classic"
-        case .sideStore: "SideStore"
-        case .bariStore: "BariStore"
-        }
-    }
-
-    private static let key = "ZCUpdateStore"
-
-    static var saved: ZCUpdateStore {
-        get {
-            ZCUpdateStore(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .classic
-        }
-        set {
-            UserDefaults.standard.set(newValue.rawValue, forKey: key)
-        }
-    }
-}
-
-/// The zContainer update sheet: what is new, and the ways
-/// into the install — open the source in the store picked
-/// below the main button, or copy its address for any
-/// source-capable installer.
-struct ZCUpdateSheet: View {
-    let update: DesktopUpdateCenter.ZCUpdate
-    @Environment(\.dismiss) private var dismiss
-    @State private var copied = false
-    @State private var notesExpanded = false
-    @State private var notesTruncated = false
-    @State private var store = ZCUpdateStore.saved
-    @State private var unavailableMessage: String?
-    /// The sheet's opening height, fitted to its content
-    /// (2.0.0.49): the plain medium detent left the sheet
-    /// one line short, so the notes' 显示更多 row hid
-    /// behind the install buttons until the sheet was
-    /// dragged up. The fitted height puts the whole
-    /// button block one line lower — the toggle is in
-    /// view the moment the sheet opens. Measured from
-    /// the collapsed content and the footer, so larger
-    /// text sizes fit too; 520 stands in until the
-    /// first measurement lands.
-    @State private var fittedHeight: CGFloat = 520
-    @State private var contentHeight: CGFloat = 0
-    @State private var footerHeight: CGFloat = 0
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    HStack(spacing: 12) {
-                        Image(systemName: "app.badge.fill")
-                            .font(.system(.largeTitle))
-                            .foregroundStyle(.tint)
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("zContainer \(update.version)")
-                                .font(.system(.headline))
-                            Text("You have version \(currentVersion)")
-                                .font(.system(.subheadline))
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                    if !update.notes.isEmpty {
-                        notesSection
-                    }
-                }
-                .padding(20)
-                .background {
-                    GeometryReader { proxy in
-                        Color.clear.preference(
-                            key: SheetHeightsKey.self,
-                            value: SheetHeights(content: proxy.size.height)
-                        )
-                    }
-                }
-            }
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                footer
-            }
-            .navigationTitle("Kestrel OS Update")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Later") {
-                        DesktopUpdateCenter.shared.dismiss()
-                        dismiss()
-                    }
-                }
-            }
-            .alert(
-                "Couldn't open the chosen store",
-                isPresented: Binding(
-                    get: { unavailableMessage != nil },
-                    set: { if !$0 { unavailableMessage = nil } }
-                )
-            ) {
-                Button("OK") { }
-            } message: {
-                Text(unavailableMessage ?? "")
-            }
-        }
-        .onPreferenceChange(SheetHeightsKey.self) { heights in
-            if heights.content > 0 {
-                contentHeight = heights.content
-            }
-            if heights.footer > 0 {
-                footerHeight = heights.footer
-            }
-            refitHeight()
-        }
-        .presentationDetents([.height(fittedHeight), .large])
-    }
-
-    /// Recomputes the opening height from the measured
-    /// parts: navigation bar and grabber, the collapsed
-    /// content, and the footer. Only the collapsed
-    /// layout refits — expanding the notes scrolls
-    /// inside the sheet (or drags to large) instead of
-    /// resizing it under the finger. The floor keeps a
-    /// short changelog's sheet near the old medium.
-    private func refitHeight() {
-        guard !notesExpanded, contentHeight > 0, footerHeight > 0 else {
-            return
-        }
-        let fitted = contentHeight + footerHeight + 62
-        fittedHeight = min(max(fitted, 470), 720)
-    }
-
-    /// The release notes, capped at six lines so a long
-    /// changelog cannot push the install buttons off the
-    /// sheet (2.0.0.30): 显示更多 opens the rest in its own
-    /// bounded scroll area, and the toggle only appears
-    /// when the cap actually cuts the text.
-    private var notesSection: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if notesExpanded {
-                ScrollView {
-                    Text(update.notes)
-                        .font(.system(.subheadline))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(maxHeight: 260)
-            } else {
-                Text(update.notes)
-                    .font(.system(.subheadline))
-                    .lineLimit(6)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if notesTruncated {
-                Button {
-                    withAnimation(.easeInOut(duration: 0.25)) {
-                        notesExpanded.toggle()
-                    }
-                } label: {
-                    Label(
-                        notesExpanded ? "zc.update.showLess".loc : "zc.update.showMore".loc,
-                        systemImage: notesExpanded ? "chevron.up" : "chevron.down"
-                    )
-                    .font(.system(.subheadline).weight(.semibold))
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(.tint)
-            }
-        }
-        .background {
-            // Hidden copies of the notes at full length and
-            // capped at six lines: the toggle shows only
-            // when the full text runs taller than the cap.
-            ZStack {
-                Text(update.notes)
-                    .font(.system(.subheadline))
-                    .lineLimit(6)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .background {
-                        GeometryReader { proxy in
-                            Color.clear.preference(
-                                key: NotesHeightKey.self,
-                                value: NotesHeights(capped: proxy.size.height)
-                            )
-                        }
-                    }
-                Text(update.notes)
-                    .font(.system(.subheadline))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .background {
-                        GeometryReader { proxy in
-                            Color.clear.preference(
-                                key: NotesHeightKey.self,
-                                value: NotesHeights(full: proxy.size.height)
-                            )
-                        }
-                    }
-            }
-            .hidden()
-            .onPreferenceChange(NotesHeightKey.self) { heights in
-                notesTruncated = heights.full > heights.capped + 1
-            }
-        }
-    }
-
-    /// The install actions, pinned under the notes so they
-    /// stay on screen however long the changelog runs. The
-    /// main button opens the source in the default store;
-    /// the picker under it switches stores, and the store
-    /// picked becomes the default (2.0.0.40).
-    private var footer: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Button {
-                open(in: store)
-            } label: {
-                Label("Open the update source in \(store.name)", systemImage: "arrow.up.forward.app")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.borderedProminent)
-            .controlSize(.large)
-            Picker("Update Store", selection: $store) {
-                ForEach(ZCUpdateStore.allCases, id: \.self) { store in
-                    Text(store.name).tag(store)
-                }
-            }
-            .pickerStyle(.segmented)
-            .onChange(of: store) { _, newValue in
-                ZCUpdateStore.saved = newValue
-            }
-            Button {
-                UIPasteboard.general.string = update.sourceURL.absoluteString
-                copied = true
-            } label: {
-                Label(copied ? "Copied" : "Copy Update Source Address", systemImage: copied ? "checkmark" : "doc.on.doc")
-                    .frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.bordered)
-            .controlSize(.large)
-            Text("The update installs over this copy through the store you pick. Your apps and data stay.")
-                .font(.system(.footnote))
-                .foregroundStyle(.secondary)
-        }
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 20)
-        .background(.bar)
-        .background {
-            GeometryReader { proxy in
-                Color.clear.preference(
-                    key: SheetHeightsKey.self,
-                    value: SheetHeights(footer: proxy.size.height)
-                )
-            }
-        }
-    }
-
-    private var currentVersion: String {
-        Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
-    }
-
-    private func open(in store: ZCUpdateStore) {
-        switch store {
-        case .classic:
-            openInClassic()
-        case .sideStore:
-            openInSideStore()
-        case .bariStore:
-            openInBariStore()
-        }
-    }
-
-    private func openInClassic() {
-        // altstore-classic:// is Classic's own scheme (2.2+);
-        // altstore:// is claimed by AltStore PAL where both
-        // are installed, which answers with a marketplace
-        // error. Older Classics without the scheme fall back
-        // to the Classic jump page.
-        var components = URLComponents()
-        components.scheme = "altstore-classic"
-        components.host = "source"
-        components.queryItems = [URLQueryItem(name: "url", value: update.sourceURL.absoluteString)]
-        guard let url = components.url else {
-            return
-        }
-        UIApplication.shared.open(url, options: [:]) { opened in
-            if !opened, let jump = URL(string: "https://htmlpreview.github.io/?https://raw.githubusercontent.com/Jonny-Zhou/Source/main/links/open-classic.html") {
-                UIApplication.shared.open(jump)
-            }
-        }
-    }
-
-    private func openInSideStore() {
-        // sidestore://source?url= is SideStore's documented
-        // source link. The combined build's SideStore is
-        // the built-in guest, which no system open can
-        // reach, so the link goes through zContainer's own
-        // launch link and the guest opens with the
-        // coordinator as its delegate, as a sidestore://
-        // link from outside would. The standalone build
-        // opens the link for a SideStore installed beside
-        // it.
-        var components = URLComponents()
-        components.scheme = "sidestore"
-        components.host = "source"
-        components.queryItems = [URLQueryItem(name: "url", value: update.sourceURL.absoluteString)]
-        guard let link = components.url else {
-            return
-        }
-        if ZCSideStoreSupport.isAvailable {
-            var launch = URLComponents()
-            launch.scheme = "zcontainer"
-            launch.host = "livecontainer-launch"
-            launch.queryItems = [
-                URLQueryItem(name: "bundle-name", value: "builtinSideStore"),
-                URLQueryItem(name: "open-url", value: Data(link.absoluteString.utf8).base64EncodedString()),
-            ]
-            guard let url = launch.url else {
-                return
-            }
-            dismiss()
-            UIApplication.shared.open(url)
-        } else {
-            UIApplication.shared.open(link, options: [:]) { opened in
-                if !opened {
-                    storeUnavailable("SideStore isn't on this device. The update source address was copied so you can add it in a store yourself.")
-                }
-            }
-        }
-    }
-
-    private func openInBariStore() {
-        // BariStore runs inside a-Shell; its developer
-        // links open a source with
-        // ashell://baristore open source <url>, the source
-        // address percent-encoded whole.
-        let encoded = update.sourceURL.absoluteString.addingPercentEncoding(
-            withAllowedCharacters: CharacterSet.alphanumerics.union(CharacterSet(charactersIn: "-._~"))
-        ) ?? update.sourceURL.absoluteString
-        guard let url = URL(string: "ashell://baristore%20open%20source%20\(encoded)") else {
-            return
-        }
-        UIApplication.shared.open(url, options: [:]) { opened in
-            if !opened {
-                storeUnavailable("a-Shell isn't on this device (BariStore runs in a-Shell). The update source address was copied so you can add it yourself.")
-            }
-        }
-    }
-
-    /// The picked store isn't on this device: the source
-    /// address goes to the pasteboard for a manual add,
-    /// and the sheet says why nothing opened.
-    private func storeUnavailable(_ message: String) {
-        UIPasteboard.general.string = update.sourceURL.absoluteString
-        copied = true
-        unavailableMessage = message
-    }
-}
-
-/// The update sheet's notes measurements: full height vs
-/// the six-line cap, gathered from hidden copies so the
-/// 显示更多 toggle appears only when the cap cuts text.
-private struct NotesHeights: Equatable {
-    var capped: CGFloat = 0
-    var full: CGFloat = 0
-}
-
-private struct NotesHeightKey: PreferenceKey {
-    static let defaultValue = NotesHeights()
-
-    static func reduce(value: inout NotesHeights, nextValue: () -> NotesHeights) {
-        let next = nextValue()
-        value.capped = max(value.capped, next.capped)
-        value.full = max(value.full, next.full)
-    }
-}
-
-/// The update sheet's fitted-height measurements: the
-/// scroll content and the footer, gathered so the
-/// opening detent can fit both plus the navigation bar
-/// (2.0.0.49).
-private struct SheetHeights: Equatable {
-    var content: CGFloat = 0
-    var footer: CGFloat = 0
-}
-
-private struct SheetHeightsKey: PreferenceKey {
-    static let defaultValue = SheetHeights()
-
-    static func reduce(value: inout SheetHeights, nextValue: () -> SheetHeights) {
-        let next = nextValue()
-        value.content = max(value.content, next.content)
-        value.footer = max(value.footer, next.footer)
     }
 }

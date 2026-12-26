@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //  Modified for Kestrel OS on 2026-12-26 (find the bundled JIT module, report errors).
 //
 //  ZCJITModule.swift
@@ -189,10 +190,10 @@ enum ZCJITModule {
                 guard let url = URL(string: base + name) else {
                     throw ZCDownloadError.badResponse
                 }
-                progress?("正在下载 DDI：\(name)")
+                progress?("Downloading \(name)")
                 try await ZCDownloadEngine.shared.download(from: url, to: staging.appendingPathComponent(name)) { downloadProgress in
                     if name == "Image.dmg" {
-                        progress?("正在下载 DDI：\(Int(downloadProgress.fraction * 100))%")
+                        progress?("Downloading: \(Int(downloadProgress.fraction * 100))%")
                     }
                 }
             }
@@ -420,7 +421,7 @@ enum ZCJITModule {
             ? ["Image.dmg", "Image.dmg.trustcache", "BuildManifest.plist", "Image.dmg.cryptex_info", "Image.dmg.root_hash"]
             : ["Image.dmg", "Image.dmg.trustcache", "BuildManifest.plist"]
         let present = required.filter { fm.fileExists(atPath: ddiDir.appendingPathComponent($0).path) }.count
-        return present == required.count ? "已缓存（\(present)/\(required.count)）" : "未缓存（\(present)/\(required.count)，首次使用时下载）"
+        return present == required.count ? "Downloaded (\(present) of \(required.count))" : "Not downloaded (\(present) of \(required.count))"
     }
 
     static func clearDDICache() {
@@ -432,9 +433,9 @@ enum ZCJITModule {
     static var pairingSummary: String {
         var source: NSString?
         if ZCJITSpawner.pairingFilePath(withSource: &source) != nil {
-            return "已找到（\((source as String?) ?? "未知来源")）"
+            return "Found (\((source as String?) ?? "unknown source"))"
         }
-        return "未找到（请在 SideStore 配对或导入）"
+        return "Not found. Import one."
     }
 
     /// Imports a pairing file the person picked into
@@ -454,13 +455,13 @@ enum ZCJITModule {
             try? fm.removeItem(at: pairingImportURL)
             try fm.copyItem(at: url, to: pairingImportURL)
         } catch {
-            return "导入失败：\(error.localizedDescription)"
+            return "Import failed: \(error.localizedDescription)"
         }
         guard let data = try? Data(contentsOf: pairingImportURL),
               let obj = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
               let dict = obj as? [String: Any],
               dict["private_key"] != nil, dict["public_key"] != nil, dict["identifier"] != nil else {
-            return "已导入，但这不是 RPPairing 格式的配对文件，iOS 26.4+ 上可能无法使用。请用 iloader 等工具重新生成 RPPairing 配对文件。"
+            return "Imported, but this isn't an RPPairing file, which iOS 26.4 and later need. Make a new one with iloader."
         }
         LCUtils.zcLog("[ZC] JITBuiltin pairing file imported")
         return nil

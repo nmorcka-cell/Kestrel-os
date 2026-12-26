@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  LiveContainerSwiftUIApp.swift
 //  LiveContainer
@@ -13,7 +14,7 @@ struct LiveContainerSwiftUIApp : SwiftUI.App {
     @State private var coordinator: AppLaunchCoordinator
     @State private var router: HomeRouter
     @State private var home: HomeScreenModel
-    @State private var onboarding: OnboardingModel
+    @State private var pendingInstalls: PendingInstallModel
     @State private var wallpaper = WallpaperStore()
     @State private var homeAnimation = HomeAnimationStore()
     @State private var systemAppearance = SystemAppearance()
@@ -138,10 +139,10 @@ struct LiveContainerSwiftUIApp : SwiftUI.App {
         // Made after the apps are loaded, so the coordinator becomes their
         // delegate and the Home Screen places them.
         let coordinator = AppLaunchCoordinator(sharedModel: DataManager.shared.model)
-        let onboarding = OnboardingModel(coordinator: coordinator)
+        let pendingInstalls = PendingInstallModel(coordinator: coordinator)
         _coordinator = State(initialValue: coordinator)
-        _onboarding = State(initialValue: onboarding)
-        _router = State(initialValue: HomeRouter(coordinator: coordinator, onboarding: onboarding))
+        _pendingInstalls = State(initialValue: pendingInstalls)
+        _router = State(initialValue: HomeRouter(coordinator: coordinator, installs: pendingInstalls))
         _home = State(initialValue: HomeScreenModel(coordinator: coordinator))
 
     }
@@ -195,7 +196,6 @@ struct LiveContainerSwiftUIApp : SwiftUI.App {
                 .environment(coordinator)
                 .environment(router)
                 .environment(home)
-                .environment(onboarding)
                 .environment(wallpaper)
                 .environment(homeAnimation)
                 .environment(systemAppearance)

@@ -60,7 +60,10 @@ jobs:
           fi
           BRANCH="auto-update/${NEW:0:7}"
           git switch -c "$BRANCH"
-          git diff --binary "$OLD" "$NEW" -- . ':(exclude)README.md' ':(exclude).github' > upstream.patch
+          # Files Kestrel OS deleted on purpose stay deleted.
+          GONE=()
+          while IFS= read -r FILE; do GONE+=(":(exclude,top,literal)$FILE"); done < <(git diff --name-only --no-renames --diff-filter=D "$OLD" HEAD)
+          git diff --binary "$OLD" "$NEW" -- . ':(exclude)README.md' ':(exclude).github' "${GONE[@]}" > upstream.patch
           if [ ! -s upstream.patch ]; then
             echo "$NEW" > "$PIN"
             git add "$PIN"

@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  ZCJITUpdateCenter.swift
 //  LiveContainerSwiftUI
@@ -86,7 +87,7 @@ final class ZCJITUpdateCenter {
                 statusText = nil
             }
         } catch {
-            statusText = "检查失败：\(error.localizedDescription)"
+            statusText = "Couldn't check: \(error.localizedDescription)"
         }
     }
 
@@ -103,7 +104,7 @@ final class ZCJITUpdateCenter {
             return false
         }
         guard let url = URL(string: channel.url) else {
-            statusText = "载荷地址无效"
+            statusText = "The download address isn't valid"
             return false
         }
         // Never swap the payload under a live attach:
@@ -112,7 +113,7 @@ final class ZCJITUpdateCenter {
         // must not meet it.
         switch ZCJITStatus.shared.state {
         case .attaching, .downloadingDDI:
-            statusText = "JIT 正在附着，稍后再更新"
+            statusText = "JIT is starting. Try the update later"
             LCUtils.zcLog("[ZC] JITBuiltin update deferred: attach in flight")
             return false
         case .idle, .attached, .failed:
@@ -130,13 +131,13 @@ final class ZCJITUpdateCenter {
             try await ZCDownloadEngine.shared.download(from: url, to: zipURL) { _ in }
             let zipData = try Data(contentsOf: zipURL)
             guard zipData.count == channel.size else {
-                statusText = "载荷校验失败，未写入"
+                statusText = "The download is damaged, so nothing changed"
                 LCUtils.zcLog("[ZC] JITBuiltin update size mismatch got=\(zipData.count) want=\(channel.size)")
                 return false
             }
             let digest = SHA256.hash(data: zipData).map { String(format: "%02x", $0) }.joined()
             guard digest == channel.sha256.lowercased() else {
-                statusText = "载荷校验失败，未写入"
+                statusText = "The download is damaged, so nothing changed"
                 LCUtils.zcLog("[ZC] JITBuiltin update sha256 mismatch")
                 return false
             }
@@ -144,7 +145,7 @@ final class ZCJITUpdateCenter {
             try fm.createDirectory(at: extractDir, withIntermediateDirectories: true)
             let unpacked = await Self.unpack(zipURL.path, into: extractDir.path)
             guard unpacked == 0 else {
-                statusText = "载荷解包失败，未写入"
+                statusText = "Couldn't unpack the download, so nothing changed"
                 LCUtils.zcLog("[ZC] JITBuiltin update unpack failed rc=\(unpacked)")
                 return false
             }
@@ -159,7 +160,7 @@ final class ZCJITUpdateCenter {
                   let sidecarData = try? Data(contentsOf: stagedSidecar),
                   let declaration = try? JSONDecoder().decode(ModuleDeclaration.self, from: sidecarData),
                   declaration.version == channel.version else {
-                statusText = "载荷内容不完整，未写入"
+                statusText = "The download is incomplete, so nothing changed"
                 LCUtils.zcLog("[ZC] JITBuiltin update staged payload rejected")
                 return false
             }
@@ -192,11 +193,11 @@ final class ZCJITUpdateCenter {
             try? fm.removeItem(at: backup)
             installedVersion = channel.version
             available = nil
-            statusText = "已更新到 \(channel.version)，下次附着生效"
+            statusText = "Updated to \(channel.version)"
             LCUtils.zcLog("[ZC] JITBuiltin payload updated version=\(channel.version) disabled=\(disabled)")
             return true
         } catch {
-            statusText = "更新失败：\(error.localizedDescription)"
+            statusText = "Update failed: \(error.localizedDescription)"
             LCUtils.zcLog("[ZC] JITBuiltin update failed: \(error.localizedDescription)")
             return false
         }

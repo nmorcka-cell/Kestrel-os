@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeScreenModel+Organize.swift
@@ -151,11 +152,11 @@ extension HomeScreenModel {
     /// they do for any other layout change.
     func applyDesktopLayout(pages pageIDs: [[String]], folders folderData: [String: (name: String, items: [String])]) -> (ok: Bool, message: String) {
         guard drag == nil else {
-            return (false, "桌面正在拖动图标，稍后再试")
+            return (false, "An icon is being moved. Try again later")
         }
         func refuse(_ reason: String) -> (Bool, String) {
             LCUtils.zcLog("[ZC] desktop layout refused: \(reason)")
-            return (false, "整理失败：\(reason)")
+            return (false, "Couldn't organize: \(reason)")
         }
 
         var pages: [[HomeItem]] = []
@@ -163,7 +164,7 @@ extension HomeScreenModel {
             var page: [HomeItem] = []
             for id in ids {
                 guard let item = HomeItem(id: id) else {
-                    return refuse("布局里有不认识的图标")
+                    return refuse("the layout has an unknown icon")
                 }
                 page.append(item)
             }
@@ -172,12 +173,12 @@ extension HomeScreenModel {
         var folders: [String: HomeFolder] = [:]
         for (id, data) in folderData {
             guard !data.items.isEmpty else {
-                return refuse("文件夹不能为空")
+                return refuse("a folder can't be empty")
             }
             var items: [HomeItem] = []
             for itemID in data.items {
                 guard let item = HomeItem(id: itemID), item.isAppOrKestrel else {
-                    return refuse("文件夹里只能放应用")
+                    return refuse("folders can only hold apps")
                 }
                 items.append(item)
             }
@@ -220,20 +221,20 @@ extension HomeScreenModel {
 
         let shownApps = Set(apps.keys.filter { !BundledSourceBox.isGuestKey($0) })
         guard Set(placedApps.keys) == shownApps, placedApps.values.allSatisfy({ $0 == 1 }) else {
-            return refuse("应用对不上（少了或重复了）")
+            return refuse("the apps don't match")
         }
         guard settingsCount == 1 else {
-            return refuse("设置图标对不上")
+            return refuse("the Settings icon doesn't match")
         }
         let hadSideStore = layout.slot(of: .sidestore) != nil
         guard sidestoreCount == (hadSideStore ? 1 : 0) else {
-            return refuse("SideStore 图标对不上")
+            return refuse("the SideStore icon doesn't match")
         }
         guard sourceboxCount == 1 else {
-            return refuse("SourceBox 图标对不上")
+            return refuse("the SourceBox icon doesn't match")
         }
         guard referencedFolders == Set(folders.keys) else {
-            return refuse("文件夹对不上")
+            return refuse("the folders don't match")
         }
         // Widgets are the person's to add and remove on
         // the desktop itself; an applied layout keeps
@@ -245,7 +246,7 @@ extension HomeScreenModel {
             }
         }
         guard placedWidgets == currentWidgets else {
-            return refuse("小组件对不上")
+            return refuse("the widgets don't match")
         }
 
         var organized = layout
@@ -290,6 +291,6 @@ extension HomeScreenModel {
         HomeLayoutStorage.save(organized)
         DesktopSnapshot.capture(page: self.page, wallpaperID: nil, force: true)
         LCUtils.zcLog("[ZC] desktop layout applied: \(after.count) page icons, \(folders.count) folders, \(moved) moved")
-        return (true, moved > 0 ? "整理完成，\(moved) 个图标已归位" : "已经是整理好的顺序")
+        return (true, moved > 0 ? "Done. Moved \(moved) icons" : "Already organized")
     }
 }

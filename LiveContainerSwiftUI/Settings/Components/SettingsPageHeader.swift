@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  SettingsPageHeader.swift
 //  LiveContainerSwiftUI
@@ -32,17 +33,6 @@ struct SettingsPageHeader<Icon: View>: View {
             .accessibilityElement(children: .combine)
             .accessibilityAddTraits(.isHeader)
             .listRowInsets(SettingsDesign.pageHeaderInsets)
-        }
-    }
-}
-
-extension SettingsPageHeader where Icon == SettingsIcon {
-    /// The card at the top of one of Settings' own pages, with the icon of
-    /// its row.
-    init(page: SettingsPage, detail: String) {
-        let icon = page.rowIcon
-        self.init(title: page.title, detail: detail) {
-            SettingsIcon(systemImage: icon?.systemImage ?? "gear", color: icon?.color ?? .gray, graphicIcon: icon?.graphicIcon, size: SettingsDesign.pageHeaderIconSize)
         }
     }
 }

@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeScreenModel+Opening.swift
@@ -317,6 +318,12 @@ extension HomeScreenModel {
     /// directly instead, also with no animation.
     /// An app's settings keep the cover, direct.
     func present(_ screen: HomePresentedScreen) {
+        // Kestrel OS: its own Settings app opens instead. Only safe mode still
+        // uses the screen below.
+        if case .settings = screen, KestrelHomeApps.isEnabled {
+            KestrelHomeApps.open("settings")
+            return
+        }
         if let uuid = screen.hostWindowUUID {
             let name = "lc.tabView.settings".loc
             let isDark = LCUtils.appGroupUserDefault.bool(forKey: "darkModeIcon")
@@ -724,7 +731,6 @@ extension HomeScreenModel {
     /// Opens Settings on the wallpaper page, from SideStore's
     /// long-press menu.
     func openWallpaperSettings() {
-        settingsInitialPage = .wallpaper
         present(.settings)
         noteOpenedBehindScreen(.settings)
     }

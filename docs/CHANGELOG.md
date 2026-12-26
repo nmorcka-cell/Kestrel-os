@@ -50,7 +50,9 @@ Changed: Kestrel Sign replaces the certificate and install sections in Settings 
 
 New look: windows are one piece from title bar to edge with bigger buttons to hit, and Settings, Weather, Clock, Music, Reminders, Calendar, Toolbox, Voice Memos, Journal, Kestrel Store and Kestrel Sign share new cards, colored tiles and page headers.
 
-Fixed: the tinted backdrops from 4.5 were hidden behind a white layer inside apps and now show. Clock and Calculator buttons were nearly black in dark mode. Generated song covers no longer change color at each launch. Turning off the round exit button no longer removes the island and home bar line in apps. Tweaks that ask for `/usr/lib/libsubstrate.dylib` are now redirected; before, the new name didn't fit and they were left broken. Tweaks can be signed with a certificate that has no password.
+Removed: everything about zContainer and Zeus outside Credits. That is the old settings pages, the Zeus pages and Zeus as the JIT tool, the first-launch setup, the SideStore translation tool and the extra app icons. Settings > Advanced keeps the useful options.
+
+Fixed: Kestrel OS no longer offers zContainer's updates as its own; installing one would have replaced it. The tinted backdrops from 4.5 were hidden behind a white layer inside apps and now show. Clock and Calculator buttons were nearly black in dark mode. Generated song covers no longer change color at each launch. Turning off the round exit button no longer removes the island and home bar line in apps. Tweaks that ask for `/usr/lib/libsubstrate.dylib` are now redirected; before, the new name didn't fit and they were left broken. Tweaks can be signed with a certificate that has no password.
 
 ## 4.8
 

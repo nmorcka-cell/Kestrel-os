@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  Modified for Kestrel OS on 2026-12-26 (animated wallpaper).
 //  HomeScreenView.swift
@@ -16,7 +17,6 @@ struct HomeScreenView: View {
     @Environment(HomeScreenModel.self) private var model
     @Environment(HomeRouter.self) private var router
     @Environment(AppLaunchCoordinator.self) private var coordinator
-    @Environment(OnboardingModel.self) private var onboarding
     @Environment(SystemAppearance.self) private var systemAppearance
     @Namespace private var zoomNamespace
     /// Desktop parallax under an opening guest window
@@ -94,8 +94,7 @@ struct HomeScreenView: View {
                 && !model.hasFrontHostScreen
                 && !model.isCoveredByScreen
                 && model.searchPresence <= 0.9
-                && !model.isFolderShown
-                && !onboarding.coversHomeScreen)
+                && !model.isFolderShown)
             .padding(-2)
             .ignoresSafeArea()
 
@@ -106,9 +105,7 @@ struct HomeScreenView: View {
                 && model.searchPresence <= 0.9
                 && !desktopParallax)
 
-            if !onboarding.coversHomeScreen {
-                HomeAnimationOverlay(guestOnStage: desktopParallax)
-            }
+            HomeAnimationOverlay(guestOnStage: desktopParallax)
 
             // The Home Screen is laid out from the screen's top left corner,
             // as on iOS. A reader that covers the whole screen reads its safe
@@ -271,7 +268,7 @@ struct HomeScreenView: View {
         }
         .animation(HomeDesign.modeChange, value: model.isPickingSplitApp)
         .background {
-            HomeWindowAppearance(isDark: !(model.isCoveredByScreen || model.isCustomizing || onboarding.coversHomeScreen))
+            HomeWindowAppearance(isDark: !(model.isCoveredByScreen || model.isCustomizing))
         }
         .homePresentations(zoomNamespace: zoomNamespace)
         .homeRouting(router, onRoute: model.handle)

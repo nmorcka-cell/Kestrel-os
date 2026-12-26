@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  AppLaunchCoordinator.swift
 //  LiveContainerSwiftUI
@@ -1903,10 +1904,8 @@ extension AppLaunchCoordinator: LCAppModelDelegate {
     func jitLaunch(withPID pid: Int, withScript script: String?, app: LCAppModel) async {
         let appName = app.appInfo.displayName()
         let jitEnabler = JITEnablerType.current
-        if jitEnabler == .Zeus {
-            if !(await LCUtils.askZeusForJIT(withScript: script, pid: pid)) {
-                errorMessage = LCUtils.zeusMissingForJIT
-            }
+        if jitEnabler == .off {
+            errorMessage = LCUtils.jitIsOff
             return
         }
         if jitEnabler == .BuiltIn {

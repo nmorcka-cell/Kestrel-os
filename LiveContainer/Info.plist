@@ -83,7 +83,6 @@
 	<array>
 		<string>kestrelos</string>
 		<string>zcontainer</string>
-		<string>zeus</string>
 		<string>weixin</string>
 		<string>altstore-classic</string>
 		<string>hatch</string>
@@ -391,12 +390,5 @@
 			</dict>
 		</dict>
 	</array>
-	<key>ZeusCompanion</key>
-	<dict>
-		<key>Kind</key>
-		<string>zContainer</string>
-		<key>Protocol</key>
-		<integer>1</integer>
-	</dict>
 </dict>
 </plist>

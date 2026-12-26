@@ -39,7 +39,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .appManager: return "App Manager"
         case .jit: return "JIT"
         case .theming: return "Kestrel Studio (Themes)"
-        case .container: return "Apps Engine"
+        case .container: return "Advanced"
         case .update: return "Software Update"
         case .privacy: return "Privacy & Security"
         case .about: return "About"
@@ -66,7 +66,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .appManager: return "square.stack.3d.up.fill"
         case .jit: return "bolt.fill"
         case .theming: return "paintpalette.fill"
-        case .container: return "shippingbox.fill"
+        case .container: return "gearshape.2.fill"
         case .update: return "arrow.down.circle.fill"
         case .privacy: return "hand.raised.fill"
         case .about: return "info.circle"
@@ -94,7 +94,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .appManager: return "Data, identity and options for each installed app."
         case .jit: return "Faster code for the emulators and apps that need it."
         case .theming: return "Themes, icon packs, fonts and shapes."
-        case .container: return "Settings of zContainer, which runs your apps."
+        case .container: return "App windows, screen options, storage and repair."
         case .update: return "New versions of Kestrel OS."
         case .privacy: return "What Kestrel apps can use."
         }
@@ -117,7 +117,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .appManager: return .teal
         case .jit: return .yellow
         case .theming: return .pink
-        case .container: return .brown
+        case .container: return .gray
         case .update: return .gray
         }
     }
@@ -228,7 +228,11 @@ struct KSettingsDetail: View {
             case .display:
                 display
                 KDisplayFilterSection()
-            case .wallpaper: Section("Wallpaper") { KWallpaperPicker() }
+            case .wallpaper:
+                Section("Wallpaper") { KWallpaperPicker() }
+                Section {
+                    NavigationLink("Moving Wallpapers (.tendies)") { WallpaperSettingsView().settingsPageMargins().kPage() }
+                }
             case .homeScreen: homeScreen
             case .lockScreen:
                 lockScreen
@@ -258,18 +262,8 @@ struct KSettingsDetail: View {
             case .theming: KStudioPage()
             case .update: KSoftwareUpdatePage()
             case .container:
-                Section {
-                    containerLink("General", "gearshape", .general)
-                    containerLink("Appearance", "paintbrush", .appearance)
-                    containerLink("Home Screen Wallpaper & Tendies", "photo.stack", .wallpaper)
-                    containerLink("Animations", "wand.and.stars", .animation)
-                    containerLink("Apps", "square.grid.2x2", .apps)
-                    containerLink("Advanced", "wrench.and.screwdriver", .advanced)
-                    // Only for people who also use the Zeus app.
-                    if KSignSettingsSection.usesZeus { containerLink("Zeus App", "bolt.horizontal", .zeus) }
-                } footer: {
-                    Text("Signing, multitasking, tweaks, data folders and the other options of zContainer, the engine that runs your apps, now live here in Settings.")
-                }
+                EngineOptions()
+                    .environmentObject(DataManager.shared.model)
             case .privacy: privacy
             }
         }
@@ -291,17 +285,6 @@ struct KSettingsDetail: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func containerLink(_ title: String, _ symbol: String, _ page: SettingsPage) -> some View {
-        NavigationLink {
-            SettingsPageView(page: page)
-                .environmentObject(DataManager.shared.model)
-                .navigationTitle(title)
-                .kPage()
-        } label: {
-            Label(title, systemImage: symbol)
-        }
-    }
-
     @ViewBuilder private var about: some View {
         Section {
             HStack { Text("Name"); Spacer(); TextField("Name", text: $deviceName).multilineTextAlignment(.trailing) }
@@ -314,7 +297,7 @@ struct KSettingsDetail: View {
         Section {
             NavigationLink("Credits & Licenses") { CreditsApp() }
         } footer: {
-            Text("Kestrel OS is an app with its own original design, made to feel like the newest iPadOS. It runs real apps with zContainer and LiveContainer under the GNU AGPL v3.0.")
+            Text("Kestrel OS is an app with its own original design, made to feel like the newest iPadOS. It is free software under the GNU AGPL v3.0. Credits lists the projects it is built on.")
         }
     }
 

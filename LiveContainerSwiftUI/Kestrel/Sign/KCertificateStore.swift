@@ -15,7 +15,7 @@ final class KCertificateStore: ObservableObject {
     @Published private(set) var engineProblem: String?
 
     /// The engine's side: stores the certificate in use and tests it.
-    let engine = ZeusConnection()
+    let engine = EngineConnection()
     private var refreshing = false
 
     private init() {
@@ -31,7 +31,7 @@ final class KCertificateStore: ObservableObject {
         let hash = KP12.hash(file)
         if let known = certificates.first(where: { $0.fileHash == hash }) { throw KSignError.duplicate(known.name) }
         guard file.first == 0x30 else { throw KSignError.notCertificate }
-        guard let team = await ZeusCertificateImport.teamID(of: file, password: password), !team.isEmpty else {
+        guard let team = await EngineCertificateImport.teamID(of: file, password: password), !team.isEmpty else {
             throw KSignError.wrongPassword
         }
         let details = await Task.detached(priority: .userInitiated) { KP12.read(file, password: password) }.value

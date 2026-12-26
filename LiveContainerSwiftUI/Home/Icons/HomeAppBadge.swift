@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  HomeAppBadge.swift
 //  LiveContainerSwiftUI
@@ -23,7 +24,7 @@ struct HomeAppBadge: View {
                 .frame(minWidth: 26.4, minHeight: 26.4)
                 .background(Capsule().fill(Color(red: 1.0, green: 56.0 / 255.0, blue: 61.0 / 255.0)))
                 .offset(x: 11.3, y: -11.6)
-                .accessibilityLabel("有 \(count) 个更新")
+                .accessibilityLabel(count == 1 ? "1 update" : "\(count) updates")
         }
     }
 }

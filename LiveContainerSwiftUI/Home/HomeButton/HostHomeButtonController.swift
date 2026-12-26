@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  HostHomeButtonController.swift
 //  LiveContainerSwiftUI
@@ -38,7 +39,6 @@ final class HostHomeButtonController {
     private var window: HostHomeButtonWindow?
     private var buttonController: HostHomeButtonViewController?
     private weak var model: HomeScreenModel?
-    private weak var onboarding: OnboardingModel?
     private var dockSubscription: AnyCancellable?
     private var toggleObservation: NSKeyValueObservation?
     private var sceneObservers: [NSObjectProtocol] = []
@@ -47,9 +47,8 @@ final class HostHomeButtonController {
 
     /// Starts the button for the host's main scene. Called once
     /// from the root view; later calls only refresh the surface.
-    func start(model: HomeScreenModel, onboarding: OnboardingModel) {
+    func start(model: HomeScreenModel) {
         self.model = model
-        self.onboarding = onboarding
         if window == nil {
             installTouchWake()
             observeDock()
@@ -118,9 +117,6 @@ final class HostHomeButtonController {
         // independent of the switch. Everything else —
         // other apps, search, desktop, card switcher —
         // follows the switch.
-        if onboarding?.isPresented == true {
-            return false
-        }
         // Kestrel OS: hidden while the Kestrel desktop is in front.
         if #available(iOS 26.0, *), !KestrelBridge.shared.showContainer {
             return false
