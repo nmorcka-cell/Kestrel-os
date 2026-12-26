@@ -174,6 +174,7 @@ struct KestrelDesktopHost: View {
             OSRootView()
                 .modifier(KStudioFont())
         }
+        .modifier(KDisplayFilters())
         .sheet(item: $bridge.editingCustomWidget) { item in
             KCustomWidgetEditor(id: item.id)
         }

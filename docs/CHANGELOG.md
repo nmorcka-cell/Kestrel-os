@@ -1,8 +1,45 @@
 # Kestrel OS changelog
 
-Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice.
+Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
-## 4.2 (new in this release)
+## 4.3 (new in this release)
+
+1. Kestrel Island: a black pill at the top of running apps.
+2. Tap Kestrel Island to close the app and go home.
+3. Hold Kestrel Island to hide it until you close that app.
+4. Kestrel Island switch in Settings > Multitasking & Gestures.
+5. Toolbox app with 20 tools (each counted below).
+6. Unit converter (8 kinds of units).
+7. Tip and bill splitter.
+8. QR code maker with share and save.
+9. Code and text scanner with the camera.
+10. Level.
+11. Focus timer with breaks and a session count.
+12. Habit tracker with streaks.
+13. Countdowns to dates.
+14. Dice roller.
+15. Coin flip.
+16. Random number picker.
+17. Pick a random item from a list.
+18. Text counts (characters, words, sentences, lines, reading time).
+19. Text changes (uppercase, lowercase, title case, spaces, reverse, sort lines).
+20. Color mixer with hex and RGB.
+21. Device info (cores, memory, storage, battery, temperature, uptime).
+22. Clipboard history (50 items).
+23. Password maker.
+24. On-screen ruler (cm and inches).
+25. Morse code, with flashlight flashing.
+26. Base64, URL and hex encode and decode.
+27. Date calculator (days between, add days, age).
+28. Lap counter.
+29. Tally counter.
+30. Lock screen passcode (6 digits).
+31. Warm Screen filter.
+32. Warm Screen schedule (only at night).
+33. Grayscale filter.
+34. Extra Dim.
+
+## 4.2
 
 1. Home bar line at the bottom of running apps: swipe up to go home.
 2. Swipe up and hold on the home bar to open the app switcher.
@@ -169,4 +206,4 @@ Every line is a real, separate feature you can see or use. Small variations of o
 157. Credits and licenses.
 158. One-app-ID build (KestrelOS-1AppID.ipa).
 
-Total so far: 158 features. 4.2 added 30 of them.
+Total so far: 191 features (158 through 4.2, plus 33 new in 4.3; line 5 of 4.3 introduces the Toolbox and isn't counted on its own).

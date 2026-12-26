@@ -83,6 +83,10 @@ struct OSRootView: View {
                 ZStack {
                     WallpaperView(index: wallpaper).ignoresSafeArea()
                     LockScreen()
+                    if os.askingPasscode {
+                        KPasscodePad()
+                            .transition(.opacity)
+                    }
                 }
                 .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .top).combined(with: .opacity)))
                 .zIndex(9)
@@ -114,7 +118,7 @@ struct OSRootView: View {
             didBoot = true
             _ = SystemClock.launchDate
             _ = KBattery.shared
-            if lockAtLaunch {
+            if lockAtLaunch || KPasscode.isSet {
                 os.boot()
             } else {
                 os.isBooting = false

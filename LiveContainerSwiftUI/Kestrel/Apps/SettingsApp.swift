@@ -103,7 +103,7 @@ struct SettingsApp: View {
                         KestrelLogo(size: 54)
                         VStack(alignment: .leading) {
                             Text(deviceName).font(.title3.weight(.semibold))
-                            Text("Kestrel OS 4.2").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Kestrel OS 4.3").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .tag(KSettingsPage.about)
@@ -177,10 +177,14 @@ struct KSettingsDetail: View {
         Form {
             switch page {
             case .general, .about: about
-            case .display: display
+            case .display:
+                display
+                KDisplayFilterSection()
             case .wallpaper: Section("Wallpaper") { KWallpaperPicker() }
             case .homeScreen: homeScreen
-            case .lockScreen: lockScreen
+            case .lockScreen:
+                lockScreen
+                KPasscodeSection()
             case .controlCenter: controlCenter
             case .notifications: notifications
             case .focus: focus
@@ -226,7 +230,7 @@ struct KSettingsDetail: View {
     @ViewBuilder private var about: some View {
         Section {
             HStack { Text("Name"); Spacer(); TextField("Name", text: $deviceName).multilineTextAlignment(.trailing) }
-            row("Software", "Kestrel OS 4.2")
+            row("Software", "Kestrel OS 4.3")
             row("Runs on", "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
             row("Model", UIDevice.current.model)
             row("Battery", "\(battery.percent)%")

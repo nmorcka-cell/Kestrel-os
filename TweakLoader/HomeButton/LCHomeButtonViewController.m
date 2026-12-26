@@ -5,6 +5,7 @@
 #import "../../LiveContainer/utils.h"
 
 static NSInteger LCKestrelHomeBarStyle(void);
+static BOOL LCKestrelIslandOn(void);
 #import <objc/message.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -69,6 +70,8 @@ static const CGFloat LCHomeButtonFlingCarry = 0.12;
 @property (nonatomic, nullable) UIView *barLine;
 @property (nonatomic) BOOL barHeld;
 @property (nonatomic) NSUInteger barGeneration;
+// Kestrel OS 4.3: Kestrel Island, a pill at the top of the app.
+@property (nonatomic, nullable) UIView *island;
 @end
 
 @implementation LCHomeButtonViewController
@@ -121,6 +124,71 @@ static const CGFloat LCHomeButtonFlingCarry = 0.12;
         self.barStrip = strip;
         self.barLine = line;
     }
+    if (LCKestrelIslandOn()) {
+        [self addIsland];
+    }
+}
+
+static BOOL LCKestrelIslandOn(void) {
+    id value = [NSUserDefaults.lcSharedDefaults objectForKey:@"KestrelIslandOn"];
+    return value ? [value boolValue] : YES;
+}
+
+// Kestrel Island: tap to close the app and go home; hold to hide it until
+// this app closes (the next app shows it again).
+- (void)addIsland {
+    UIView *pill = [[UIView alloc] initWithFrame:CGRectZero];
+    pill.backgroundColor = UIColor.blackColor;
+    pill.layer.cornerRadius = 17;
+    pill.layer.cornerCurve = kCACornerCurveContinuous;
+    pill.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.12].CGColor;
+    pill.layer.borderWidth = 0.5;
+    pill.accessibilityLabel = @"Close app";
+    pill.isAccessibilityElement = YES;
+    UIImageView *mark = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"xmark" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:11 weight:UIImageSymbolWeightSemibold]]];
+    mark.tintColor = [UIColor colorWithWhite:1 alpha:0.55];
+    mark.tag = 41;
+    [pill addSubview:mark];
+    [pill addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(islandTapped)]];
+    UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(islandHeld:)];
+    hold.minimumPressDuration = 0.5;
+    [pill addGestureRecognizer:hold];
+    [self.view addSubview:pill];
+    self.island = pill;
+}
+
+- (void)layoutIsland {
+    if (!self.island || self.island.hidden) {
+        return;
+    }
+    CGFloat width = 126, height = 34;
+    CGFloat top = MAX(6, self.view.safeAreaInsets.top > 30 ? 8 : 6);
+    self.island.frame = CGRectMake((self.view.bounds.size.width - width) / 2, top, width, height);
+    UIView *mark = [self.island viewWithTag:41];
+    mark.center = CGPointMake(width / 2, height / 2);
+}
+
+- (void)islandTapped {
+    [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium] impactOccurred];
+    [UIView animateWithDuration:0.18 animations:^{
+        self.island.transform = CGAffineTransformMakeScale(1.25, 1.1);
+    } completion:^(BOOL finished) {
+        self.island.transform = CGAffineTransformIdentity;
+        if (self.pressHandler) self.pressHandler();
+    }];
+}
+
+- (void)islandHeld:(UILongPressGestureRecognizer *)recognizer {
+    if (recognizer.state != UIGestureRecognizerStateBegan) {
+        return;
+    }
+    [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
+    [UIView animateWithDuration:0.25 animations:^{
+        self.island.alpha = 0;
+        self.island.transform = CGAffineTransformMakeScale(0.4, 0.4);
+    } completion:^(BOOL finished) {
+        self.island.hidden = YES;
+    }];
 }
 
 static NSInteger LCKestrelHomeBarStyle(void) {
@@ -209,6 +277,7 @@ static NSInteger LCKestrelHomeBarStyle(void) {
         self.button.center = [self.currentPlacement centerInArea:self.restingArea];
     }
     [self layoutBar];
+    [self layoutIsland];
 }
 
 // Turning an iPad all the way round keeps the view's size, so it isn't laid

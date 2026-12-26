@@ -7,7 +7,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
     case apps, perch, settings, credits
     case files, photos, camera, music, browser, notes, calculator, clock
     case weather, reminders, calendar, journal, memos, maps, translate
-    case assistant, studio, preview
+    case assistant, studio, preview, toolbox
 
     var id: String { rawValue }
 
@@ -35,6 +35,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .assistant: return "Kestrel Assist"
         case .studio: return "Image Studio"
         case .preview: return "Preview"
+        case .toolbox: return "Toolbox"
         }
     }
 
@@ -62,6 +63,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .assistant: return "sparkles"
         case .studio: return "paintpalette.fill"
         case .preview: return "doc.richtext.fill"
+        case .toolbox: return "wrench.and.screwdriver.fill"
         }
     }
 
@@ -90,6 +92,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .assistant: return [c(0.40, 0.55, 1.00), c(0.95, 0.40, 0.85)]
         case .studio: return [c(1.00, 0.55, 0.30), c(0.45, 0.30, 0.95)]
         case .preview: return [c(0.55, 0.80, 1.00), c(0.30, 0.50, 0.75)]
+        case .toolbox: return [c(0.95, 0.60, 0.20), c(0.80, 0.35, 0.15)]
         }
     }
 
@@ -97,7 +100,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
     var category: String {
         switch self {
         case .apps, .perch, .credits: return "Containers"
-        case .settings, .clock, .calculator, .translate, .files: return "Utilities"
+        case .settings, .clock, .calculator, .translate, .files, .toolbox: return "Utilities"
         case .notes, .reminders, .calendar, .journal, .preview: return "Productivity"
         case .photos, .camera, .studio, .memos: return "Creativity"
         case .music, .browser, .maps, .weather: return "Information & Entertainment"
@@ -246,6 +249,9 @@ final class OSState: ObservableObject {
 
     @Published var isBooting = true
     @Published var isLocked = true
+    /// Kestrel OS 4.3: the passcode pad shows over the lock screen.
+    @Published var askingPasscode = false
+    var passcodeAccepted = false
 
     // Windows, in stacking order: the last one is in front.
     @Published var windows: [KWindow] = []
@@ -313,6 +319,12 @@ final class OSState: ObservableObject {
     }
 
     func unlock() {
+        if KPasscode.isSet && !passcodeAccepted {
+            withAnimation(.snappy) { askingPasscode = true }
+            return
+        }
+        passcodeAccepted = false
+        askingPasscode = false
         withAnimation(.spring(response: 0.5, dampingFraction: 0.9)) {
             isLocked = false
             customizingLock = false

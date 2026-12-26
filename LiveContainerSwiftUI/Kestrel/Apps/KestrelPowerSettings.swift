@@ -40,6 +40,7 @@ enum KExitButton {
 @available(iOS 26.0, *)
 struct KExitButtonSection: View {
     @State private var style = KExitButton.style
+    @State private var islandOn = (LCUtils.appGroupUserDefault.object(forKey: "KestrelIslandOn") as? Bool) ?? true
     @State private var restored = false
 
     var body: some View {
@@ -58,10 +59,14 @@ struct KExitButtonSection: View {
             } label: {
                 Label(restored ? "Turned on in every app" : "Turn On in Every App", systemImage: "rectangle.bottomhalf.inset.filled")
             }
+            Toggle("Kestrel Island", isOn: Binding(get: { islandOn }, set: { on in
+                islandOn = on
+                LCUtils.appGroupUserDefault.set(on, forKey: "KestrelIslandOn")
+            }))
         } header: {
             Text("Going Home")
         } footer: {
-            Text("Home Bar Line: swipe up on the line at the bottom of an app to go home, or swipe up and hold to switch apps. Round Button: tap to go home, hold to close every app, double-tap to switch apps. Off: nothing shows. Whatever you pick, a three-finger tap inside an app brings the round button back, and Control Center has an Exit Button control. Reopen an app after changing this.")
+            Text("Home Bar Line: swipe up on the line at the bottom of an app to go home, or swipe up and hold to switch apps. Round Button: tap to go home, hold to close every app, double-tap to switch apps. Off: nothing shows. Kestrel Island: a small black pill at the top of an app. Tap it to close the app and go home; hold it to hide it until you close that app. Whatever you pick, a three-finger tap inside an app brings the round button back, and Control Center has an Exit Button control. Reopen an app after changing this.")
         }
     }
 }
