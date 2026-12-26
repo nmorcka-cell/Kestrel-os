@@ -159,9 +159,10 @@ static NSInteger LCKestrelHomeBarStyle(void) {
             });
             break;
         }
-        case UIGestureRecognizerStateChanged:
+        case UIGestureRecognizerStateChanged: {
             self.barLine.transform = CGAffineTransformMakeTranslation(0, -MIN(up, 60) * 0.5);
             break;
+        }
         case UIGestureRecognizerStateEnded: {
             self.barGeneration += 1;
             CGFloat speed = -[pan velocityInView:self.view].y;
@@ -176,11 +177,12 @@ static NSInteger LCKestrelHomeBarStyle(void) {
             break;
         }
         case UIGestureRecognizerStateCancelled:
-        case UIGestureRecognizerStateFailed:
+        case UIGestureRecognizerStateFailed: {
             self.barGeneration += 1;
             self.barHeld = NO;
             [UIView animateWithDuration:0.25 animations:^{ self.barLine.transform = CGAffineTransformIdentity; }];
             break;
+        }
         default:
             break;
     }
