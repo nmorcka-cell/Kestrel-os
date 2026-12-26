@@ -63,3 +63,8 @@ enum DataManager { struct S { let model = FakeModel() }; static let shared = S()
         }
     }
 }
+enum KFileKind { static func isMovie(_ url: URL) -> Bool { false } }
+struct KExitButtonSection: View { var body: some View { EmptyView() } }
+@MainActor final class KControlCenterStore { static let shared = KControlCenterStore(); func reset() {} }
+struct KSE: Identifiable { let id = 0; let name = "Web" }
+enum KBrowserSearch { static let engines: [(name: String, url: String)] = [("Web", "")] }
