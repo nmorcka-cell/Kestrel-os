@@ -66,7 +66,6 @@ struct ControlCenterView: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $page)
         .scrollIndicators(.hidden)
-        .scrollClipDisabled()
     }
 
     private var bottomBar: some View {

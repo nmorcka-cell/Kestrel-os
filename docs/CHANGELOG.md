@@ -2,7 +2,47 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
-## 4.7 (new in this release)
+## 4.8
+
+1. App Library, with folders by kind for Kestrel's own and installed apps.
+2. Recently Added folder.
+3. Suggestions folder from the apps you use.
+4. App Library search.
+5. A to Z app list with a letter strip.
+6. Open the App Library with a swipe in from the right edge of the Home Screen.
+7. Exposé moves your real, live windows into place instead of showing icons.
+8. Swipe a window up in Exposé to close it.
+9. Tile All in Exposé lays windows side by side.
+10. Press and hold a window in Exposé for its window menu.
+11. Themes: nine Kestrel looks that set wallpaper, icons, glass, colors and clock together.
+12. Live theme preview of the Home Screen and Lock Screen before you use it.
+13. Animated wallpapers on the Home Screen and Lock Screen.
+14. Animation speed.
+15. Theme maker with a live preview.
+16. Save the look you have now as a theme.
+17. Undo the last theme.
+18. Saved lock screens to switch between.
+19. Any color for the lock screen clock.
+20. Lock screen clock size.
+21. Three more clock fonts: Wide, Heavy and Slanted.
+22. Date choices on the lock screen, or no date.
+23. Your own words under the clock.
+24. Reminders lock screen widget.
+25. Notifications lock screen widget.
+26. Time Until Charged lock screen widget.
+27. Pick what both lock screen buttons do.
+28. Dim the lock screen wallpaper.
+29. Blur the lock screen wallpaper.
+30. Control Center pages.
+31. Small and wide controls, and a full-width music player.
+32. Drag controls to rearrange them.
+33. Searchable gallery of controls to add.
+34. The big Control Center pieces can be moved and removed too.
+35. Eight new controls: App Library, Themes, Animated Wallpaper, Notifications, Files, Glide, Toolbox and Kestrel Store.
+
+Fixed: the lock screen camera button no longer opens Camera behind the passcode pad.
+
+## 4.7
 
 1. Kestrel OS looks for a new version by itself when you open it (with your GitHub token saved).
 2. Update Now opens SideStore with the update, which installs over your copy and keeps your apps and data.

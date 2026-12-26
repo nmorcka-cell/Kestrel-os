@@ -65,6 +65,9 @@ like iOS 26.
     `KestrelSoftwareUpdate.swift`, `KestrelStudio.swift`, `KestrelSystemExtras.swift`).
   - `Icons/`: icon artwork (`KArt-<app id>.png` and `-fg.png` with a clear background), made
     by `Scripts/icons/draw.py`. A new Kestrel app needs both files.
+  - `Library/` (App Library), `Studio/` (themes, `KLiveWallpaper`), `LockScreen/`,
+    `ControlCenter/` (`KControl` lists the controls, `KControlRunner` runs them) and
+    `OS/Expose.swift`, all from 4.8.
   - `Home/`: Kestrel items on zContainer's Home Screen (`KestrelHomeApps.swift` lists which
     Kestrel apps appear), custom widgets, page-turn effects.
   - `Perch/`: the Sileo-style tweak store and its Terminal.

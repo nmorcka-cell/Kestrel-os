@@ -1,3 +1,11 @@
+Kestrel OS 4.8: a big visual update.
+
+- **App Library:** all your apps in folders, with search and an A to Z list. Tap its icon or swipe in from the right edge of the Home Screen.
+- **Kestrel Studio 2.0:** themes with a live preview, animated wallpapers and a theme maker (Settings > Kestrel Studio).
+- **Exposé:** your real windows move into place. Swipe one up to close it.
+- **Lock Screen 2.0:** saved lock screens, any clock color and size, your own words, new widgets and your choice of buttons. Press and hold the clock.
+- **Control Center Pro:** pages, small and wide controls, and drag to rearrange. Tap the sliders button at the bottom, or press and hold a control.
+
 Kestrel OS 4.7: updates from inside Kestrel OS.
 
 - **Automatic updates:** with your GitHub token saved in Settings > Software Update, Kestrel OS looks for a new version when you open it and opens SideStore with it. Tap Install there. It goes over your copy, so your apps and data stay.
