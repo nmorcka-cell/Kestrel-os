@@ -1,0 +1,10 @@
+name: UI preview
+on: { push: { branches: [ ui-preview ] } }
+permissions: { contents: write }
+jobs:
+  shots:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - run: bash Preview/run.sh
