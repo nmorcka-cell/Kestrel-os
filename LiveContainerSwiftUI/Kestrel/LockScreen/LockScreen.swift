@@ -3,7 +3,7 @@ import SwiftUI
 /// Lock screen clock fonts.
 @available(iOS 26.0, *)
 enum KLockFont: Int, CaseIterable, Identifiable {
-    case rounded, classic, serif, mono, condensed, thin
+    case rounded, classic, serif, mono, condensed, thin, wide, black, slanted
 
     var id: Int { rawValue }
 
@@ -15,6 +15,9 @@ enum KLockFont: Int, CaseIterable, Identifiable {
         case .mono: return "Mono"
         case .condensed: return "Tall"
         case .thin: return "Light"
+        case .wide: return "Wide"
+        case .black: return "Heavy"
+        case .slanted: return "Slanted"
         }
     }
 
@@ -26,6 +29,9 @@ enum KLockFont: Int, CaseIterable, Identifiable {
         case .mono: return .system(size: size, weight: .medium, design: .monospaced)
         case .condensed: return .system(size: size, weight: .heavy).width(.compressed)
         case .thin: return .system(size: size, weight: .thin, design: .rounded)
+        case .wide: return .system(size: size, weight: .semibold).width(.expanded)
+        case .black: return .system(size: size, weight: .black, design: .rounded)
+        case .slanted: return .system(size: size, weight: .light, design: .serif).italic()
         }
     }
 }
@@ -35,12 +41,19 @@ enum KLockFont: Int, CaseIterable, Identifiable {
 enum KLockColor {
     static let colors: [Color] = [.white, Color(red: 1, green: 0.85, blue: 0.55), Color(red: 0.6, green: 0.9, blue: 1),
                                   Color(red: 1, green: 0.6, blue: 0.75), Color(red: 0.7, green: 1, blue: 0.7), .black]
+    /// Stands for the color made in the color picker.
+    static let custom = 99
+
+    static func color(_ index: Int) -> Color {
+        if index == custom { return KHex.color(UserDefaults.standard.string(forKey: KLockLook.customColorKey) ?? "FFFFFF") }
+        return colors[min(max(index, 0), colors.count - 1)]
+    }
 }
 
 /// Widgets the lock screen can show under the clock.
 @available(iOS 26.0, *)
 enum KLockWidget: String, CaseIterable, Identifiable {
-    case weather, battery, nextAlarm, screenTime, focus
+    case weather, battery, nextAlarm, screenTime, focus, reminders, notifications, timeToFull
 
     var id: String { rawValue }
 
@@ -51,6 +64,9 @@ enum KLockWidget: String, CaseIterable, Identifiable {
         case .nextAlarm: return "Next Alarm"
         case .screenTime: return "Screen Time"
         case .focus: return "Focus"
+        case .reminders: return "Reminders to Do"
+        case .notifications: return "Notifications"
+        case .timeToFull: return "Time Until Charged"
         }
     }
 }
@@ -65,13 +81,20 @@ struct LockScreen: View {
     @AppStorage(SettingsKey.lockFont) private var lockFont = 0
     @AppStorage(SettingsKey.lockColor) private var lockColor = 0
     @AppStorage(SettingsKey.lockClockTop) private var clockLow = false
+    @AppStorage(KLockLook.customColorKey) private var customColor = "FFFFFF"
+    @AppStorage(KLockLook.scaleKey) private var clockScale = 1.0
+    @AppStorage(KLockLook.dateKey) private var dateStyle = 0
+    @AppStorage(KLockLook.messageKey) private var message = ""
+    @AppStorage(KLockLook.leftKey) private var left = KControl.flashlight.rawValue
+    @AppStorage(KLockLook.rightKey) private var right = KControl.camera.rawValue
     @State private var drag: CGFloat = 0
 
     private var clockStyle: LockClockStyle { LockClockStyle(rawValue: lockClock) ?? .frosted }
     private var notes: [KNote] { Array(store.notes.prefix(4)) }
     /// The clock is big while nothing sits under it, and makes room for
     /// notifications and music, like the adaptive clock.
-    private var clockSize: CGFloat { notes.isEmpty && music.current == nil ? 190 : 124 }
+    private var clockSize: CGFloat { notes.isEmpty && music.current == nil ? 190 * clockScale : 124 * clockScale }
+    private var clockColor: Color { lockColor == KLockColor.custom ? KHex.color(customColor) : KLockColor.color(lockColor) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -81,13 +104,24 @@ struct LockScreen: View {
 
             TimelineView(.periodic(from: .now, by: 1)) { context in
                 VStack(spacing: 0) {
-                    Text(context.date, format: .dateTime.weekday(.wide).month(.wide).day())
-                        .font(.title3.weight(.semibold))
+                    if dateStyle != 2 {
+                        Text(context.date, format: dateStyle == 1
+                             ? .dateTime.weekday(.abbreviated).month(.abbreviated).day()
+                             : .dateTime.weekday(.wide).month(.wide).day())
+                            .font(.title3.weight(.semibold))
+                    }
                     LockClockText(text: TimeText.time(context.date, use24h: use24h),
                                   size: clockSize,
                                   style: clockStyle,
                                   font: KLockFont(rawValue: lockFont) ?? .rounded,
-                                  color: KLockColor.colors[min(max(lockColor, 0), KLockColor.colors.count - 1)])
+                                  color: clockColor)
+                    if !message.isEmpty {
+                        Text(message)
+                            .font(.title3.weight(.medium))
+                            .multilineTextAlignment(.center)
+                            .lineLimit(2)
+                            .shadow(color: .black.opacity(0.3), radius: 6)
+                    }
                 }
                 .foregroundStyle(.white)
             }
@@ -137,10 +171,7 @@ struct LockScreen: View {
             Spacer(minLength: 12)
 
             HStack {
-                GlassCircleButton(symbol: os.flashlightOn ? "flashlight.on.fill" : "flashlight.off.fill", size: 56, isOn: os.flashlightOn, onTint: .yellow) {
-                    os.flashlightOn.toggle()
-                }
-                .accessibilityLabel("Flashlight")
+                lockButton(left)
                 Spacer()
                 Button {
                     os.unlock()
@@ -155,11 +186,7 @@ struct LockScreen: View {
                 }
                 .buttonStyle(.plain)
                 Spacer()
-                GlassCircleButton(symbol: "camera.fill", size: 56) {
-                    os.unlock()
-                    os.open(.camera)
-                }
-                .accessibilityLabel("Camera")
+                lockButton(right)
             }
             .frame(maxWidth: 620)
             .padding(.horizontal, 36)
@@ -177,8 +204,7 @@ struct LockScreen: View {
                     if value.translation.height < -120 || value.predictedEndTranslation.height < -300 {
                         os.unlock()
                     } else if value.translation.width < -150 {
-                        os.unlock()
-                        os.open(.camera)
+                        KControlRunner.run(.camera)
                     }
                     withAnimation(.spring()) { drag = 0 }
                 }
@@ -186,6 +212,21 @@ struct LockScreen: View {
         .sheet(isPresented: $os.customizingLock) {
             KLockCustomizer()
                 .presentationDetents([.medium, .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        }
+    }
+
+    /// A round button at the bottom, picked in Customize.
+    @ViewBuilder
+    private func lockButton(_ name: String) -> some View {
+        if let control = KControl(rawValue: name) {
+            GlassCircleButton(symbol: control == .flashlight && !os.flashlightOn ? "flashlight.off.fill" : control.symbol, size: 56,
+                              isOn: KControlRunner.isOn(control), onTint: control == .flashlight ? .yellow : .accentColor) {
+                KControlRunner.run(control)
+            }
+            .accessibilityLabel(control.name)
+        } else {
+            Color.clear.frame(width: 56, height: 56)
         }
     }
 }
@@ -236,9 +277,12 @@ struct LockWidgets: View {
     var body: some View {
         let widgets = picked.split(separator: ",").compactMap { KLockWidget(rawValue: String($0)) }
         GlassEffectContainer(spacing: 10) {
-            HStack(spacing: 10) {
-                ForEach(widgets) { widget in
-                    pill(for: widget)
+            // Two rows when they don't fit across, as on a small iPhone.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { ForEach(widgets) { pill(for: $0) } }
+                VStack(spacing: 10) {
+                    HStack(spacing: 10) { ForEach(widgets.prefix((widgets.count + 1) / 2)) { pill(for: $0) } }
+                    HStack(spacing: 10) { ForEach(widgets.dropFirst((widgets.count + 1) / 2)) { pill(for: $0) } }
                 }
             }
         }
@@ -263,6 +307,16 @@ struct LockWidgets: View {
             if let focus = os.focus {
                 pill(symbol: focus.symbol, text: focus.name, multicolor: false)
             }
+        case .reminders:
+            let open = KReminderStore.shared.items.filter { !$0.done }.count
+            pill(symbol: "checklist", text: open == 0 ? "All done" : "\(open) to do", multicolor: false)
+        case .notifications:
+            let count = KNotificationStore.shared.notes.count
+            if count > 0 { pill(symbol: "bell.fill", text: "\(count)", multicolor: false) }
+        case .timeToFull:
+            if let minutes = battery.minutesToFull {
+                pill(symbol: "bolt.fill", text: "\(minutes) min to full", multicolor: false)
+            }
         }
     }
 
@@ -270,7 +324,7 @@ struct LockWidgets: View {
         HStack(spacing: 6) {
             Image(systemName: symbol)
                 .symbolRenderingMode(multicolor ? .multicolor : .monochrome)
-            Text(text).monospacedDigit()
+            Text(text).monospacedDigit().lineLimit(1)
         }
         .font(.subheadline.weight(.semibold))
         .foregroundStyle(.white)
@@ -313,93 +367,5 @@ struct KLockNowPlaying: View {
         .foregroundStyle(.white)
         .padding(16)
         .kestrelGlass(RoundedRectangle(cornerRadius: 28, style: .continuous))
-    }
-}
-
-/// Customize the lock screen: clock font, color, glass and widgets.
-@available(iOS 26.0, *)
-struct KLockCustomizer: View {
-    @Environment(\.dismiss) private var dismiss
-    @AppStorage(SettingsKey.lockClock) private var lockClock = 0
-    @AppStorage(SettingsKey.lockFont) private var lockFont = 0
-    @AppStorage(SettingsKey.lockColor) private var lockColor = 0
-    @AppStorage(SettingsKey.lockClockTop) private var clockLow = false
-    @AppStorage(SettingsKey.lockWidgets) private var picked = "weather,battery,nextAlarm"
-    @AppStorage(SettingsKey.wallpaper) private var wallpaper = 0
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    ZStack {
-                        WallpaperView(index: wallpaper)
-                        LockClockText(text: "9:41", size: 80,
-                                      style: LockClockStyle(rawValue: lockClock) ?? .frosted,
-                                      font: KLockFont(rawValue: lockFont) ?? .rounded,
-                                      color: KLockColor.colors[min(max(lockColor, 0), KLockColor.colors.count - 1)])
-                    }
-                    .frame(height: 160)
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                    .listRowInsets(EdgeInsets())
-                }
-                Section("Clock") {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 10) {
-                            ForEach(KLockFont.allCases) { font in
-                                Button {
-                                    lockFont = font.rawValue
-                                } label: {
-                                    VStack {
-                                        Text("12").font(font.font(size: 30))
-                                        Text(font.name).font(.caption)
-                                    }
-                                    .frame(width: 70, height: 70)
-                                    .background(RoundedRectangle(cornerRadius: 12).fill(lockFont == font.rawValue ? Color.accentColor.opacity(0.25) : Color.secondary.opacity(0.12)))
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                    HStack {
-                        Text("Color")
-                        Spacer()
-                        ForEach(KLockColor.colors.indices, id: \.self) { i in
-                            Circle().fill(KLockColor.colors[i])
-                                .frame(width: 26, height: 26)
-                                .overlay(Circle().stroke(Color.accentColor, lineWidth: lockColor == i ? 3 : 0))
-                                .onTapGesture { lockColor = i }
-                        }
-                    }
-                    Picker("Look", selection: $lockClock) {
-                        ForEach(LockClockStyle.allCases) { style in
-                            Text(style.name).tag(style.rawValue)
-                        }
-                    }
-                    Toggle("Clock lower on the screen", isOn: $clockLow)
-                }
-                Section("Widgets") {
-                    ForEach(KLockWidget.allCases) { widget in
-                        Toggle(widget.name, isOn: Binding(
-                            get: { picked.split(separator: ",").contains(Substring(widget.rawValue)) },
-                            set: { on in
-                                var list = picked.split(separator: ",").map(String.init)
-                                list.removeAll { $0 == widget.rawValue }
-                                if on { list.append(widget.rawValue) }
-                                picked = list.joined(separator: ",")
-                            }))
-                    }
-                }
-                Section("Wallpaper") {
-                    KWallpaperPicker()
-                }
-            }
-            .navigationTitle("Customize Lock Screen")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                }
-            }
-        }
     }
 }

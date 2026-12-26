@@ -1,4 +1,5 @@
 //
+//  Modified for Kestrel OS on 2026-12-26 (animated wallpaper).
 //  HomeScreenView.swift
 //  LiveContainerSwiftUI
 //
