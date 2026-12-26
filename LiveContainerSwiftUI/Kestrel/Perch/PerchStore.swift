@@ -63,7 +63,7 @@ struct PerchStaged: Identifiable {
 
 @available(iOS 26.0, *)
 enum PerchTab: Hashable {
-    case browse, sources, installed, terminal
+    case browse, sources, installed, terminal, local
 }
 
 @available(iOS 26.0, *)
@@ -293,6 +293,49 @@ final class PerchStore: ObservableObject {
             }.value
         } catch {
             try? FileManager.default.removeItem(at: staging)
+            throw error
+        }
+    }
+
+    /// Prepares a .deb or .dylib picked in Files, for the same install
+    /// sheet as a repo tweak.
+    func prepareLocal(_ picked: URL) async throws -> PerchStaged {
+        guard working == nil else { throw PerchError("Perch is already working on another tweak.") }
+        let ext = picked.pathExtension.lowercased()
+        guard ext == "deb" || ext == "dylib" else {
+            throw PerchError("Pick a .deb or a .dylib file.")
+        }
+        working = "local"
+        defer { working = nil }
+        let fm = FileManager.default
+        let staging = fm.temporaryDirectory
+            .appendingPathComponent("Perch", isDirectory: true)
+            .appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+        let scoped = picked.startAccessingSecurityScopedResource()
+        defer { if scoped { picked.stopAccessingSecurityScopedResource() } }
+        let name = picked.deletingPathExtension().lastPathComponent
+        let package = PerchPackage(identifier: "local." + Self.safeName(name).lowercased(), name: name, version: "local",
+                                   summary: "Installed from Files", details: "", author: nil, maintainer: nil,
+                                   section: "Tweaks", depends: nil, architecture: nil, filename: picked.lastPathComponent,
+                                   size: nil, icon: nil, depiction: nil, tags: nil, repoURL: "file://local", downloadBase: "file://local")
+        do {
+            if ext == "deb" {
+                let deb = staging.appendingPathComponent("package.deb")
+                try fm.copyItem(at: picked, to: deb)
+                return try await Task.detached(priority: .userInitiated) {
+                    try PerchFetcher.inspectDeb(deb, package: package, staging: staging)
+                }.value
+            }
+            let folder = staging.appendingPathComponent("root/Library/MobileSubstrate/DynamicLibraries", isDirectory: true)
+            try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+            let dylib = folder.appendingPathComponent(picked.lastPathComponent)
+            try fm.copyItem(at: picked, to: dylib)
+            return try await Task.detached(priority: .userInitiated) {
+                PerchStaged(package: package, folder: staging, tweaks: [PerchFetcher.inspectLocalTweak(dylib)], apps: [], notes: [])
+            }.value
+        } catch {
+            try? fm.removeItem(at: staging)
             throw error
         }
     }
@@ -595,6 +638,14 @@ enum PerchFetcher {
         let deb = staging.appendingPathComponent("package.deb")
         try? fm.removeItem(at: deb)
         try fm.moveItem(at: temp, to: deb)
+        return try inspectDeb(deb, package: package, staging: staging)
+    }
+
+    /// Unpacks a .deb already in the staging folder and finds the app
+    /// tweaks and apps in it. Used for repo downloads and for .deb files
+    /// picked in Files.
+    static func inspectDeb(_ deb: URL, package: PerchPackage, staging: URL) throws -> PerchStaged {
+        let fm = FileManager.default
         let root = staging.appendingPathComponent("root", isDirectory: true)
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
         _ = try PerchArchive.unpackDeb(atPath: deb.path, toFolder: root.path)
@@ -671,6 +722,11 @@ enum PerchFetcher {
             }
         }
         return apps
+    }
+
+    /// Looks at a .dylib picked in Files the way a repo tweak is looked at.
+    static func inspectLocalTweak(_ file: URL) -> PerchStagedTweak {
+        inspectTweak(file)
     }
 
     private static func inspectTweak(_ file: URL) -> PerchStagedTweak {

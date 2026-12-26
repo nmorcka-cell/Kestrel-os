@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26: the idle exit button dims instead of hiding.
 #import "LCHomeButtonViewController.h"
 #import "LCHomeButtonPlacement.h"
 #import "LCHomeButtonView.h"
@@ -276,12 +277,10 @@ static const CGFloat LCHomeButtonFlingCarry = 0.12;
                               delay:0
                             options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
                          animations:^{
-            controller.button.alpha = 0;
-        } completion:^(BOOL finished) {
-            if (controller.dimmingGeneration == generation) {
-                controller.button.hidden = YES;
-            }
-        }];
+            // Kestrel OS: the idle button dims but stays on screen and
+            // tappable, so it can't be lost.
+            controller.button.alpha = 0.3;
+        } completion:nil];
     });
 }
 

@@ -6,7 +6,7 @@ import Charts
 enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
     case general, display, wallpaper, homeScreen, lockScreen, controlCenter
     case notifications, focus, screenTime, battery, sounds, multitasking
-    case accessibility, search, apps, privacy, about
+    case accessibility, search, apps, appManager, jit, privacy, about
 
     var id: String { rawValue }
 
@@ -27,6 +27,8 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .accessibility: return "Accessibility"
         case .search: return "Search"
         case .apps: return "Apps & Signing"
+        case .appManager: return "App Manager"
+        case .jit: return "JIT"
         case .privacy: return "Privacy & Security"
         case .about: return "About"
         }
@@ -49,6 +51,8 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .accessibility: return "accessibility"
         case .search: return "magnifyingglass"
         case .apps: return "signature"
+        case .appManager: return "square.stack.3d.up.fill"
+        case .jit: return "bolt.fill"
         case .privacy: return "hand.raised.fill"
         case .about: return "info.circle"
         }
@@ -68,6 +72,8 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .multitasking: return .orange
         case .accessibility: return .blue
         case .apps: return .purple
+        case .appManager: return .teal
+        case .jit: return .yellow
         }
     }
 }
@@ -91,7 +97,7 @@ struct SettingsApp: View {
                         KestrelLogo(size: 54)
                         VStack(alignment: .leading) {
                             Text(deviceName).font(.title3.weight(.semibold))
-                            Text("Kestrel OS 4.0").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Kestrel OS 4.1").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .tag(KSettingsPage.about)
@@ -125,6 +131,9 @@ struct SettingsApp: View {
             case "screentime": page = .screenTime
             case "wallpaper": page = .wallpaper
             case "focus": page = .focus
+            case "jit": page = .jit
+            case "apps": page = .appManager
+            case "exit": page = .multitasking
             default: break
             }
         }
@@ -176,6 +185,15 @@ struct KSettingsDetail: View {
             case .apps:
                 KestrelInstallAppSection()
                 KestrelCertificateSection()
+                Section {
+                    PerchLocalInstallButton()
+                } header: {
+                    Text("Tweaks")
+                } footer: {
+                    Text("Pick a .deb or .dylib from Files, then choose which apps get it.")
+                }
+            case .appManager: KAppManagerPage()
+            case .jit: KJITPage()
             case .privacy: privacy
             }
         }
@@ -187,7 +205,7 @@ struct KSettingsDetail: View {
     @ViewBuilder private var about: some View {
         Section {
             HStack { Text("Name"); Spacer(); TextField("Name", text: $deviceName).multilineTextAlignment(.trailing) }
-            row("Software", "Kestrel OS 4.0")
+            row("Software", "Kestrel OS 4.1")
             row("Runs on", "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
             row("Model", UIDevice.current.model)
             row("Battery", "\(battery.percent)%")
@@ -419,6 +437,7 @@ struct KSettingsDetail: View {
         } footer: {
             Text("With Windowed Apps on, Kestrel apps open in windows you can move, resize, tile and minimize. Drag a window's title bar; flick it to an edge to tile it, up to fill the screen or down to minimize it. Hold the green button for tiling. With it off, apps open full screen: swipe up on the bar at the bottom to go home, sideways to switch apps, or up and hold to see all apps.")
         }
+        KExitButtonSection()
     }
 
     @ViewBuilder private var accessibility: some View {

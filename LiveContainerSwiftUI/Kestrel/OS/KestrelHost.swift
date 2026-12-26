@@ -47,6 +47,10 @@ final class KestrelBridge: ObservableObject {
     var installIPAs: (([URL]) -> Void)?
     /// Puts a Kestrel app's icon back on the Home Screen.
     var restoreHomeIcon: ((String) -> Void)?
+    /// Sets the zContainer Home Screen wallpaper (set by KestrelDesktopHost).
+    var setHomeWallpaper: ((Data) async -> Bool)?
+    /// The custom widget whose editor is showing.
+    @Published var editingCustomWidget: KCustomWidgetSheetItem?
 
     private init() {
         UserDefaults.standard.removeObject(forKey: "kestrel.showContainer")
@@ -147,12 +151,16 @@ enum KestrelLaunchGuard {
 struct KestrelDesktopHost: View {
     @ObservedObject private var bridge = KestrelBridge.shared
     @Environment(HomeScreenModel.self) private var home
+    @Environment(WallpaperStore.self) private var wallpaperStore
 
     var body: some View {
         ZStack {
             AppRootView()
                 .accessibilityHidden(!bridge.showContainer)
             OSRootView()
+        }
+        .sheet(item: $bridge.editingCustomWidget) { item in
+            KCustomWidgetEditor(id: item.id)
         }
         .statusBarHidden(!bridge.showContainer)
         .persistentSystemOverlays(bridge.showContainer ? .automatic : .hidden)
@@ -163,6 +171,15 @@ struct KestrelDesktopHost: View {
             }
             bridge.restoreHomeIcon = { id in
                 model.restoreKestrelIcon(id)
+            }
+            let store = wallpaperStore
+            bridge.setHomeWallpaper = { data in
+                do {
+                    try await store.set(data)
+                    return true
+                } catch {
+                    return false
+                }
             }
             HostHomeButtonController.shared.refreshSurface()
         }

@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (change a guest app's bundle ID).
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #import "LCUtils.h"
@@ -100,5 +101,8 @@ typedef NS_ENUM(NSInteger, MultitaskSpecified){
 - (UIImage *)generateLiveContainerWrappedIconWithStyle:(GeneratedIconStyle)style;
 - (NSDictionary *)generateWebClipConfigWithContainerId:(NSString*)containerId iconStyle:(GeneratedIconStyle)style;
 - (void)save;
+// Kestrel OS: changes the app's bundle ID (original kept in LCAppInfo.plist as KestrelOriginalBundleID).
+- (BOOL)kestrelSetBundleIdentifier:(NSString*)newIdentifier error:(NSString* _Nullable * _Nullable)error;
+- (nullable NSString*)kestrelOriginalBundleIdentifier;
 - (void)patchExecAndSignIfNeedWithCompletionHandler:(void(^)(bool success, NSString* errorInfo))completetionHandler progressHandler:(void(^)(NSProgress* progress))progressHandler  forceSign:(BOOL)forceSign;
 @end

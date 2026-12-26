@@ -100,10 +100,20 @@ struct KWindowView: View {
                 .strokeBorder(.white.opacity(isFront ? 0.28 : 0.12), lineWidth: 1)
         )
         .shadow(color: .black.opacity(isFront ? 0.35 : 0.18), radius: isFront ? 30 : 14, y: isFront ? 14 : 6)
+        .overlay {
+            // A window behind others takes its first tap to come to the
+            // front. The front window has no such layer, so every button,
+            // list and field in it gets its touches directly.
+            if !isFront {
+                Color.clear
+                    .contentShape(Rectangle())
+                    .onTapGesture { os.focusWindow(window.id) }
+                    .accessibilityHidden(true)
+            }
+        }
         .overlay(alignment: .bottomTrailing) {
             if floating { resizeHandle }
         }
-        .simultaneousGesture(TapGesture().onEnded { os.focusWindow(window.id) })
     }
 
     private var titleBar: some View {
@@ -122,7 +132,7 @@ struct KWindowView: View {
         .background(.bar)
         .contentShape(Rectangle())
         .gesture(
-            DragGesture(minimumDistance: 2, coordinateSpace: .global)
+            DragGesture(minimumDistance: 8, coordinateSpace: .global)
                 .onChanged { value in
                     guard floating else { return }
                     os.focusWindow(window.id)
@@ -133,7 +143,6 @@ struct KWindowView: View {
                     commitMove(value)
                 }
         )
-        .onTapGesture(count: 2) { os.toggleFullScreen(window.id) }
     }
 
     /// Flick a window to an edge to tile it, up to fill the screen, or down

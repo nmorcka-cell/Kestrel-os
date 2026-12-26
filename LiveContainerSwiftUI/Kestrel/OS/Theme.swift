@@ -6,6 +6,25 @@ struct Wallpaper {
     let name: String
     let colors: [Color]
     let glow: Color
+    var style: WallStyle = .glow
+}
+
+/// How a wallpaper draws its colors. All Kestrel originals.
+enum WallStyle: Int, CaseIterable {
+    case glow, mesh, rings, waves, aurora, dots, stripes, horizon
+
+    var name: String {
+        switch self {
+        case .glow: return "Glow"
+        case .mesh: return "Mesh"
+        case .rings: return "Rings"
+        case .waves: return "Waves"
+        case .aurora: return "Aurora"
+        case .dots: return "Dots"
+        case .stripes: return "Stripes"
+        case .horizon: return "Horizon"
+        }
+    }
 }
 
 @available(iOS 26.0, *)
@@ -16,8 +35,46 @@ enum Theme {
         Wallpaper(name: "Forest", colors: [Color(red: 0.03, green: 0.20, blue: 0.15), Color(red: 0.25, green: 0.60, blue: 0.35)], glow: Color(red: 0.75, green: 1.0, blue: 0.60)),
         Wallpaper(name: "Ocean", colors: [Color(red: 0.02, green: 0.10, blue: 0.30), Color(red: 0.10, green: 0.45, blue: 0.85)], glow: Color(red: 0.40, green: 0.95, blue: 1.0)),
         Wallpaper(name: "Candy", colors: [Color(red: 0.95, green: 0.45, blue: 0.70), Color(red: 0.45, green: 0.40, blue: 0.95)], glow: Color(red: 1.0, green: 0.95, blue: 0.70)),
-        Wallpaper(name: "Graphite", colors: [Color(red: 0.08, green: 0.08, blue: 0.10), Color(red: 0.30, green: 0.32, blue: 0.36)], glow: Color(red: 0.60, green: 0.65, blue: 0.75))
+        Wallpaper(name: "Graphite", colors: [Color(red: 0.08, green: 0.08, blue: 0.10), Color(red: 0.30, green: 0.32, blue: 0.36)], glow: Color(red: 0.60, green: 0.65, blue: 0.75)),
+        Wallpaper(name: "Lagoon", colors: [rgb(0.02, 0.35, 0.45), rgb(0.10, 0.75, 0.70)], glow: rgb(0.85, 1.0, 0.90), style: .mesh),
+        Wallpaper(name: "Sunset Mesh", colors: [rgb(0.95, 0.35, 0.30), rgb(0.40, 0.10, 0.45)], glow: rgb(1.0, 0.80, 0.40), style: .mesh),
+        Wallpaper(name: "Grape Mesh", colors: [rgb(0.30, 0.10, 0.55), rgb(0.85, 0.30, 0.65)], glow: rgb(0.55, 0.70, 1.0), style: .mesh),
+        Wallpaper(name: "Mint Mesh", colors: [rgb(0.70, 0.95, 0.85), rgb(0.20, 0.55, 0.60)], glow: rgb(1.0, 1.0, 0.85), style: .mesh),
+        Wallpaper(name: "Orbit", colors: [rgb(0.05, 0.06, 0.18), rgb(0.20, 0.25, 0.60)], glow: rgb(0.55, 0.75, 1.0), style: .rings),
+        Wallpaper(name: "Coral Rings", colors: [rgb(0.98, 0.55, 0.45), rgb(0.85, 0.25, 0.40)], glow: rgb(1.0, 0.90, 0.75), style: .rings),
+        Wallpaper(name: "Tide", colors: [rgb(0.03, 0.18, 0.40), rgb(0.15, 0.55, 0.85)], glow: rgb(0.70, 0.95, 1.0), style: .waves),
+        Wallpaper(name: "Dune", colors: [rgb(0.90, 0.70, 0.45), rgb(0.70, 0.40, 0.25)], glow: rgb(1.0, 0.92, 0.75), style: .waves),
+        Wallpaper(name: "Moss Waves", colors: [rgb(0.10, 0.30, 0.18), rgb(0.45, 0.65, 0.30)], glow: rgb(0.85, 1.0, 0.70), style: .waves),
+        Wallpaper(name: "Northern", colors: [rgb(0.02, 0.04, 0.12), rgb(0.05, 0.15, 0.25)], glow: rgb(0.30, 1.0, 0.65), style: .aurora),
+        Wallpaper(name: "Pink Sky", colors: [rgb(0.08, 0.04, 0.15), rgb(0.20, 0.08, 0.30)], glow: rgb(1.0, 0.40, 0.75), style: .aurora),
+        Wallpaper(name: "Night Dots", colors: [rgb(0.06, 0.07, 0.12), rgb(0.16, 0.18, 0.28)], glow: rgb(0.95, 0.85, 0.55), style: .dots),
+        Wallpaper(name: "Paper", colors: [rgb(0.96, 0.94, 0.90), rgb(0.86, 0.84, 0.80)], glow: rgb(0.55, 0.50, 0.45), style: .dots),
+        Wallpaper(name: "Bands", colors: [rgb(0.20, 0.30, 0.85), rgb(0.95, 0.45, 0.55)], glow: rgb(1.0, 0.85, 0.40), style: .stripes),
+        Wallpaper(name: "Citrus", colors: [rgb(1.0, 0.80, 0.25), rgb(0.95, 0.45, 0.15)], glow: rgb(0.35, 0.75, 0.35), style: .stripes),
+        Wallpaper(name: "Daybreak", colors: [rgb(0.25, 0.45, 0.85), rgb(1.0, 0.75, 0.55)], glow: rgb(1.0, 0.95, 0.80), style: .horizon),
+        Wallpaper(name: "Nightfall", colors: [rgb(0.05, 0.05, 0.20), rgb(0.55, 0.20, 0.40)], glow: rgb(1.0, 0.60, 0.40), style: .horizon),
+        Wallpaper(name: "Ice", colors: [rgb(0.85, 0.93, 1.0), rgb(0.55, 0.70, 0.90)], glow: rgb(1.0, 1.0, 1.0), style: .glow),
+        Wallpaper(name: "Ink", colors: [rgb(0.0, 0.0, 0.0), rgb(0.07, 0.07, 0.09)], glow: rgb(0.25, 0.30, 0.45), style: .glow),
+        Wallpaper(name: "Lavender", colors: [rgb(0.80, 0.75, 0.98), rgb(0.55, 0.45, 0.85)], glow: rgb(1.0, 0.90, 0.95), style: .mesh),
+        Wallpaper(name: "Volcano", colors: [rgb(0.10, 0.02, 0.02), rgb(0.60, 0.08, 0.05)], glow: rgb(1.0, 0.55, 0.10), style: .aurora),
+        Wallpaper(name: "Pool", colors: [rgb(0.55, 0.90, 0.98), rgb(0.10, 0.55, 0.85)], glow: rgb(1.0, 1.0, 1.0), style: .waves),
+        Wallpaper(name: "Retro", colors: [rgb(0.15, 0.05, 0.30), rgb(0.95, 0.35, 0.55)], glow: rgb(1.0, 0.85, 0.30), style: .horizon)
     ]
+
+    static func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r, green: g, blue: b) }
+
+    /// The wallpaper made in the custom maker (index -2).
+    static var custom: Wallpaper {
+        let d = UserDefaults.standard
+        func color(_ key: String, _ fallback: [Double]) -> Color {
+            let v = (d.array(forKey: key) as? [Double]) ?? fallback
+            return v.count == 3 ? rgb(v[0], v[1], v[2]) : rgb(fallback[0], fallback[1], fallback[2])
+        }
+        return Wallpaper(name: "Custom",
+                         colors: [color("os.customWall.a", [0.15, 0.20, 0.55]), color("os.customWall.b", [0.90, 0.40, 0.55])],
+                         glow: color("os.customWall.c", [1.0, 0.85, 0.50]),
+                         style: WallStyle(rawValue: d.integer(forKey: "os.customWall.style")) ?? .mesh)
+    }
 
     static let accents: [(name: String, color: Color)] = [
         ("Sky", Color(red: 0.24, green: 0.56, blue: 0.98)),
@@ -29,7 +86,8 @@ enum Theme {
     ]
 
     static func wallpaper(_ index: Int) -> Wallpaper {
-        wallpapers[max(0, min(index, wallpapers.count - 1))]
+        if index == -2 { return custom }
+        return wallpapers[max(0, min(index, wallpapers.count - 1))]
     }
 
     static func accent(_ index: Int) -> Color {
@@ -54,7 +112,7 @@ struct WallpaperView: View {
     @ObservedObject private var motion = KMotion.shared
 
     var body: some View {
-        if index < 0, let image = KWallpaperPhoto.image {
+        if index == -1, let image = KWallpaperPhoto.image {
             GeometryReader { geo in
                 Image(uiImage: image)
                     .resizable()
@@ -70,23 +128,113 @@ struct WallpaperView: View {
     }
 
     @ViewBuilder private var gradient: some View {
-        let wall = Theme.wallpaper(max(index, 0))
-        ZStack {
-            LinearGradient(colors: wall.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-            GeometryReader { geo in
-                let size = max(geo.size.width, geo.size.height)
-                Circle()
-                    .fill(wall.glow.opacity(0.45))
-                    .frame(width: size * 0.6, height: size * 0.6)
-                    .blur(radius: size * 0.12)
-                    .position(x: geo.size.width * 0.75, y: geo.size.height * 0.25)
-                Circle()
-                    .fill(wall.colors[0].opacity(0.8))
-                    .frame(width: size * 0.5, height: size * 0.5)
-                    .blur(radius: size * 0.10)
-                    .position(x: geo.size.width * 0.15, y: geo.size.height * 0.85)
+        KWallpaperArt(wall: Theme.wallpaper(index == -2 ? -2 : max(index, 0)))
+    }
+}
+
+/// Draws a wallpaper in its style.
+@available(iOS 26.0, *)
+struct KWallpaperArt: View {
+    let wall: Wallpaper
+
+    var body: some View {
+        GeometryReader { geo in
+            let w = geo.size.width, h = geo.size.height
+            let size = max(w, h)
+            let a = wall.colors[0], b = wall.colors.count > 1 ? wall.colors[1] : wall.colors[0], c = wall.glow
+            ZStack {
+                switch wall.style {
+                case .glow:
+                    LinearGradient(colors: [a, b], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    Circle().fill(c.opacity(0.45)).frame(width: size * 0.6, height: size * 0.6).blur(radius: size * 0.12).position(x: w * 0.75, y: h * 0.25)
+                    Circle().fill(a.opacity(0.8)).frame(width: size * 0.5, height: size * 0.5).blur(radius: size * 0.10).position(x: w * 0.15, y: h * 0.85)
+                case .mesh:
+                    MeshGradient(width: 3, height: 3, points: [
+                        [0, 0], [0.5, 0], [1, 0],
+                        [0, 0.5], [0.62, 0.42], [1, 0.5],
+                        [0, 1], [0.5, 1], [1, 1]
+                    ], colors: [a, c, b, b, a, c, c, b, a])
+                case .rings:
+                    RadialGradient(colors: [b, a], center: .center, startRadius: 0, endRadius: size * 0.7)
+                    ForEach(0..<7, id: \.self) { i in
+                        Circle()
+                            .stroke(c.opacity(0.10 + Double(i) * 0.03), lineWidth: size * 0.012)
+                            .frame(width: size * (0.2 + Double(i) * 0.16), height: size * (0.2 + Double(i) * 0.16))
+                            .position(x: w * 0.5, y: h * 0.42)
+                    }
+                case .waves:
+                    LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)
+                    ForEach(0..<5, id: \.self) { i in
+                        KWave(phase: Double(i) * 0.9, amplitude: 0.05 + Double(i) * 0.01)
+                            .fill(c.opacity(0.10 + Double(i) * 0.05))
+                            .offset(y: h * (0.25 + Double(i) * 0.12))
+                    }
+                case .aurora:
+                    LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)
+                    Ellipse().fill(c.opacity(0.55)).frame(width: w * 1.3, height: h * 0.25).rotationEffect(.degrees(-18)).blur(radius: size * 0.08).position(x: w * 0.5, y: h * 0.30)
+                    Ellipse().fill(c.opacity(0.35)).frame(width: w * 1.1, height: h * 0.18).rotationEffect(.degrees(12)).blur(radius: size * 0.07).position(x: w * 0.6, y: h * 0.45)
+                    Ellipse().fill(b.opacity(0.6)).frame(width: w * 0.9, height: h * 0.2).blur(radius: size * 0.06).position(x: w * 0.3, y: h * 0.62)
+                case .dots:
+                    LinearGradient(colors: [a, b], startPoint: .topLeading, endPoint: .bottomTrailing)
+                    Canvas { ctx, canvas in
+                        let step = max(canvas.width, canvas.height) / 28
+                        var y = step / 2
+                        var row = 0
+                        while y < canvas.height {
+                            var x = row % 2 == 0 ? step / 2 : step
+                            while x < canvas.width {
+                                let r = step * 0.12
+                                ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(c.opacity(0.35)))
+                                x += step
+                            }
+                            y += step
+                            row += 1
+                        }
+                    }
+                case .stripes:
+                    LinearGradient(colors: [a, b], startPoint: .leading, endPoint: .trailing)
+                    HStack(spacing: 0) {
+                        ForEach(0..<6, id: \.self) { i in
+                            Rectangle().fill(i % 2 == 0 ? c.opacity(0.18) : Color.clear)
+                        }
+                    }
+                    .rotationEffect(.degrees(-28))
+                    .scaleEffect(2)
+                case .horizon:
+                    LinearGradient(colors: [a, b], startPoint: .top, endPoint: .bottom)
+                    Circle().fill(LinearGradient(colors: [c, b], startPoint: .top, endPoint: .bottom))
+                        .frame(width: size * 0.45, height: size * 0.45)
+                        .position(x: w * 0.5, y: h * 0.62)
+                    Rectangle().fill(LinearGradient(colors: [a.opacity(0.9), a], startPoint: .top, endPoint: .bottom))
+                        .frame(height: h * 0.32)
+                        .position(x: w * 0.5, y: h * 0.84)
+                }
             }
+            .frame(width: w, height: h)
+            .clipped()
         }
+    }
+}
+
+/// A soft wave across the full width, for the Waves style.
+@available(iOS 26.0, *)
+struct KWave: Shape {
+    var phase: Double
+    var amplitude: Double
+
+    func path(in rect: CGRect) -> Path {
+        var p = Path()
+        p.move(to: CGPoint(x: 0, y: rect.height * 0.1))
+        let steps = 60
+        for i in 0...steps {
+            let x = rect.width * Double(i) / Double(steps)
+            let y = rect.height * (0.1 + amplitude * sin(Double(i) / Double(steps) * .pi * 2 + phase))
+            p.addLine(to: CGPoint(x: x, y: y))
+        }
+        p.addLine(to: CGPoint(x: rect.width, y: rect.height))
+        p.addLine(to: CGPoint(x: 0, y: rect.height))
+        p.closeSubpath()
+        return p
     }
 }
 

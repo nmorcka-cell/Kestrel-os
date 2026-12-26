@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (change a guest app's bundle ID).
 @import CommonCrypto;
 @import MachO;
 
@@ -458,6 +459,44 @@ static UIImage* LCDrawHomeScreenIcon(NSString* bundlePath, BOOL isDarkIcon) {
         @"PayloadUUID": @"345097fb-d4f7-4a34-ab90-2e3f1ad62eed",
         @"PayloadVersion": @(1),
     };
+}
+
+// Kestrel OS (2026-12-26): change a guest app's bundle ID.
+- (nullable NSString*)kestrelOriginalBundleIdentifier {
+    return _info[@"KestrelOriginalBundleID"];
+}
+
+- (BOOL)kestrelSetBundleIdentifier:(NSString*)newIdentifier error:(NSString* _Nullable * _Nullable)error {
+    NSString *trimmed = [newIdentifier stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+    NSCharacterSet *allowed = [NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-"];
+    if (trimmed.length == 0 || [trimmed rangeOfCharacterFromSet:allowed.invertedSet].location != NSNotFound || [trimmed hasPrefix:@"."] || [trimmed hasSuffix:@"."]) {
+        if (error) *error = @"Use only letters, numbers, dots and hyphens, like com.example.app.";
+        return NO;
+    }
+    NSString *current = [self bundleIdentifier];
+    if (!_info[@"KestrelOriginalBundleID"] && current && ![current isEqualToString:@"Unknown"]) {
+        _info[@"KestrelOriginalBundleID"] = current;
+    }
+    if ([self doUseLCBundleId]) {
+        _info[@"LCOrignalBundleIdentifier"] = trimmed;
+    } else {
+        NSString *plistPath = [NSString stringWithFormat:@"%@/Info.plist", _bundlePath];
+        NSMutableDictionary *plist = [NSMutableDictionary dictionaryWithContentsOfFile:plistPath] ?: [_infoPlist mutableCopy];
+        if (!plist) {
+            if (error) *error = @"Could not read the app's Info.plist.";
+            return NO;
+        }
+        plist[@"CFBundleIdentifier"] = trimmed;
+        if (![plist writeBinToFile:plistPath atomically:YES]) {
+            if (error) *error = @"Could not save the app's Info.plist.";
+            return NO;
+        }
+        _infoPlist[@"CFBundleIdentifier"] = trimmed;
+    }
+    // The signature covers Info.plist, so sign again on next launch.
+    self.signVerified = false;
+    [self save];
+    return YES;
 }
 
 - (void)save {

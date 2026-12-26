@@ -24,7 +24,7 @@ enum KestrelHomeApps {
     /// `k<kind>-2x2-<uuid>` or `k<kind>-4x2-<uuid>`.
     static let widgetKinds: [String] = [
         "clock", "calendar", "weather", "battery", "music", "reminders",
-        "notes", "photos", "screentime", "worldclock"
+        "notes", "photos", "screentime", "worldclock", "custom"
     ]
 
     /// Whether Kestrel OS's desktop runs this launch: iOS 26, not in safe

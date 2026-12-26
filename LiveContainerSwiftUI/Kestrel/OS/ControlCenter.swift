@@ -6,6 +6,7 @@ enum KControl: String, CaseIterable, Identifiable {
     case flashlight, darkMode, timer, stopwatch, alarm, calculator, camera
     case quickNote, quickReminder, voiceMemo, translate, assistant, screenTime
     case lowPower, lock, spotlight, windows, perch, textSize, wallpaper, music
+    case exitButton
 
     var id: String { rawValue }
 
@@ -32,6 +33,7 @@ enum KControl: String, CaseIterable, Identifiable {
         case .textSize: return "Text Size"
         case .wallpaper: return "Wallpaper"
         case .music: return "Music"
+        case .exitButton: return "Exit Button"
         }
     }
 
@@ -58,6 +60,7 @@ enum KControl: String, CaseIterable, Identifiable {
         case .textSize: return "textformat.size"
         case .wallpaper: return "photo.on.rectangle"
         case .music: return "music.note"
+        case .exitButton: return "circle.circle"
         }
     }
 }
@@ -65,7 +68,7 @@ enum KControl: String, CaseIterable, Identifiable {
 @available(iOS 26.0, *)
 enum KControlCenterLayout {
     static let storageKey = "os.controlCenter"
-    static let defaults: [KControl] = [.flashlight, .darkMode, .timer, .calculator, .camera, .quickNote, .quickReminder, .lock]
+    static let defaults: [KControl] = [.flashlight, .darkMode, .timer, .calculator, .camera, .quickNote, .quickReminder, .lock, .exitButton]
 
     static func load() -> [KControl] {
         guard let raw = UserDefaults.standard.string(forKey: storageKey) else { return defaults }
@@ -254,6 +257,7 @@ struct ControlCenterView: View {
         case .darkMode: return appearance == 2
         case .lowPower: return KBattery.shared.lowPower
         case .music: return music.isPlaying
+        case .exitButton: return KExitButton.isOn
         default: return false
         }
     }
@@ -272,6 +276,7 @@ struct ControlCenterView: View {
         case .darkMode: withAnimation { appearance = appearance == 2 ? 1 : 2 }
         case .textSize: textSize = (textSize + 1) % KTextSize.names.count
         case .music: music.toggle()
+        case .exitButton: KExitButton.isOn.toggle(); os.objectWillChange.send()
         case .timer: openApp(.clock, "timer")
         case .stopwatch: openApp(.clock, "stopwatch")
         case .alarm: openApp(.clock, "alarm")

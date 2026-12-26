@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import PhotosUI
 import CoreMotion
 
@@ -56,33 +57,42 @@ struct KWallpaperPicker: View {
     @AppStorage(SettingsKey.wallpaper) private var wallpaper = 0
     @AppStorage(SettingsKey.accent) private var accent = 0
     @AppStorage(SettingsKey.parallax) private var parallax = true
+    @AppStorage("os.wallpaperFollowsHome") private var followsHome = true
     @State private var pick: PhotosPickerItem?
+    @State private var importing = false
+    @State private var making = false
+    @State private var homeMessage: String?
+    @State private var settingHome = false
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 80), spacing: 12)], spacing: 12) {
             ForEach(Theme.wallpapers.indices, id: \.self) { i in
                 Button {
-                    withAnimation { wallpaper = i }
+                    choose(i)
                 } label: {
-                    VStack(spacing: 6) {
-                        WallpaperView(index: i)
-                            .frame(height: 110)
-                            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                    .stroke(wallpaper == i ? Theme.accent(accent) : Color.clear, lineWidth: 3)
-                            )
-                        Text(Theme.wallpapers[i].name)
-                            .font(.caption)
-                            .foregroundStyle(.primary)
-                    }
+                    tile(index: i, name: Theme.wallpapers[i].name)
                 }
                 .buttonStyle(.plain)
             }
+            Button {
+                making = true
+            } label: {
+                VStack(spacing: 6) {
+                    ZStack {
+                        WallpaperView(index: -2)
+                        Image(systemName: "paintbrush.fill").font(.title2).foregroundStyle(.white).shadow(radius: 3)
+                    }
+                    .frame(height: 110)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(wallpaper == -2 ? Theme.accent(accent) : Color.clear, lineWidth: 3))
+                    Text("Make Your Own").font(.caption).foregroundStyle(.primary)
+                }
+            }
+            .buttonStyle(.plain)
             PhotosPicker(selection: $pick, matching: .images) {
                 VStack(spacing: 6) {
                     ZStack {
-                        if wallpaper < 0 {
+                        if wallpaper == -1 {
                             WallpaperView(index: -1)
                         } else {
                             Color.secondary.opacity(0.15)
@@ -93,9 +103,23 @@ struct KWallpaperPicker: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
-                            .stroke(wallpaper < 0 ? Theme.accent(accent) : Color.clear, lineWidth: 3)
+                            .stroke(wallpaper == -1 ? Theme.accent(accent) : Color.clear, lineWidth: 3)
                     )
                     Text("Photo").font(.caption).foregroundStyle(.primary)
+                }
+            }
+            .buttonStyle(.plain)
+            Button {
+                importing = true
+            } label: {
+                VStack(spacing: 6) {
+                    ZStack {
+                        Color.secondary.opacity(0.15)
+                        Image(systemName: "folder.badge.plus").font(.title)
+                    }
+                    .frame(height: 110)
+                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    Text("From Files").font(.caption).foregroundStyle(.primary)
                 }
             }
             .buttonStyle(.plain)
@@ -107,10 +131,164 @@ struct KWallpaperPicker: View {
                 if let data = try? await item.loadTransferable(type: Data.self) {
                     KWallpaperPhoto.set(data)
                     wallpaper = -1
+                    if followsHome { await applyToHome(photo: data) }
                 }
                 pick = nil
             }
         }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.image]) { result in
+            guard case .success(let url) = result else { return }
+            let accessed = url.startAccessingSecurityScopedResource()
+            defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url), UIImage(data: data) != nil else {
+                homeMessage = "That file isn't a picture Kestrel OS can read."
+                return
+            }
+            KWallpaperPhoto.set(data)
+            wallpaper = -1
+            if followsHome { Task { await applyToHome(photo: data) } }
+        }
+        .sheet(isPresented: $making) {
+            KWallpaperMaker { saved in
+                if saved { choose(-2) }
+            }
+        }
+        .alert(homeMessage ?? "", isPresented: Binding(get: { homeMessage != nil }, set: { if !$0 { homeMessage = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
         Toggle("Move with the device (parallax)", isOn: $parallax)
+        Toggle("Use on the Home Screen too", isOn: $followsHome)
+        Button {
+            Task { await applyToHome(photo: nil) }
+        } label: {
+            if settingHome {
+                HStack { Text("Setting Home Screen…"); Spacer(); ProgressView() }
+            } else {
+                Label("Set Home Screen to This Wallpaper", systemImage: "apps.ipad")
+            }
+        }
+        .disabled(settingHome)
+    }
+
+    private func tile(index i: Int, name: String) -> some View {
+        VStack(spacing: 6) {
+            WallpaperView(index: i)
+                .frame(height: 110)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 14, style: .continuous)
+                        .stroke(wallpaper == i ? Theme.accent(accent) : Color.clear, lineWidth: 3)
+                )
+            Text(name)
+                .font(.caption)
+                .foregroundStyle(.primary)
+                .lineLimit(1)
+        }
+    }
+
+    private func choose(_ i: Int) {
+        withAnimation { wallpaper = i }
+        if followsHome { Task { await applyToHome(photo: nil) } }
+    }
+
+    /// Puts the chosen wallpaper on the real Home Screen as well.
+    @MainActor
+    private func applyToHome(photo: Data?) async {
+        guard let setter = KestrelBridge.shared.setHomeWallpaper else { return }
+        settingHome = true
+        defer { settingHome = false }
+        let data: Data?
+        if let photo {
+            data = photo
+        } else if wallpaper == -1, let image = KWallpaperPhoto.image {
+            data = image.jpegData(compressionQuality: 0.92)
+        } else {
+            data = KWallpaperRender.png(index: wallpaper)
+        }
+        guard let data else {
+            homeMessage = "Couldn't draw that wallpaper."
+            return
+        }
+        if !(await setter(data)) {
+            homeMessage = "Couldn't set the Home Screen wallpaper."
+        }
+    }
+}
+
+/// Renders a Kestrel wallpaper to an image the size of the screen.
+@available(iOS 26.0, *)
+enum KWallpaperRender {
+    @MainActor
+    static func png(index: Int) -> Data? {
+        let bounds = UIScreen.main.bounds
+        let side = max(bounds.width, bounds.height)
+        let renderer = ImageRenderer(content: KWallpaperArt(wall: Theme.wallpaper(index)).frame(width: side, height: side))
+        renderer.scale = UIScreen.main.scale
+        return renderer.uiImage?.pngData()
+    }
+}
+
+/// Make a wallpaper: pick a style and three colors.
+@available(iOS 26.0, *)
+struct KWallpaperMaker: View {
+    var onDone: (Bool) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var style: WallStyle = Theme.custom.style
+    @State private var a: Color = Theme.custom.colors[0]
+    @State private var b: Color = Theme.custom.colors[1]
+    @State private var c: Color = Theme.custom.glow
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    KWallpaperArt(wall: Wallpaper(name: "Custom", colors: [a, b], glow: c, style: style))
+                        .frame(height: 260)
+                        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                        .listRowInsets(EdgeInsets())
+                }
+                Section("Style") {
+                    Picker("Style", selection: $style) {
+                        ForEach(WallStyle.allCases, id: \.self) { Text($0.name).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                }
+                Section("Colors") {
+                    ColorPicker("First color", selection: $a, supportsOpacity: false)
+                    ColorPicker("Second color", selection: $b, supportsOpacity: false)
+                    ColorPicker("Highlight", selection: $c, supportsOpacity: false)
+                    Button("Shuffle Colors") {
+                        a = Color(hue: .random(in: 0...1), saturation: .random(in: 0.5...0.9), brightness: .random(in: 0.25...0.8))
+                        b = Color(hue: .random(in: 0...1), saturation: .random(in: 0.5...0.9), brightness: .random(in: 0.4...0.95))
+                        c = Color(hue: .random(in: 0...1), saturation: .random(in: 0.3...0.7), brightness: 1)
+                        style = WallStyle.allCases.randomElement() ?? .mesh
+                    }
+                }
+            }
+            .navigationTitle("Make a Wallpaper")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { onDone(false); dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Use") {
+                        let d = UserDefaults.standard
+                        d.set(components(a), forKey: "os.customWall.a")
+                        d.set(components(b), forKey: "os.customWall.b")
+                        d.set(components(c), forKey: "os.customWall.c")
+                        d.set(style.rawValue, forKey: "os.customWall.style")
+                        onDone(true)
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    private func components(_ color: Color) -> [Double] {
+        var r: CGFloat = 0, g: CGFloat = 0, bl: CGFloat = 0, al: CGFloat = 0
+        UIColor(color).getRed(&r, green: &g, blue: &bl, alpha: &al)
+        return [Double(max(0, min(1, r))), Double(max(0, min(1, g))), Double(max(0, min(1, bl)))]
     }
 }

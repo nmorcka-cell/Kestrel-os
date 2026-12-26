@@ -75,6 +75,11 @@ struct HomeIconMenu: View {
                 // Pure display (2.0.0.51): refreshing
                 // lives in the Widget app, so the menu
                 // only removes and edits.
+                if #available(iOS 26.0, *), case .widget(let widgetID) = item, KestrelHomeApps.widgetKind(widgetID) == "custom" {
+                    Button("Edit Widget", systemImage: "paintbrush") {
+                        KestrelBridge.shared.editingCustomWidget = KCustomWidgetSheetItem(id: widgetID)
+                    }
+                }
                 Button("zc.home.removeWidget".loc, systemImage: "minus.circle", role: .destructive) {
                     model.removeWidget(item)
                 }

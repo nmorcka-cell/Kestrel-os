@@ -1,4 +1,5 @@
 //  Modified for Kestrel OS on 2026-12-25: the exit button shows in all apps by default.
+//  Modified for Kestrel OS on 2026-12-26: a three-finger tap always brings the button back.
 
 #import "LCHomeButtonController.h"
 #import "LCAppDeparture.h"
@@ -24,6 +25,9 @@ static const NSTimeInterval LCHomeButtonLeaveTimeout = 4;
 @property (nonatomic) BOOL goHomeAcknowledged;
 @property (nonatomic) BOOL closeAllAcknowledged;
 @property (nonatomic) BOOL selfHealScheduled;
+// Kestrel OS: the button is turned off for this app, so only the
+// three-finger tap that brings it back is watched for.
+@property (nonatomic) BOOL gestureOnly;
 @end
 
 static void LCHomeButtonGoHomeAck(CFNotificationCenterRef center, void *observer,
@@ -83,14 +87,32 @@ static void LCHomeButtonSendEvent(UIApplication *app, SEL cmd, UIEvent *event) {
     if (event.type != UIEventTypeTouches) {
         return;
     }
+    // Kestrel OS: three fingers down together bring the button back,
+    // even in an app whose settings turned it off.
+    NSUInteger fingers = 0;
+    NSUInteger began = 0;
+    UIWindowScene *scene = nil;
     for (UITouch *touch in event.allTouches) {
+        if (touch.phase == UITouchPhaseBegan || touch.phase == UITouchPhaseStationary || touch.phase == UITouchPhaseMoved) {
+            fingers += 1;
+        }
         if (touch.phase == UITouchPhaseBegan) {
-            dispatch_async(dispatch_get_main_queue(), ^{
-                [LCHomeButtonController.sharedController screenTouched];
-            });
-            return;
+            began += 1;
+            scene = scene ?: touch.window.windowScene;
         }
     }
+    if (began == 0) {
+        return;
+    }
+    __weak UIWindowScene *weakScene = scene;
+    BOOL threeFingers = fingers >= 3;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (threeFingers) {
+            [LCHomeButtonController.sharedController threeFingersInScene:weakScene];
+        } else {
+            [LCHomeButtonController.sharedController screenTouched];
+        }
+    });
 }
 
 - (void)watchScreenTouches {
@@ -105,6 +127,20 @@ static void LCHomeButtonSendEvent(UIApplication *app, SEL cmd, UIEvent *event) {
 }
 
 - (void)screenTouched {
+    [self.buttonController showButton];
+}
+
+// Kestrel OS: brings the button back however it went away.
+- (void)threeFingersInScene:(UIWindowScene *)scene {
+    self.gestureOnly = NO;
+    if (!self.window || self.window.hidden || !self.window.rootViewController) {
+        UIWindowScene *target = scene ?: self.window.windowScene;
+        if (target) {
+            self.window = nil;
+            self.buttonController = nil;
+            [self showInScene:target];
+        }
+    }
     [self.buttonController showButton];
 }
 
@@ -211,6 +247,9 @@ static void LCHomeButtonCloseAllAck(CFNotificationCenterRef center, void *observ
 }
 
 - (void)showInScene:(UIWindowScene *)scene {
+    if (self.gestureOnly) {
+        return;
+    }
     @try {
         if (self.window.windowScene == scene) {
             // Self-heal (2.0.0.57): a button window
@@ -413,11 +452,10 @@ static void LCHomeButtonInit(void) {
     id savedChoice = [shared objectForKey:@"LCShowHomeButtonInApps"]
         ?: [NSUserDefaults.lcUserDefaults objectForKey:@"LCShowHomeButtonInApps"];
     BOOL showsButton = isSideStore || (savedChoice ? [savedChoice boolValue] : YES);
-    if (!showsButton) {
-        return;
-    }
-    if ([NSUserDefaults.guestAppInfo[@"hideHomeButton"] boolValue]) {
-        return;
-    }
+    // Kestrel OS: with the button off, it still starts, waiting for the
+    // three-finger tap that brings it back, so no app is left without
+    // a way home.
+    BOOL hidden = !showsButton || [NSUserDefaults.guestAppInfo[@"hideHomeButton"] boolValue];
+    LCHomeButtonController.sharedController.gestureOnly = hidden;
     [LCHomeButtonController.sharedController start];
 }

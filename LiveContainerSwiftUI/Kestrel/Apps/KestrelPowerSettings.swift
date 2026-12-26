@@ -1,0 +1,410 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+// MARK: - Exit button
+
+/// The floating exit button that sits over a running app. Its global switch
+/// is the same app-group default that TweakLoader reads.
+@available(iOS 26.0, *)
+enum KExitButton {
+    static var isOn: Bool {
+        get {
+            let shared = LCUtils.appGroupUserDefault
+            return (shared.object(forKey: HomeButtonSetting.key) as? Bool) ?? true
+        }
+        set {
+            LCUtils.appGroupUserDefault.set(newValue, forKey: HomeButtonSetting.key)
+            if newValue { showInEveryApp() }
+        }
+    }
+
+    /// Turns the button back on for every app that had it hidden.
+    static func showInEveryApp() {
+        let model = DataManager.shared.model
+        for app in model.apps + model.hiddenApps where !app.uiShowsHomeButton {
+            app.uiShowsHomeButton = true
+        }
+    }
+}
+
+@available(iOS 26.0, *)
+struct KExitButtonSection: View {
+    @State private var isOn = KExitButton.isOn
+    @State private var restored = false
+
+    var body: some View {
+        Section {
+            Toggle("Exit Button in Apps", isOn: Binding(get: { isOn }, set: { on in
+                isOn = on
+                KExitButton.isOn = on
+            }))
+            Button {
+                KExitButton.isOn = true
+                isOn = true
+                restored = true
+            } label: {
+                Label(restored ? "Exit button is back in every app" : "Show the Exit Button in Every App", systemImage: "circle.circle")
+            }
+        } header: {
+            Text("Exit Button")
+        } footer: {
+            Text("The exit button floats over apps you open. Tap it to go home, hold it to close every app, double-tap it to switch apps. It fades when you leave it alone and never disappears. If you turned it off or can't see it, tap the screen with three fingers at once inside the app and it comes back. You can also turn it on from Control Center.")
+        }
+    }
+}
+
+// MARK: - App manager
+
+@available(iOS 26.0, *)
+struct KAppManagerPage: View {
+    @ObservedObject private var shared = DataManager.shared.model
+    @State private var search = ""
+
+    private var apps: [LCAppModel] {
+        let all = shared.apps
+        guard !search.isEmpty else { return all }
+        return all.filter {
+            $0.appInfo.displayName().localizedCaseInsensitiveContains(search)
+                || $0.appInfo.bundleIdentifier().localizedCaseInsensitiveContains(search)
+        }
+    }
+
+    var body: some View {
+        Section {
+            if shared.apps.isEmpty {
+                Text("No apps installed yet. Add an .ipa from Apps & Signing.")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(apps, id: \.self) { app in
+                NavigationLink {
+                    KAppManagerDetail(app: app)
+                } label: {
+                    KAppManagerRow(app: app)
+                }
+            }
+        } header: {
+            Text("Installed Apps")
+        } footer: {
+            Text("Change an app's bundle ID, launch it with JIT, add tweaks, or export and clear its data.")
+        }
+        Section {
+            TextField("Find an app", text: $search)
+        }
+    }
+}
+
+@available(iOS 26.0, *)
+struct KAppManagerRow: View {
+    @ObservedObject var app: LCAppModel
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Image(uiImage: app.appInfo.iconIsDarkIcon(false))
+                .resizable()
+                .frame(width: 40, height: 40)
+                .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(app.appInfo.displayName())
+                Text(app.appInfo.bundleIdentifier())
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+@available(iOS 26.0, *)
+struct KAppManagerDetail: View {
+    @ObservedObject var app: LCAppModel
+    @State private var newID = ""
+    @State private var editingID = false
+    @State private var idMessage: String?
+    @State private var confirmClear = false
+    @State private var dataMessage: String?
+    @State private var exporting = false
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("Name", value: app.appInfo.displayName())
+                LabeledContent("Version", value: app.appInfo.version())
+                LabeledContent("Bundle ID", value: app.appInfo.bundleIdentifier())
+                if let original = app.appInfo.kestrelOriginalBundleIdentifier(), original != app.appInfo.bundleIdentifier() {
+                    LabeledContent("Original ID", value: original)
+                }
+            }
+
+            Section {
+                Button("Change Bundle ID") {
+                    newID = app.appInfo.bundleIdentifier()
+                    editingID = true
+                }
+                if let original = app.appInfo.kestrelOriginalBundleIdentifier(), original != app.appInfo.bundleIdentifier() {
+                    Button("Restore Original Bundle ID") { changeID(to: original) }
+                }
+            } header: {
+                Text("Bundle ID")
+            } footer: {
+                Text("A new bundle ID makes the app sign itself again the next time you open it, so your certificate has to be set up. Some apps check their own ID and may stop working, and sign-ins, purchases and iCloud tied to the old ID won't carry over. You can always restore the original.")
+            }
+
+            Section {
+                Toggle("Launch with JIT", isOn: $app.uiIsJITNeeded)
+                Toggle("Exit Button", isOn: $app.uiShowsHomeButton)
+            } header: {
+                Text("Launch")
+            } footer: {
+                Text("JIT needs the steps on the JIT page in Settings. Apps that don't need JIT run fine without it.")
+            }
+
+            Section {
+                PerchLocalInstallButton()
+            } header: {
+                Text("Tweaks")
+            } footer: {
+                Text("Pick a .deb or .dylib from Files, then choose which apps get it.")
+            }
+
+            Section {
+                Button {
+                    exportData()
+                } label: {
+                    if exporting {
+                        HStack { Text("Exporting…"); Spacer(); ProgressView() }
+                    } else {
+                        Label("Export Data to Files", systemImage: "square.and.arrow.up")
+                    }
+                }
+                .disabled(exporting || dataFolder == nil)
+                Button(role: .destructive) {
+                    confirmClear = true
+                } label: {
+                    Label("Clear Data", systemImage: "trash")
+                }
+                .disabled(dataFolder == nil)
+            } header: {
+                Text("Data")
+            } footer: {
+                Text("Export saves a .zip of this app's data in Files > Exports. Clear Data signs you out of the app and removes its saved files and settings.")
+            }
+        }
+        .navigationTitle(app.appInfo.displayName())
+        .alert("New Bundle ID", isPresented: $editingID) {
+            TextField("com.example.app", text: $newID)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("Cancel", role: .cancel) {}
+            Button("Change") { changeID(to: newID) }
+        } message: {
+            Text("The app signs itself again the next time you open it.")
+        }
+        .alert("Clear this app's data?", isPresented: $confirmClear) {
+            Button("Cancel", role: .cancel) {}
+            Button("Clear Data", role: .destructive) { clearData() }
+        } message: {
+            Text("This can't be undone. Export it first if you want a copy.")
+        }
+        .alert(idMessage ?? dataMessage ?? "", isPresented: Binding(
+            get: { idMessage != nil || dataMessage != nil },
+            set: { if !$0 { idMessage = nil; dataMessage = nil } }
+        )) {
+            Button("OK", role: .cancel) {}
+        }
+    }
+
+    private var dataFolder: URL? {
+        (app.uiSelectedContainer ?? app.uiContainers.first)?.containerURL
+    }
+
+    private func changeID(to value: String) {
+        var problem: NSString?
+        if app.appInfo.kestrelSetBundleIdentifier(value, error: &problem) {
+            app.objectWillChange.send()
+            idMessage = "Bundle ID changed. Open the app to sign it again."
+        } else {
+            idMessage = (problem as String?) ?? "Could not change the bundle ID."
+        }
+    }
+
+    private func clearData() {
+        guard let folder = dataFolder else { return }
+        let fm = FileManager.default
+        var failed = 0
+        for name in ["Documents", "Library", "tmp", "SystemData"] {
+            let sub = folder.appendingPathComponent(name)
+            guard let items = try? fm.contentsOfDirectory(at: sub, includingPropertiesForKeys: nil) else { continue }
+            for item in items {
+                do { try fm.removeItem(at: item) } catch { failed += 1 }
+            }
+        }
+        dataMessage = failed == 0 ? "Data cleared." : "Data cleared, but \(failed) items couldn't be removed."
+    }
+
+    private func exportData() {
+        guard let folder = dataFolder else { return }
+        exporting = true
+        let name = app.appInfo.displayName()
+        Task.detached {
+            let result = KDataExport.zip(folder, named: name)
+            await MainActor.run {
+                exporting = false
+                dataMessage = result
+            }
+        }
+    }
+}
+
+enum KDataExport {
+    /// Zips a folder into Documents/Kestrel/Files/Exports and returns a message.
+    static func zip(_ folder: URL, named name: String) -> String {
+        let exports = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Kestrel/Files/Exports", isDirectory: true)
+        try? FileManager.default.createDirectory(at: exports, withIntermediateDirectories: true)
+        let stamp = ISO8601DateFormatter().string(from: Date()).replacingOccurrences(of: ":", with: "-")
+        let safe = name.replacingOccurrences(of: "/", with: "-")
+        let target = exports.appendingPathComponent("\(safe) data \(stamp).zip")
+        var coordError: NSError?
+        var copyError: Error?
+        NSFileCoordinator().coordinate(readingItemAt: folder, options: .forUploading, error: &coordError) { zipped in
+            do {
+                try FileManager.default.copyItem(at: zipped, to: target)
+            } catch {
+                copyError = error
+            }
+        }
+        if let err = coordError ?? copyError {
+            return "Export failed: \(err.localizedDescription)"
+        }
+        return "Saved \(target.lastPathComponent) in Files > Exports."
+    }
+}
+
+// MARK: - JIT
+
+/// Kestrel's page for the built-in JIT (StikJIT, MPL-2.0), which reaches the
+/// device through the LocalDevVPN loopback with a pairing file.
+@available(iOS 26.0, *)
+struct KJITPage: View {
+    @ObservedObject private var status = ZCJITStatus.shared
+    @AppStorage("LCJITEnablerType", store: LCUtils.appGroupUserDefault) private var enabler: JITEnablerType = .Zeus
+    @State private var available = ZCJITModule.isAvailable
+    @State private var pairing = ZCJITModule.pairingSummary
+    @State private var ddi = ZCJITModule.ddiCacheSummary
+    @State private var importing = false
+    @State private var message: String?
+    @State private var downloading = false
+    @State private var progress: String?
+
+    private var builtInOn: Bool { enabler == .BuiltIn && available }
+    private var pairingFound: Bool { pairing.hasPrefix("已找到") }
+    private var ddiReady: Bool { ddi.hasPrefix("已缓存") }
+
+    var body: some View {
+        Section {
+            Toggle("Built-in JIT", isOn: Binding(get: { builtInOn }, set: { on in
+                if on {
+                    if !ZCJITModule.isAvailable { _ = ZCJITModule.restore() }
+                    if ZCJITModule.isDisabled { _ = ZCJITModule.setEnabled(true) }
+                    available = ZCJITModule.isAvailable
+                    if available { enabler = .BuiltIn } else { message = "The built-in JIT module couldn't be turned on. Try restarting Kestrel OS." }
+                } else {
+                    enabler = .Zeus
+                }
+            }))
+            LabeledContent("Status", value: statusText)
+            if let line = status.lastProgressLine, !line.isEmpty {
+                Text(line).font(.caption).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("JIT")
+        } footer: {
+            Text("JIT lets emulators and other apps that need it run fast. Kestrel OS turns it on by itself when you open an app that has Launch with JIT on.")
+        }
+
+        Section {
+            step(1, "Turn on Developer Mode", "Settings app on your iPad > Privacy & Security > Developer Mode, then restart.", done: nil)
+            step(2, "Get a pairing file", "Make one on a computer with iloader (or a similar tool) and save it to Files.", done: pairingFound)
+            Button { importing = true } label: { Label("Import Pairing File", systemImage: "doc.badge.plus") }
+            step(3, "Connect LocalDevVPN", "Get LocalDevVPN from the App Store, open it and tap Connect. Leave it on while you use JIT.", done: nil)
+            step(4, "Download developer files", "About 17 MB, once.", done: ddiReady)
+            Button {
+                downloadDDI()
+            } label: {
+                if downloading {
+                    HStack { Text(progress ?? "Downloading…"); Spacer(); ProgressView() }
+                } else {
+                    Label(ddiReady ? "Downloaded" : "Download Now", systemImage: "arrow.down.circle")
+                }
+            }
+            .disabled(downloading || ddiReady)
+            step(5, "Turn on JIT for an app", "Settings > App Manager > pick the app > Launch with JIT, then open it.", done: nil)
+        } header: {
+            Text("Set Up")
+        }
+
+        Section {
+            LabeledContent("Pairing file", value: pairingFound ? "Found" : "Not found")
+            LabeledContent("Developer files", value: ddiReady ? "Downloaded" : "Not yet")
+            NavigationLink("Advanced JIT Settings") { JITSettingsView() }
+        } footer: {
+            Text("On iPadOS 26 with newer chips (like M5), JIT only works for apps that support iOS 26's script-based JIT, and some iPadOS updates (26.4 and later) may break it until StikJIT is updated. Built-in JIT uses StikJIT (MPL-2.0); see Credits.")
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .propertyList, .item]) { result in
+            switch result {
+            case .success(let url):
+                let warning = ZCJITModule.importPairingFile(from: url)
+                message = warning == nil ? "Pairing file imported." : "Imported, but this doesn't look like an RPPairing file, which iPadOS 26.4 and later need. Make a new one with iloader."
+                refresh()
+            case .failure(let error):
+                message = "Import failed: \(error.localizedDescription)"
+            }
+        }
+        .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
+            Button("OK", role: .cancel) {}
+        }
+        .onAppear {
+            refresh()
+            ZCJITModule.warmUpForUse()
+        }
+    }
+
+    private var statusText: String {
+        switch status.state {
+        case .idle: return builtInOn ? "Ready" : "Off"
+        case .downloadingDDI: return "Downloading developer files"
+        case .attaching: return "Turning on JIT…"
+        case .attached: return "JIT is on"
+        case .failed: return "Didn't work"
+        }
+    }
+
+    private func step(_ number: Int, _ title: String, _ detail: String, done: Bool?) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: done == true ? "checkmark.circle.fill" : "\(number).circle")
+                .foregroundStyle(done == true ? Color.green : Color.accentColor)
+                .font(.title3)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.body.weight(.semibold))
+                Text(detail).font(.footnote).foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func refresh() {
+        available = ZCJITModule.isAvailable
+        pairing = ZCJITModule.pairingSummary
+        ddi = ZCJITModule.ddiCacheSummary
+    }
+
+    private func downloadDDI() {
+        downloading = true
+        Task {
+            await ZCJITModule.ensureDDIDownloaded { line in
+                Task { @MainActor in progress = line }
+            }
+            downloading = false
+            refresh()
+            if !ddiReady { message = "The download didn't finish. Check your internet connection and try again." }
+        }
+    }
+}

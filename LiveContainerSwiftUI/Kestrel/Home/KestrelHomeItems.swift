@@ -42,6 +42,9 @@ extension KestrelHomeApps {
         case "reminders": app = "reminders"
         case "notes": app = "notes"
         case "photos": app = "photos"
+        case "custom":
+            if #available(iOS 26.0, *) { KestrelBridge.shared.editingCustomWidget = KCustomWidgetSheetItem(id: id) }
+            return
         default: return
         }
         open(app)
@@ -158,7 +161,10 @@ struct KestrelHomeWidget: View {
     let interactive: Bool
 
     var body: some View {
-        if #available(iOS 26.0, *) {
+        if #available(iOS 26.0, *), KestrelHomeApps.widgetKind(id) == "custom" {
+            KCustomWidgetView(id: id, wide: KestrelHomeApps.isWideWidget(id), size: size)
+                .allowsHitTesting(interactive)
+        } else if #available(iOS 26.0, *) {
             KWidgetView(kind: KestrelHomeApps.widgetKind(id) ?? "clock",
                         wide: KestrelHomeApps.isWideWidget(id),
                         size: size)
@@ -202,6 +208,7 @@ struct KestrelAddWidgetMenu: View {
         switch kind {
         case "worldclock": return "World Clock"
         case "screentime": return "Screen Time"
+        case "custom": return "Custom (Make Your Own)"
         default: return kind.capitalized
         }
     }
@@ -211,7 +218,13 @@ extension HomeScreenModel {
     /// Puts a Kestrel widget on the Home Screen at the first place it fits,
     /// and turns to its page.
     func addKestrelWidget(kind: String, wide: Bool) {
-        let item = HomeItem.widget("k\(kind)-\(wide ? "4x2" : "2x2")-" + UUID().uuidString.lowercased())
+        let widgetID = "k\(kind)-\(wide ? "4x2" : "2x2")-" + UUID().uuidString.lowercased()
+        let item = HomeItem.widget(widgetID)
+        if #available(iOS 26.0, *), kind == "custom" {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                KestrelBridge.shared.editingCustomWidget = KCustomWidgetSheetItem(id: widgetID)
+            }
+        }
         var updated = layout
         updated.append(item)
         updated.removeEmptyPages()

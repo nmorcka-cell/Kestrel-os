@@ -10,6 +10,7 @@
 
 import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
 
 @available(iOS 26.0, *)
 enum PerchStyle {
@@ -38,6 +39,9 @@ struct PerchApp: View {
             .badge(store.updateCount)
             Tab("Terminal", systemImage: "apple.terminal", value: PerchTab.terminal) {
                 PerchTerminalView()
+            }
+            Tab("From Files", systemImage: "folder.badge.plus", value: PerchTab.local) {
+                PerchLocalView()
             }
         }
         .environmentObject(store)
@@ -824,6 +828,68 @@ struct PerchInstalledView: View {
                 message = error.localizedDescription
             }
             busy = nil
+        }
+    }
+}
+
+/// Install a .deb or .dylib from Files into apps.
+@available(iOS 26.0, *)
+struct PerchLocalView: View {
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    PerchLocalInstallButton()
+                } footer: {
+                    Text("Pick a .deb (a tweak or a jailbreak app) or a .dylib (a tweak library) saved in Files. Perch checks it can load, then asks which apps get it. Tweaks that only change SpringBoard or the system need a real jailbreak and can't be added.")
+                }
+                Section("Where they go") {
+                    Text("Each app's tweaks go in its own folder inside Tweaks. Remove them in Perch's Installed tab.")
+                        .font(.callout)
+                }
+            }
+            .navigationTitle("From Files")
+        }
+    }
+}
+
+/// A button that picks a .deb or .dylib and shows the install sheet.
+@available(iOS 26.0, *)
+struct PerchLocalInstallButton: View {
+    @ObservedObject private var store = PerchStore.shared
+    @State private var picking = false
+    @State private var staged: PerchStaged?
+    @State private var problem: String?
+
+    var body: some View {
+        Button {
+            picking = true
+        } label: {
+            if store.working == "local" {
+                HStack { Text("Checking the file…"); Spacer(); ProgressView() }
+            } else {
+                Label("Install a .deb or .dylib", systemImage: "shippingbox.and.arrow.backward")
+            }
+        }
+        .disabled(store.working != nil)
+        .fileImporter(isPresented: $picking, allowedContentTypes: [.data, .item]) { result in
+            guard case .success(let url) = result else { return }
+            Task {
+                do {
+                    staged = try await store.prepareLocal(url)
+                } catch {
+                    problem = error.localizedDescription
+                }
+            }
+        }
+        .sheet(item: $staged) { staged in
+            PerchInstallSheet(staged: staged)
+                .environmentObject(store)
+        }
+        .alert("Couldn't use that file", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(problem ?? "")
         }
     }
 }
