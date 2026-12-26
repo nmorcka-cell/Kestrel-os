@@ -78,6 +78,7 @@ struct KThemeEditor: View {
                 }
             }
             .navigationTitle("Theme")
+            .scrollContentBackground(.visible)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }

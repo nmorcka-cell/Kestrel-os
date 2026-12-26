@@ -137,6 +137,7 @@ struct CreditsApp: View {
                 }
             }
             .navigationTitle("Credits")
+            .kPage()
             .navigationBarTitleDisplayMode(.inline)
         }
     }

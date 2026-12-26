@@ -39,6 +39,7 @@ struct KTinkerApp: View {
                 Label(item.title, systemImage: item.symbol).tag(item)
             }
             .navigationTitle("Tinker")
+            .kPage()
         } detail: {
             NavigationStack {
                 Form {
@@ -52,6 +53,7 @@ struct KTinkerApp: View {
                     }
                 }
                 .navigationTitle((page ?? .statusBar).title)
+                .kPage()
             }
         }
     }
@@ -117,7 +119,7 @@ struct KTinkerHome: View {
             Picker("Style", selection: $iconStyle) { ForEach(IconStyle.allCases) { Text($0.name).tag($0.rawValue) } }
             Picker("Shape", selection: $shape) { ForEach(KIconShape.names.indices, id: \.self) { Text(KIconShape.names[$0]).tag($0) } }
             Toggle("Hide Names on Kestrel Apps", isOn: $hideLabels)
-            NavigationLink("Icon Packs & Fonts") { Form { KStudioPage() }.navigationTitle("Kestrel Studio") }
+            NavigationLink("Icon Packs & Fonts") { Form { KStudioPage() }.navigationTitle("Kestrel Studio").kPage() }
         }
     }
 }
@@ -130,6 +132,7 @@ struct KTinkerWallpapers: View {
                 SettingsPageView(page: .wallpaper)
                     .environmentObject(DataManager.shared.model)
                     .navigationTitle("Home Screen Wallpaper")
+                    .kPage()
             } label: {
                 Label("Import a .tendies Wallpaper", systemImage: "square.stack.3d.down.forward")
             }

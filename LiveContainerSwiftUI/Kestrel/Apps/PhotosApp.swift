@@ -121,6 +121,7 @@ struct KPhotosApp: View {
                 }
             }
             .navigationTitle(tab == 0 ? "Library" : "Collections")
+            .kPage()
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Picker("View", selection: $tab) {
@@ -216,19 +217,19 @@ struct KPhotosApp: View {
     private var collections: some View {
         List {
             Section("Pinned") {
-                NavigationLink { grid(library.items.filter { $0.favorite }).navigationTitle("Favorites") } label: {
+                NavigationLink { grid(library.items.filter { $0.favorite }).navigationTitle("Favorites").kPage() } label: {
                     Label("Favorites", systemImage: "heart.fill")
                 }
-                NavigationLink { grid(library.items.filter { $0.isVideo }).navigationTitle("Videos") } label: {
+                NavigationLink { grid(library.items.filter { $0.isVideo }).navigationTitle("Videos").kPage() } label: {
                     Label("Videos", systemImage: "video.fill")
                 }
-                NavigationLink { grid(library.items.filter { Date().timeIntervalSince($0.date) < 30 * 86400 }).navigationTitle("Recent Days") } label: {
+                NavigationLink { grid(library.items.filter { Date().timeIntervalSince($0.date) < 30 * 86400 }).navigationTitle("Recent Days").kPage() } label: {
                     Label("Recent Days", systemImage: "calendar")
                 }
             }
             Section {
                 ForEach(library.albums, id: \.self) { album in
-                    NavigationLink { grid(library.items.filter { $0.album == album }).navigationTitle(album) } label: {
+                    NavigationLink { grid(library.items.filter { $0.album == album }).navigationTitle(album).kPage() } label: {
                         Label(album, systemImage: "rectangle.stack")
                     }
                 }
@@ -239,7 +240,7 @@ struct KPhotosApp: View {
             Section("Memories") {
                 let byMonth = Dictionary(grouping: library.items) { $0.date.formatted(.dateTime.month(.wide).year()) }
                 ForEach(byMonth.keys.sorted(), id: \.self) { month in
-                    NavigationLink { grid(byMonth[month] ?? []).navigationTitle(month) } label: {
+                    NavigationLink { grid(byMonth[month] ?? []).navigationTitle(month).kPage() } label: {
                         Label("\(month) · \(byMonth[month]?.count ?? 0)", systemImage: "sparkles.rectangle.stack")
                     }
                 }

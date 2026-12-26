@@ -161,6 +161,7 @@ struct KMemosApp: View {
                 .padding(12)
             }
             .navigationTitle("Voice Memos")
+            .kPage()
             .onChange(of: recorder.level) { _, value in
                 levels.removeFirst()
                 levels.append(value)

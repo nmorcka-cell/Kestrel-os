@@ -261,15 +261,21 @@ struct KArtwork: View {
     let track: KTrack?
     let size: CGFloat
 
-    var body: some View {
+    /// The cover's two colors, which the big player also uses.
+    static func look(of track: KTrack?) -> (seed: Int, colors: [Color]) {
         // Not `hashValue`, which changes each launch and with it every cover.
         let words = track.map { $0.album.isEmpty || $0.album == "Unknown Album" ? $0.title : $0.album } ?? "Kestrel"
         let seed = words.unicodeScalars.reduce(7) { ($0 &* 31 &+ Int($1.value)) & 0xFFFFFF }
-        let hue = Double(seed % 360) / 360
+        // Steps by the golden ratio, so close names get far apart colors.
+        let hue = (Double(seed) * 0.618034).truncatingRemainder(dividingBy: 1)
+        return (seed, [Color(hue: hue, saturation: 0.62, brightness: 0.95),
+                       Color(hue: (hue + 0.12).truncatingRemainder(dividingBy: 1), saturation: 0.8, brightness: 0.5)])
+    }
+
+    var body: some View {
+        let (seed, colors) = Self.look(of: track)
         RoundedRectangle(cornerRadius: size * 0.18, style: .continuous)
-            .fill(LinearGradient(colors: [Color(hue: hue, saturation: 0.7, brightness: 0.95),
-                                          Color(hue: (hue + 0.15).truncatingRemainder(dividingBy: 1), saturation: 0.8, brightness: 0.55)],
-                                 startPoint: .topLeading, endPoint: .bottomTrailing))
+            .fill(LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing))
             .overlay {
                 // Rings from one corner, a little different for each cover.
                 ZStack {
@@ -383,6 +389,7 @@ struct KMusicApp: View {
             }
             .searchable(text: $search, prompt: "Songs and artists")
             .navigationTitle("Music")
+            .kPage()
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("Import", systemImage: "plus") { importing = true }
@@ -506,11 +513,12 @@ struct KNowPlaying: View {
         }
         .foregroundStyle(.white)
         .background {
-            KArtwork(track: player.current, size: 500)
-                .scaleEffect(3)
-                .blur(radius: 60)
-                .overlay(.black.opacity(0.42))
+            let colors = KArtwork.look(of: player.current).colors.map { $0.mix(with: .black, by: 0.42) }
+            MeshGradient(width: 3, height: 3, points: [[0, 0], [0.5, 0], [1, 0], [0, 0.4], [0.6, 0.45], [1, 0.6], [0, 1], [0.5, 1], [1, 1]],
+                         colors: [colors[0], colors[1], colors[0], colors[1], colors[0], colors[1],
+                                  colors[1].mix(with: .black, by: 0.4), colors[1].mix(with: .black, by: 0.55), colors[1].mix(with: .black, by: 0.4)])
                 .ignoresSafeArea()
+                .animation(.smooth(duration: 0.8), value: player.current?.id)
         }
         .environment(\.colorScheme, .dark)
         .presentationDragIndicator(.visible)

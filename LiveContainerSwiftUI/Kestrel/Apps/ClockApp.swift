@@ -113,6 +113,7 @@ private struct KWorldClockTab: View {
                 }
             }
             .navigationTitle("World Clock")
+            .kPage()
             .toolbar { Button("Add City", systemImage: "plus") { adding = true } }
             .sheet(isPresented: $adding) {
                 KCityPicker { id in
@@ -154,6 +155,7 @@ private struct KCityPicker: View {
             }
             .searchable(text: $search)
             .navigationTitle("Choose a City")
+            .scrollContentBackground(.visible)
         }
     }
 }
@@ -191,6 +193,7 @@ private struct KAlarmsTab: View {
                 }
             }
             .navigationTitle("Alarms")
+            .kPage()
             .toolbar {
                 Button("Add Alarm", systemImage: "plus") {
                     let parts = Calendar.current.dateComponents([.hour, .minute], from: Date().addingTimeInterval(3600))
@@ -220,6 +223,7 @@ private struct KAlarmEditor: View {
                 Stepper("Snooze for \(alarm.snooze) min", value: $alarm.snooze, in: 1...15)
             }
             .navigationTitle("Alarm")
+            .scrollContentBackground(.visible)
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 time = Calendar.current.date(bySettingHour: alarm.hour, minute: alarm.minute, second: 0, of: Date()) ?? Date()
@@ -370,7 +374,7 @@ private struct KTimerTab: View {
                 Circle().stroke(.primary.opacity(0.1), lineWidth: 14)
                 Circle()
                     .trim(from: 0, to: fraction)
-                    .stroke(AngularGradient(colors: [.yellow, .orange, .red], center: .center, startAngle: .zero, endAngle: .degrees(360)), style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                    .stroke(Color.orange.gradient, style: StrokeStyle(lineWidth: 14, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                     .animation(.linear(duration: 0.25), value: fraction)
                 VStack(spacing: 6) {

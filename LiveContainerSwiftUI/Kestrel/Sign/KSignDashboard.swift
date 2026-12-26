@@ -60,6 +60,7 @@ struct KSignDashboard: View {
             .frame(maxWidth: .infinity)
         }
         .navigationTitle("Kestrel Sign")
+        .kPage()
         .task(id: "\(library.items.count)-\(shared.apps.count)") { storage = await KSignStorage.measure() }
         .refreshable {
             await store.refresh()

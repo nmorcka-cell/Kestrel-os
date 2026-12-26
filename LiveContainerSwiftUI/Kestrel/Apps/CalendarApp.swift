@@ -116,6 +116,7 @@ struct KCalendarApp: View {
             }
             .onGeometryChange(for: Bool.self) { $0.size.width > 720 } action: { isWide = $0 }
             .navigationTitle(Text(month, format: .dateTime.month(.wide).year()))
+            .kPage()
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button("Previous", systemImage: "chevron.left") { shiftMonth(-1) }
@@ -227,6 +228,7 @@ struct KEventEditor: View {
                 }
             }
             .navigationTitle(event.title.isEmpty ? "New Event" : event.title)
+            .scrollContentBackground(.visible)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }

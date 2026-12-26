@@ -140,6 +140,7 @@ struct KRemindersApp: View {
                 }
             }
             .navigationTitle("Reminders")
+            .kPage()
             .toolbar {
                 ToolbarItem { Button("Add List", systemImage: "plus") { askingList = true } }
             }
@@ -182,6 +183,7 @@ struct KRemindersApp: View {
                 }
             }
             .navigationTitle(title)
+            .kPage()
             .toolbar {
                 ToolbarItem {
                     Toggle(isOn: $grouped) { Label("Sections", systemImage: "square.grid.3x1.below.line.grid.1x2") }

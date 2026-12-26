@@ -127,6 +127,7 @@ struct KNotesApp: View {
                 }
             }
             .navigationTitle("Notes")
+            .kPage()
             .toolbar {
                 ToolbarItem {
                     Button("New Folder", systemImage: "folder.badge.plus") { askingFolder = true }
@@ -172,6 +173,7 @@ struct KNotesApp: View {
             }
             .searchable(text: $search)
             .navigationTitle(search.isEmpty ? (folder ?? "Notes") : "Search")
+            .kPage()
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("New Note", systemImage: "square.and.pencil") {

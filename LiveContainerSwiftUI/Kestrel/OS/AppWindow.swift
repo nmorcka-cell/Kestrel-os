@@ -67,7 +67,7 @@ struct KAppBackdrop: ViewModifier {
         if enabled {
             content
                 .scrollContentBackground(.hidden)
-                .containerBackground(.clear, for: .navigation)
+                .background { KClearContainers() }
                 .tint(app == .settings ? Theme.accent(accent) : app.accent(in: scheme))
         } else {
             content

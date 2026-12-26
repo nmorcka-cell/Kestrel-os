@@ -58,6 +58,7 @@ struct KIPAManager: View {
         }
         .searchable(text: $query, prompt: "Search Apps")
         .navigationTitle("Apps")
+        .kPage()
         .toolbar { toolbar }
         .overlay {
             if shown == .imported && library.items.isEmpty && library.importing == 0 {
@@ -265,6 +266,7 @@ struct KIPADetail: View {
                 }
             }
             .navigationTitle("App Details")
+            .scrollContentBackground(.visible)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }

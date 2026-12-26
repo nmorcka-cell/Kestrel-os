@@ -49,7 +49,7 @@ enum KTool: String, CaseIterable, Identifiable {
         case .habits: return "checkmark.seal"
         case .countdowns: return "calendar.badge.clock"
         case .random: return "dice"
-        case .text: return "textformat.abc"
+        case .text: return "textformat"
         case .color: return "eyedropper"
         case .system: return "cpu"
         case .clipboard: return "doc.on.clipboard"
@@ -111,10 +111,11 @@ struct KToolboxApp: View {
             }
             .searchable(text: $search, prompt: "Find a tool")
             .navigationTitle("Toolbox")
+            .kPage()
         } detail: {
             NavigationStack {
                 if let tool {
-                    KToolView(tool: tool).navigationTitle(tool.name)
+                    KToolView(tool: tool).navigationTitle(tool.name).kPage()
                 } else {
                     home
                 }
@@ -150,6 +151,7 @@ struct KToolboxApp: View {
             .padding(20)
         }
         .navigationTitle("All Tools")
+        .kPage()
     }
 }
 
