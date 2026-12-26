@@ -101,7 +101,17 @@ struct KMemosApp: View {
             VStack(spacing: 0) {
                 List {
                     ForEach(recorder.memos, id: \.self) { url in
-                        HStack {
+                        HStack(spacing: 14) {
+                            Button { recorder.play(url) } label: {
+                                Image(systemName: recorder.playing == url ? "stop.fill" : "play.fill")
+                                    .contentTransition(.symbolEffect(.replace))
+                                    .font(.headline)
+                                    .foregroundStyle(.white)
+                                    .frame(width: 44, height: 44)
+                                    .background(Color.red.gradient, in: .circle)
+                            }
+                            .buttonStyle(PressableStyle())
+                            .accessibilityLabel(recorder.playing == url ? "Stop" : "Play")
                             VStack(alignment: .leading) {
                                 Text(url.deletingPathExtension().lastPathComponent).font(.headline)
                                 if let player = try? AVAudioPlayer(contentsOf: url) {
@@ -109,11 +119,7 @@ struct KMemosApp: View {
                                 }
                             }
                             Spacer()
-                            Button { recorder.play(url) } label: {
-                                Image(systemName: recorder.playing == url ? "stop.circle.fill" : "play.circle.fill").font(.title)
-                            }
-                            .buttonStyle(.plain)
-                            ShareLink(item: url) { Image(systemName: "square.and.arrow.up") }
+                            ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up").labelStyle(.iconOnly) }
                         }
                     }
                     .onDelete { offsets in
@@ -128,7 +134,8 @@ struct KMemosApp: View {
                 VStack(spacing: 14) {
                     HStack(alignment: .center, spacing: 3) {
                         ForEach(levels.indices, id: \.self) { i in
-                            Capsule().fill(Color.red).frame(width: 3, height: max(3, CGFloat(levels[i]) * 60))
+                            // Fades out at both ends.
+                            Capsule().fill(Color.red.gradient).opacity(min(1, Double(min(i, levels.count - 1 - i) + 2) / 12)).frame(width: 3, height: max(3, CGFloat(levels[i]) * 60))
                         }
                     }
                     .frame(height: 64)
@@ -143,13 +150,15 @@ struct KMemosApp: View {
                             RoundedRectangle(cornerRadius: recorder.recording ? 6 : 30)
                                 .fill(.red)
                                 .frame(width: recorder.recording ? 30 : 58, height: recorder.recording ? 30 : 58)
+                                .animation(.snappy, value: recorder.recording)
                         }
                     }
                     .accessibilityLabel(recorder.recording ? "Stop recording" : "Record")
                 }
                 .padding()
-                .frame(maxWidth: .infinity)
-                .background(.bar)
+                .frame(maxWidth: 560)
+                .kestrelGlass(RoundedRectangle(cornerRadius: 32, style: .continuous))
+                .padding(12)
             }
             .navigationTitle("Voice Memos")
             .onChange(of: recorder.level) { _, value in

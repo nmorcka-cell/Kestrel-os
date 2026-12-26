@@ -96,11 +96,16 @@ private struct KWorldClockTab: View {
                                 .background(Circle().fill(.black))
                             VStack(alignment: .leading) {
                                 Text(Self.cityName(id)).font(.title3)
-                                Text(Self.offset(zone)).font(.caption).foregroundStyle(.secondary)
+                                HStack(spacing: 5) {
+                                    Image(systemName: Self.isDay(context.date, zone) ? "sun.max.fill" : "moon.fill")
+                                        .foregroundStyle(Self.isDay(context.date, zone) ? .orange : .indigo)
+                                    Text(Self.offset(zone)).foregroundStyle(.secondary)
+                                }
+                                .font(.subheadline)
                             }
                             Spacer()
                             Text(TimeText.time(context.date, use24h: use24h, zone: zone))
-                                .font(.system(size: 40, weight: .light, design: .rounded))
+                                .font(.system(.largeTitle, design: .rounded, weight: .light))
                                 .monospacedDigit()
                         }
                     }
@@ -121,10 +126,15 @@ private struct KWorldClockTab: View {
         id.split(separator: "/").last.map { $0.replacingOccurrences(of: "_", with: " ") } ?? id
     }
 
+    static func isDay(_ date: Date, _ zone: TimeZone) -> Bool {
+        (6..<20).contains(Calendar.current.dateComponents(in: zone, from: date).hour ?? 12)
+    }
+
     static func offset(_ zone: TimeZone) -> String {
-        let diff = (zone.secondsFromGMT() - TimeZone.current.secondsFromGMT()) / 3600
-        if diff == 0 { return "Same time" }
-        return diff > 0 ? "\(diff) hours ahead" : "\(-diff) hours behind"
+        let seconds = zone.secondsFromGMT() - TimeZone.current.secondsFromGMT()
+        if seconds == 0 { return "Same time" }
+        let hours = (Double(abs(seconds)) / 3600).formatted(.number.precision(.fractionLength(0...2)))
+        return "\(hours) \(hours == "1" ? "hour" : "hours") \(seconds > 0 ? "ahead" : "behind")"
     }
 }
 
@@ -165,9 +175,11 @@ private struct KAlarmsTab: View {
                             Text("\(alarm.label) · snooze \(alarm.snooze) min").font(.subheadline).foregroundStyle(.secondary)
                         }
                         .opacity(alarm.on ? 1 : 0.5)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
                         .onTapGesture { editing = alarm }
-                        Spacer()
-                        Toggle("", isOn: $alarm.on).labelsHidden()
+                        .accessibilityAddTraits(.isButton)
+                        Toggle(alarm.label, isOn: $alarm.on).labelsHidden().tint(.green)
                             .onChange(of: alarm.on) { _, _ in store.save() }
                     }
                 }
@@ -237,33 +249,85 @@ private struct KAlarmEditor: View {
 private struct KStopwatchTab: View {
     @ObservedObject private var timers = KTimers.shared
 
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.03)) { context in
-            VStack(spacing: 24) {
-                Spacer()
-                Text(TimeText.duration(timers.stopwatchTime(at: context.date), hundredths: true))
-                    .font(.system(size: 80, weight: .thin, design: .rounded))
-                    .monospacedDigit()
-                HStack(spacing: 40) {
-                    Button(timers.stopwatchStart == nil ? "Reset" : "Lap") { timers.lapOrReset() }
-                    .buttonStyle(.glass)
-                    .controlSize(.extraLarge)
-                    Button(timers.stopwatchStart == nil ? "Start" : "Stop") { timers.toggleStopwatch() }
-                    .buttonStyle(.glassProminent)
-                    .tint(timers.stopwatchStart == nil ? .green : .red)
-                    .controlSize(.extraLarge)
-                }
-                List(Array(timers.laps.enumerated()), id: \.offset) { i, lap in
-                    HStack {
-                        Text("Lap \(timers.laps.count - i)")
-                        Spacer()
-                        Text(TimeText.duration(lap, hundredths: true)).monospacedDigit()
-                    }
-                }
-                .frame(maxHeight: 260)
-            }
-            .padding()
+    /// How long each lap took, newest first. The store keeps running totals.
+    private var splits: [TimeInterval] {
+        timers.laps.enumerated().map { index, total in
+            total - (index + 1 < timers.laps.count ? timers.laps[index + 1] : 0)
         }
+    }
+
+    var body: some View {
+        let splits = splits
+        let isRunning = timers.stopwatchStart != nil
+        ScrollView {
+            VStack(spacing: 28) {
+                TimelineView(.animation(minimumInterval: 1 / 30, paused: !isRunning)) { context in
+                    let time = timers.stopwatchTime(at: context.date)
+                    ZStack {
+                        KDial(fraction: time.truncatingRemainder(dividingBy: 60) / 60)
+                        Text(TimeText.duration(time, hundredths: true))
+                            .font(.system(size: 52, weight: .light, design: .rounded))
+                            .monospacedDigit()
+                            .minimumScaleFactor(0.5)
+                            .lineLimit(1)
+                            .padding(.horizontal, 34)
+                    }
+                    .frame(width: 300, height: 300)
+                }
+                HStack {
+                    KRoundTextButton(title: isRunning ? "Lap" : "Reset", color: .primary) { withAnimation(.snappy) { timers.lapOrReset() } }
+                        .disabled(!isRunning && timers.stopwatchStored == 0)
+                    Spacer()
+                    KRoundTextButton(title: isRunning ? "Stop" : "Start", color: isRunning ? .red : .green) { timers.toggleStopwatch() }
+                }
+                .frame(maxWidth: 360)
+                if !splits.isEmpty {
+                    let best = splits.min(), worst = splits.max()
+                    VStack(spacing: 0) {
+                        ForEach(Array(splits.enumerated()), id: \.offset) { index, split in
+                            if index > 0 { Divider() }
+                            HStack {
+                                Text("Lap \(splits.count - index)")
+                                Spacer()
+                                if splits.count > 2 && split == best { Text("Fastest").font(.caption.weight(.semibold)) }
+                                if splits.count > 2 && split == worst { Text("Slowest").font(.caption.weight(.semibold)) }
+                                Text(TimeText.duration(split, hundredths: true)).monospacedDigit()
+                            }
+                            .foregroundStyle(splits.count > 2 && split == best ? .green : splits.count > 2 && split == worst ? .red : .primary)
+                            .frame(minHeight: 44)
+                        }
+                    }
+                    .padding(.horizontal, 18)
+                    .kCard(padding: nil)
+                    .frame(maxWidth: 460)
+                }
+            }
+            .padding(24)
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+/// Sixty small marks around a circle, lit up to a point.
+@available(iOS 26.0, *)
+private struct KDial: View {
+    let fraction: Double
+
+    var body: some View {
+        Canvas { drawing, size in
+            let center = CGPoint(x: size.width / 2, y: size.height / 2)
+            let radius = min(size.width, size.height) / 2 - 4
+            for i in 0..<60 {
+                let angle = Double(i) / 60 * 2 * .pi - .pi / 2
+                let length = i % 5 == 0 ? 16.0 : 10.0
+                var mark = Path()
+                mark.move(to: CGPoint(x: center.x + cos(angle) * radius, y: center.y + sin(angle) * radius))
+                mark.addLine(to: CGPoint(x: center.x + cos(angle) * (radius - length), y: center.y + sin(angle) * (radius - length)))
+                let isLit = fraction > 0 && Double(i) / 60 <= fraction
+                drawing.stroke(mark, with: isLit ? .color(.orange) : .color(.primary.opacity(0.2)), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
@@ -273,50 +337,90 @@ private struct KTimerTab: View {
     @State private var seconds = 0
     @ObservedObject private var timers = KTimers.shared
 
+    private static let presets = [1, 3, 5, 10, 15, 30, 45, 60]
+
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 0.25)) { context in
-            let left = timers.timerLeft(at: context.date)
+        ScrollView {
             VStack(spacing: 28) {
-                Spacer()
-                if let left {
-                    ZStack {
-                        Circle().stroke(.secondary.opacity(0.2), lineWidth: 10)
-                        Circle()
-                            .trim(from: 0, to: timers.timerLength > 0 ? left / timers.timerLength : 0)
-                            .stroke(Color.orange, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-                            .rotationEffect(.degrees(-90))
-                        Text(TimeText.duration(left, hundredths: false))
-                            .font(.system(size: 64, weight: .thin, design: .rounded))
-                            .monospacedDigit()
-                    }
-                    .frame(width: 280, height: 280)
-                } else {
-                    HStack {
-                        Picker("Minutes", selection: $minutes) {
-                            ForEach(0..<180) { Text("\($0) min").tag($0) }
-                        }
-                        Picker("Seconds", selection: $seconds) {
-                            ForEach(0..<60) { Text("\($0) sec").tag($0) }
+                if timers.hasTimer { ring } else { pickers }
+                HStack {
+                    KRoundTextButton(title: "Cancel", color: .primary) { withAnimation(.smooth) { timers.cancelTimer() } }
+                        .disabled(!timers.hasTimer)
+                    Spacer()
+                    let isRunning = timers.timerEnds != nil
+                    KRoundTextButton(title: isRunning ? "Pause" : timers.hasTimer ? "Resume" : "Start", color: isRunning ? .orange : .green) {
+                        withAnimation(.smooth) {
+                            if timers.hasTimer { timers.toggleTimer() } else { timers.startTimer(Double(minutes * 60 + seconds)) }
                         }
                     }
-                    .pickerStyle(.wheel)
-                    .frame(maxWidth: 420, maxHeight: 200)
+                    .disabled(!timers.hasTimer && minutes == 0 && seconds == 0)
                 }
-                HStack(spacing: 40) {
-                    Button("Cancel") { timers.cancelTimer() }
-                        .buttonStyle(.glass)
-                        .controlSize(.extraLarge)
-                        .disabled(left == nil)
-                    Button(timers.timerEnds == nil ? (timers.timerPaused == nil ? "Start" : "Resume") : "Pause") {
-                        if timers.hasTimer { timers.toggleTimer() } else { timers.startTimer(Double(minutes * 60 + seconds)) }
-                    }
-                        .buttonStyle(.glassProminent)
-                        .tint(timers.timerEnds == nil ? .green : .orange)
-                        .controlSize(.extraLarge)
-                }
-                Spacer()
+                .frame(maxWidth: 360)
             }
-            .padding()
+            .padding(24)
+            .frame(maxWidth: .infinity)
         }
+    }
+
+    private var ring: some View {
+        TimelineView(.periodic(from: .now, by: 0.25)) { context in
+            let left = timers.timerLeft(at: context.date) ?? 0
+            let fraction = timers.timerLength > 0 ? left / timers.timerLength : 0
+            ZStack {
+                Circle().stroke(.primary.opacity(0.1), lineWidth: 14)
+                Circle()
+                    .trim(from: 0, to: fraction)
+                    .stroke(AngularGradient(colors: [.yellow, .orange, .red], center: .center, startAngle: .zero, endAngle: .degrees(360)), style: StrokeStyle(lineWidth: 14, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+                    .animation(.linear(duration: 0.25), value: fraction)
+                VStack(spacing: 6) {
+                    Text(TimeText.duration(left.rounded(.up), hundredths: false))
+                        .font(.system(size: 62, weight: .light, design: .rounded))
+                        .monospacedDigit()
+                        .contentTransition(.numericText(countsDown: true))
+                    if let ends = timers.timerEnds {
+                        Label(ends.formatted(date: .omitted, time: .shortened), systemImage: "bell.fill").font(.subheadline).foregroundStyle(.secondary)
+                    } else {
+                        Text("Paused").font(.subheadline).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .frame(width: 290, height: 290)
+            .padding(7)
+        }
+        .transition(.blurReplace)
+    }
+
+    private var pickers: some View {
+        VStack(spacing: 20) {
+            HStack {
+                Picker("Minutes", selection: $minutes) {
+                    ForEach(0..<180) { Text("\($0) min").tag($0) }
+                }
+                Picker("Seconds", selection: $seconds) {
+                    ForEach(0..<60) { Text("\($0) sec").tag($0) }
+                }
+            }
+            .pickerStyle(.wheel)
+            .frame(maxWidth: 420, maxHeight: 200)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 12), count: 4), spacing: 12) {
+                ForEach(Self.presets, id: \.self) { preset in
+                    Button {
+                        withAnimation(.smooth) { timers.startTimer(Double(preset * 60)) }
+                    } label: {
+                        VStack(spacing: 0) {
+                            Text("\(preset)").font(.system(.title2, design: .rounded, weight: .semibold))
+                            Text("min").font(.caption).foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 62)
+                        .kCard(radius: 20, padding: nil)
+                    }
+                    .buttonStyle(KCardPress())
+                    .accessibilityLabel("Start \(preset) minute timer")
+                }
+            }
+            .frame(maxWidth: 420)
+        }
+        .transition(.blurReplace)
     }
 }

@@ -262,14 +262,29 @@ struct KArtwork: View {
     let size: CGFloat
 
     var body: some View {
-        let seed = abs((track?.album ?? track?.title ?? "Kestrel").hashValue)
+        // Not `hashValue`, which changes each launch and with it every cover.
+        let words = track.map { $0.album.isEmpty || $0.album == "Unknown Album" ? $0.title : $0.album } ?? "Kestrel"
+        let seed = words.unicodeScalars.reduce(7) { ($0 &* 31 &+ Int($1.value)) & 0xFFFFFF }
         let hue = Double(seed % 360) / 360
         RoundedRectangle(cornerRadius: size * 0.18, style: .continuous)
             .fill(LinearGradient(colors: [Color(hue: hue, saturation: 0.7, brightness: 0.95),
                                           Color(hue: (hue + 0.15).truncatingRemainder(dividingBy: 1), saturation: 0.8, brightness: 0.55)],
                                  startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay(Image(systemName: track == nil ? "music.note" : "music.quarternote.3").font(.system(size: size * 0.38)).foregroundStyle(.white.opacity(0.9)))
+            .overlay {
+                // Rings from one corner, a little different for each cover.
+                ZStack {
+                    ForEach(1..<5) { ring in
+                        Circle()
+                            .strokeBorder(.white.opacity(0.22 - Double(ring) * 0.035), lineWidth: size * 0.05)
+                            .frame(width: size * 0.42 * Double(ring), height: size * 0.42 * Double(ring))
+                    }
+                }
+                .offset(x: seed % 2 == 0 ? size * 0.42 : -size * 0.42, y: seed % 3 == 0 ? -size * 0.4 : size * 0.4)
+            }
+            .overlay(Image(systemName: track == nil ? "music.note" : "music.quarternote.3").font(.system(size: size * 0.34, weight: .medium)).foregroundStyle(.white))
             .frame(width: size, height: size)
+            .clipShape(.rect(cornerRadius: size * 0.18))
+            .accessibilityHidden(true)
     }
 }
 
@@ -279,6 +294,8 @@ struct KMusicApp: View {
     @State private var importing = false
     @State private var search = ""
     @State private var section = 0
+    @State private var showsPlayer = false
+    @Namespace private var cover
 
     private var tracks: [KTrack] {
         var list = player.library
@@ -304,8 +321,9 @@ struct KMusicApp: View {
                                 ForEach(pinned) { track in
                                     Button { player.play(track, in: pinned) } label: {
                                         VStack(alignment: .leading) {
-                                            KArtwork(track: track, size: 110)
-                                            Text(track.title).font(.caption.weight(.semibold)).lineLimit(1).frame(width: 110, alignment: .leading)
+                                            KArtwork(track: track, size: 140)
+                                            Text(track.title).font(.subheadline.weight(.semibold)).lineLimit(1).frame(width: 140, alignment: .leading)
+                                            Text(track.artist).font(.caption).foregroundStyle(.secondary).lineLimit(1).frame(width: 140, alignment: .leading)
                                         }
                                     }
                                     .buttonStyle(.plain)
@@ -333,15 +351,23 @@ struct KMusicApp: View {
                     ForEach(tracks) { track in
                         Button { player.play(track, in: tracks) } label: {
                             HStack(spacing: 12) {
-                                KArtwork(track: track, size: 44)
+                                KArtwork(track: track, size: 48)
+                                    .overlay {
+                                        if player.current?.id == track.id {
+                                            KIslandBars(active: player.isPlaying)
+                                                .frame(width: 48, height: 48)
+                                                .background(.black.opacity(0.55), in: .rect(cornerRadius: 9))
+                                        }
+                                    }
                                 VStack(alignment: .leading) {
-                                    Text(track.title).foregroundStyle(player.current?.id == track.id ? Color.accentColor : .primary)
+                                    Text(track.title).fontWeight(player.current?.id == track.id ? .semibold : .regular).foregroundStyle(player.current?.id == track.id ? AnyShapeStyle(.tint) : AnyShapeStyle(.primary))
                                     Text(track.artist).font(.caption).foregroundStyle(.secondary)
                                 }
                                 Spacer()
                                 if track.pinned { Image(systemName: "pin.fill").foregroundStyle(.orange) }
                                 Text(Duration.seconds(track.duration).formatted(.time(pattern: .minuteSecond))).font(.caption).foregroundStyle(.secondary)
                             }
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                         .contextMenu {
@@ -368,6 +394,10 @@ struct KMusicApp: View {
             .safeAreaInset(edge: .bottom) {
                 if player.current != nil { miniPlayer }
             }
+            .sheet(isPresented: $showsPlayer) {
+                KNowPlaying()
+                    .navigationTransition(.zoom(sourceID: "cover", in: cover))
+            }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.audio, .mp3, .mpeg4Audio, .wav], allowsMultipleSelection: true) { result in
                 if case .success(let urls) = result {
                     Task { await player.importFiles(urls) }
@@ -377,33 +407,137 @@ struct KMusicApp: View {
     }
 
     private var miniPlayer: some View {
-        VStack(spacing: 8) {
-            HStack(spacing: 12) {
-                KArtwork(track: player.current, size: 46)
-                VStack(alignment: .leading) {
-                    Text(player.current?.title ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
-                    Text(player.current?.artist ?? "").font(.caption).foregroundStyle(.secondary).lineLimit(1)
+        HStack(spacing: 4) {
+            Button { showsPlayer = true } label: {
+                HStack(spacing: 12) {
+                    KArtwork(track: player.current, size: 44)
+                        .matchedTransitionSource(id: "cover", in: cover)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(player.current?.title ?? "").font(.subheadline.weight(.semibold))
+                        Text(player.current?.artist ?? "").font(.caption).foregroundStyle(.secondary)
+                    }
+                    .lineLimit(1)
+                    Spacer(minLength: 0)
                 }
-                Spacer()
-                Button { player.shuffle.toggle() } label: {
-                    Image(systemName: "shuffle").foregroundStyle(player.shuffle ? Color.accentColor : .secondary)
-                }
-                Button { player.previous() } label: { Image(systemName: "backward.fill") }
-                Button { player.toggle() } label: {
-                    Image(systemName: player.isPlaying ? "pause.fill" : "play.fill").font(.title2)
-                        .contentTransition(.symbolEffect(.replace))
-                }
-                Button { player.next() } label: { Image(systemName: "forward.fill") }
-                Button { player.repeatOne.toggle() } label: {
-                    Image(systemName: "repeat.1").foregroundStyle(player.repeatOne ? Color.accentColor : .secondary)
-                }
+                .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
-            Slider(value: Binding(get: { player.progress }, set: { player.seek(to: $0) }))
+            .accessibilityHint("Opens the player")
+            Button(player.isPlaying ? "Pause" : "Play", systemImage: player.isPlaying ? "pause.fill" : "play.fill") { player.toggle() }
+                .contentTransition(.symbolEffect(.replace))
+                .font(.title2)
+                .frame(width: 48, height: 48)
+                .contentShape(.circle)
+            Button("Next", systemImage: "forward.fill") { player.next() }
+                .font(.title3)
+                .frame(width: 48, height: 48)
+                .contentShape(.circle)
         }
-        .padding(14)
-        .kestrelGlass(RoundedRectangle(cornerRadius: 24, style: .continuous))
-        .padding(.horizontal, 12)
+        .labelStyle(.iconOnly)
+        .buttonStyle(PressableStyle())
+        .padding(8)
+        .padding(.trailing, 6)
+        .kestrelGlass(RoundedRectangle(cornerRadius: 26, style: .continuous), interactive: true)
+        .frame(maxWidth: 560)
+        .padding(.horizontal, 16)
         .padding(.bottom, 8)
+    }
+}
+
+/// The big player: cover, scrubber and every control.
+@available(iOS 26.0, *)
+struct KNowPlaying: View {
+    @ObservedObject private var player = KMusicPlayer.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var dragged: Double?
+
+    private var length: Double { player.current?.duration ?? 0 }
+
+    var body: some View {
+        let shown = dragged ?? min(1, max(0, player.progress))
+        GeometryReader { geo in
+            let size = max(140, min(geo.size.width - 64, geo.size.height * 0.46, 420))
+            VStack(spacing: 26) {
+                Spacer(minLength: 0)
+                KArtwork(track: player.current, size: size)
+                    .shadow(color: .black.opacity(0.35), radius: 28, y: 16)
+                    // Sinks back while paused.
+                    .scaleEffect(player.isPlaying || reduceMotion ? 1 : 0.86)
+                    .animation(.spring(duration: 0.5, bounce: 0.25), value: player.isPlaying)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(player.current?.title ?? "Nothing Playing").font(.title2.bold())
+                    Text(player.current?.artist ?? "").font(.title3).opacity(0.75)
+                }
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(spacing: 4) {
+                    Slider(value: Binding(get: { shown }, set: { dragged = $0 })) { editing in
+                        if !editing, let dragged {
+                            player.seek(to: dragged)
+                            self.dragged = nil
+                        }
+                    }
+                    .tint(.white)
+                    .accessibilityLabel("Position in the song")
+                    HStack {
+                        Text(TimeText.duration(shown * length, hundredths: false))
+                        Spacer()
+                        Text("-" + TimeText.duration((1 - shown) * length, hundredths: false))
+                    }
+                    .font(.caption.weight(.medium))
+                    .monospacedDigit()
+                    .opacity(0.75)
+                }
+                HStack {
+                    toggle("Shuffle", "shuffle", isOn: player.shuffle) { player.shuffle.toggle() }
+                    Spacer()
+                    control("Previous", "backward.fill", .title) { player.previous() }
+                    Spacer()
+                    control(player.isPlaying ? "Pause" : "Play", player.isPlaying ? "pause.fill" : "play.fill", .largeTitle) { player.toggle() }
+                    Spacer()
+                    control("Next", "forward.fill", .title) { player.next() }
+                    Spacer()
+                    toggle("Repeat Song", "repeat.1", isOn: player.repeatOne) { player.repeatOne.toggle() }
+                }
+                Spacer(minLength: 0)
+            }
+            .frame(maxWidth: 480)
+            .padding(.horizontal, 32)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .foregroundStyle(.white)
+        .background {
+            KArtwork(track: player.current, size: 500)
+                .scaleEffect(3)
+                .blur(radius: 60)
+                .overlay(.black.opacity(0.42))
+                .ignoresSafeArea()
+        }
+        .environment(\.colorScheme, .dark)
+        .presentationDragIndicator(.visible)
+    }
+
+    private func control(_ title: String, _ symbol: String, _ font: Font, action: @escaping () -> Void) -> some View {
+        Button(title, systemImage: symbol) {
+            KDevice.tap()
+            action()
+        }
+        .labelStyle(.iconOnly)
+        .font(font)
+        .contentTransition(.symbolEffect(.replace))
+        .frame(width: 64, height: 64)
+        .contentShape(.circle)
+        .buttonStyle(PressableStyle())
+    }
+
+    private func toggle(_ title: String, _ symbol: String, isOn: Bool, action: @escaping () -> Void) -> some View {
+        Button(title, systemImage: symbol, action: action)
+            .labelStyle(.iconOnly)
+            .font(.body.weight(.semibold))
+            .frame(width: 44, height: 44)
+            .background(.white.opacity(isOn ? 0.25 : 0), in: .circle)
+            .opacity(isOn ? 1 : 0.7)
+            .contentShape(.circle)
+            .buttonStyle(PressableStyle())
+            .accessibilityAddTraits(isOn ? .isSelected : [])
     }
 }

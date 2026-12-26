@@ -65,6 +65,31 @@ enum KTool: String, CaseIterable, Identifiable {
 }
 
 @available(iOS 26.0, *)
+extension KTool {
+    /// The home page's groups.
+    static let groups: [(name: String, tools: [KTool])] = [
+        ("Everyday", [.units, .tip, .dates, .random, .tally, .text]),
+        ("Scan & Make", [.qrMake, .scanner, .password, .color]),
+        ("Time & Habits", [.focus, .habits, .countdowns, .stopwatchLaps]),
+        ("Device & Code", [.level, .ruler, .system, .clipboard, .morse, .encode])
+    ]
+
+    var color: Color {
+        switch self {
+        case .units, .system, .scanner: .blue
+        case .tip, .habits, .level: .green
+        case .qrMake, .encode: .indigo
+        case .focus, .tally: .orange
+        case .countdowns, .stopwatchLaps: .red
+        case .random, .color: .pink
+        case .text, .clipboard: .brown
+        case .password, .morse: .teal
+        case .ruler, .dates: .purple
+        }
+    }
+}
+
+@available(iOS 26.0, *)
 struct KToolboxApp: View {
     @Environment(\.kPayload) private var payload
     @State private var tool: KTool?
@@ -77,7 +102,12 @@ struct KToolboxApp: View {
     var body: some View {
         NavigationSplitView {
             List(tools, selection: $tool) { item in
-                Label(item.name, systemImage: item.symbol).tag(item)
+                Label {
+                    Text(item.name)
+                } icon: {
+                    KSymbolTile(symbol: item.symbol, color: item.color)
+                }
+                .tag(item)
             }
             .searchable(text: $search, prompt: "Find a tool")
             .navigationTitle("Toolbox")
@@ -86,13 +116,40 @@ struct KToolboxApp: View {
                 if let tool {
                     KToolView(tool: tool).navigationTitle(tool.name)
                 } else {
-                    ContentUnavailableView("Pick a Tool", systemImage: "wrench.and.screwdriver", description: Text("20 tools for every day."))
+                    home
                 }
             }
         }
         .onAppear {
             if let payload, let match = KTool(rawValue: payload) { tool = match }
         }
+    }
+
+    private var home: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 26) {
+                ForEach(KTool.groups, id: \.name) { group in
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(group.name).font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 14)], spacing: 14) {
+                            ForEach(group.tools) { item in
+                                Button { tool = item } label: {
+                                    VStack(alignment: .leading, spacing: 14) {
+                                        KSymbolTile(symbol: item.symbol, color: item.color, size: 44)
+                                        Text(item.name).font(.subheadline.weight(.semibold)).lineLimit(2, reservesSpace: true).multilineTextAlignment(.leading)
+                                    }
+                                    .frame(maxWidth: .infinity, alignment: .leading)
+                                    .kCard(radius: 24, padding: 16)
+                                }
+                                .buttonStyle(KCardPress())
+                            }
+                        }
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .navigationTitle("All Tools")
     }
 }
 

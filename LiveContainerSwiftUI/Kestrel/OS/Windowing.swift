@@ -58,6 +58,7 @@ struct KWindowView: View {
     let layer: CGSize
     @EnvironmentObject private var os: OSState
     @AppStorage(KestrelIslandView.enabledKey) private var islandOn = true
+    @AppStorage(KAppBackdrop.enabledKey) private var hasBackdrop = true
     @State private var moveOffset: CGSize = .zero
     @State private var resizeDelta: CGSize = .zero
     @State private var homeDrag: CGFloat = 0
@@ -95,7 +96,7 @@ struct KWindowView: View {
             titleBar
             content
         }
-        .background(Color(.systemBackground))
+        .background { backdrop }
         .clipShape(RoundedRectangle(cornerRadius: window.fullScreen ? 14 : 22, style: .continuous))
         .overlay(
             RoundedRectangle(cornerRadius: window.fullScreen ? 14 : 22, style: .continuous)
@@ -120,18 +121,22 @@ struct KWindowView: View {
 
     private var titleBar: some View {
         ZStack {
-            Text(window.app.name)
-                .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isFront ? .primary : .secondary)
+            HStack(spacing: 7) {
+                AppIcon(app: window.app, size: 18)
+                Text(window.app.name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(isFront ? .primary : .secondary)
+            }
+            .opacity(isFront ? 1 : 0.7)
+            .accessibilityElement(children: .combine)
             HStack(spacing: 8) {
-                KWindowControls(window: window)
+                KWindowControls(window: window, isFront: isFront)
                 Spacer()
             }
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 8)
         }
-        .frame(height: 38)
+        .frame(height: 42)
         .frame(maxWidth: .infinity)
-        .background(.bar)
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 8, coordinateSpace: .global)
@@ -179,11 +184,13 @@ struct KWindowView: View {
     }
 
     private var resizeHandle: some View {
-        Image(systemName: "arrow.down.right.and.arrow.up.left")
-            .rotationEffect(.degrees(90))
-            .font(.system(size: 11, weight: .bold))
-            .foregroundStyle(.secondary)
+        // A short curve that follows the window's round corner.
+        Circle()
+            .trim(from: 0.04, to: 0.21)
+            .stroke(.secondary, style: StrokeStyle(lineWidth: 3.5, lineCap: .round))
             .frame(width: 30, height: 30)
+            .padding(6)
+            .opacity(isFront ? 0.8 : 0)
             .contentShape(Rectangle())
             .gesture(
                 DragGesture(minimumDistance: 1, coordinateSpace: .global)
@@ -237,8 +244,13 @@ struct KWindowView: View {
                 )
                 .onTapGesture { os.goHome() }
         }
-        .background(Color(.systemBackground).ignoresSafeArea())
+        .background { backdrop }
         .scaleEffect(1 + min(0, homeDrag) / 1400)
+    }
+
+    /// One picture behind the title bar and the app, so a window is one piece.
+    @ViewBuilder private var backdrop: some View {
+        if hasBackdrop { KBackdropArt(app: window.app) } else { Color(.systemBackground).ignoresSafeArea() }
     }
 
     private var content: some View {
@@ -256,20 +268,17 @@ struct KWindowView: View {
 @available(iOS 26.0, *)
 struct KWindowControls: View {
     let window: KWindow
+    var isFront = true
     @EnvironmentObject private var os: OSState
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 0) {
             dot(.red, symbol: "xmark", label: "Close") { os.close(window.id) }
             dot(.yellow, symbol: "minus", label: "Minimize") { os.minimize(window.id) }
             Menu {
                 KWindowMenuItems(window: window)
             } label: {
-                Circle().fill(Color.green)
-                    .frame(width: 14, height: 14)
-                    .overlay(Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 7, weight: .black)).foregroundStyle(.black.opacity(0.55)))
-                    .frame(width: 26, height: 26)
-                    .contentShape(Circle())
+                light(.green, "arrow.up.left.and.arrow.down.right")
             } primaryAction: {
                 os.toggleFullScreen(window.id)
             }
@@ -279,14 +288,25 @@ struct KWindowControls: View {
 
     private func dot(_ color: Color, symbol: String, label: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Circle().fill(color)
-                .frame(width: 14, height: 14)
-                .overlay(Image(systemName: symbol).font(.system(size: 7, weight: .black)).foregroundStyle(.black.opacity(0.55)))
-                .frame(width: 26, height: 26)
-                .contentShape(Circle())
+            light(color, symbol)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PressableStyle())
         .accessibilityLabel(label)
+    }
+
+    /// Small to look at, but easy to hit: the touch area is much bigger.
+    private func light(_ color: Color, _ symbol: String) -> some View {
+        Circle()
+            .fill(isFront ? AnyShapeStyle(color.gradient) : AnyShapeStyle(.secondary.opacity(0.4)))
+            .frame(width: 17, height: 17)
+            .overlay {
+                Image(systemName: symbol)
+                    .font(.system(size: 8, weight: .black))
+                    .foregroundStyle(.black.opacity(0.6))
+                    .opacity(isFront ? 1 : 0)
+            }
+            .frame(width: 32, height: 42)
+            .contentShape(Rectangle())
     }
 }
 

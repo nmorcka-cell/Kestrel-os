@@ -56,6 +56,18 @@ struct KJournalApp: View {
                     save()
                 }
             }
+            .overlay {
+                if shown.isEmpty {
+                    ContentUnavailableView {
+                        Label("Start Your Journal", systemImage: "book.closed")
+                    } description: {
+                        Text("Write a few words, pick a mood, and add a photo or drawing.")
+                    } actions: {
+                        Button("New Entry") { editing = KJournalEntry(journal: journal) }.buttonStyle(.glassProminent)
+                    }
+                    .padding(.top, 100)
+                }
+            }
             .navigationTitle(journal)
             .toolbar {
                 ToolbarItem(placement: .principal) {
@@ -103,7 +115,7 @@ struct KJournalApp: View {
 
     private func stat(_ value: String, _ label: String) -> some View {
         VStack {
-            Text(value).font(.title.bold())
+            Text(value).font(.system(.title, design: .rounded, weight: .bold)).contentTransition(.numericText())
             Text(label).font(.caption).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
@@ -140,11 +152,16 @@ private struct KJournalEditor: View {
                 Section("How are you feeling?") {
                     HStack {
                         ForEach(KJournalApp.moods.indices, id: \.self) { i in
-                            Text(KJournalApp.moods[i])
-                                .font(.largeTitle)
-                                .opacity(entry.mood == i ? 1 : 0.35)
-                                .onTapGesture { entry.mood = i }
-                                .frame(maxWidth: .infinity)
+                            Button { withAnimation(.bouncy) { entry.mood = i } } label: {
+                                Text(KJournalApp.moods[i])
+                                    .font(.largeTitle)
+                                    .scaleEffect(entry.mood == i ? 1.15 : 0.9)
+                                    .opacity(entry.mood == i ? 1 : 0.45)
+                                    .frame(maxWidth: .infinity, minHeight: 56)
+                                    .background(.tint.opacity(entry.mood == i ? 0.18 : 0), in: .rect(cornerRadius: 16))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityAddTraits(entry.mood == i ? .isSelected : [])
                         }
                     }
                 }

@@ -51,39 +51,45 @@ extension AppID {
     }
 }
 
-/// Kestrel OS 4.5: each app sits on its own tinted, glassy backdrop with its
-/// own accent, instead of plain white lists. Lists and forms let it show
-/// through, and their rows become frosted cards.
+/// Each app sits on its own soft backdrop with its own accent, instead of
+/// plain white lists. Lists and forms let it show through, and their rows
+/// become cards. `KWindowView` draws the backdrop behind the title bar too.
 @available(iOS 26.0, *)
 struct KAppBackdrop: ViewModifier {
+    static let enabledKey = "os.appBackdrops"
+
     let app: AppID
     @Environment(\.colorScheme) private var scheme
-    @AppStorage("os.appBackdrops") private var enabled = true
+    @AppStorage(KAppBackdrop.enabledKey) private var enabled = true
+    @AppStorage(SettingsKey.accent) private var accent = 0
 
     func body(content: Content) -> some View {
         if enabled {
             content
                 .scrollContentBackground(.hidden)
-                .tint(app.colors[0])
-                .background {
-                    ZStack {
-                        (scheme == .dark ? Color(white: 0.06) : Color(white: 0.95))
-                        LinearGradient(colors: [app.colors[0].opacity(scheme == .dark ? 0.35 : 0.22),
-                                                (app.colors.count > 1 ? app.colors[1] : app.colors[0]).opacity(scheme == .dark ? 0.18 : 0.10),
-                                                .clear],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing)
-                        GeometryReader { geo in
-                            Circle()
-                                .fill(app.colors[0].opacity(scheme == .dark ? 0.28 : 0.18))
-                                .frame(width: geo.size.width * 0.7)
-                                .blur(radius: 80)
-                                .offset(x: geo.size.width * 0.45, y: -geo.size.height * 0.15)
-                        }
-                    }
-                    .ignoresSafeArea()
-                }
+                .containerBackground(.clear, for: .navigation)
+                .tint(app == .settings ? Theme.accent(accent) : app.accent(in: scheme))
         } else {
             content
+        }
+    }
+}
+
+@available(iOS 26.0, *)
+extension AppID {
+    /// The app's color for buttons and text: darker on light backdrops and
+    /// lighter on dark ones, so it stays readable.
+    func accent(in scheme: ColorScheme) -> Color {
+        switch self {
+        // Their own colors are close to black.
+        case .clock, .calculator, .camera:
+            scheme == .dark ? .orange : Color.orange.mix(with: .black, by: 0.2)
+        case .notes, .photos:
+            scheme == .dark ? colors[0] : colors[1].mix(with: .black, by: 0.25)
+        case .tinker, .translate, .sign:
+            scheme == .dark ? colors[0].mix(with: .white, by: 0.3) : colors[0]
+        default:
+            scheme == .dark ? colors[0] : colors[0].mix(with: .black, by: 0.2)
         }
     }
 }

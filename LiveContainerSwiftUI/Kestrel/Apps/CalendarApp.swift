@@ -60,25 +60,40 @@ struct KCalendarApp: View {
     @State private var month = Date()
     @State private var selected = Date()
     @State private var editing: KEvent?
+    @State private var isWide = false
+    @State private var forward = true
 
     private var cal: Calendar { Calendar.current }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(spacing: 16) {
+                let layout = isWide ? AnyLayout(HStackLayout(alignment: .top, spacing: 18)) : AnyLayout(VStackLayout(spacing: 18))
+                layout {
                     monthGrid
+                        .frame(maxWidth: isWide ? 560 : .infinity)
                     VStack(alignment: .leading, spacing: 10) {
-                        Text(selected, format: .dateTime.weekday(.wide).month(.wide).day())
-                            .font(.title3.bold())
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(selected, format: .dateTime.weekday(.wide))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(cal.isDateInToday(selected) ? AnyShapeStyle(.red) : AnyShapeStyle(.secondary))
+                            Text(selected, format: .dateTime.month(.wide).day()).font(.title.bold())
+                        }
+                        .accessibilityElement(children: .combine)
                         let todays = store.events(on: selected)
                         if todays.isEmpty {
-                            Text("No events").foregroundStyle(.secondary)
+                            Button { newEvent() } label: {
+                                Label("Nothing planned. Add an event", systemImage: "plus.circle.fill")
+                                    .font(.subheadline.weight(.medium))
+                                    .frame(maxWidth: .infinity, minHeight: 30, alignment: .leading)
+                                    .kCard(radius: 18, padding: 14)
+                            }
+                            .buttonStyle(KCardPress())
                         }
                         ForEach(todays) { event in
                             Button { editing = event } label: {
                                 HStack(spacing: 12) {
-                                    Capsule().fill(event.color).frame(width: 5)
+                                    Capsule().fill(event.color.gradient).frame(width: 5, height: 38)
                                     VStack(alignment: .leading) {
                                         Text(event.title).font(.headline)
                                         Text("\(event.start.formatted(date: .omitted, time: .shortened)) – \(event.end.formatted(date: .omitted, time: .shortened))")
@@ -87,25 +102,29 @@ struct KCalendarApp: View {
                                     Spacer()
                                 }
                                 .padding(12)
-                                .background(event.color.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                                .background(event.color.opacity(0.16), in: .rect(cornerRadius: 18))
+                                .contentShape(.rect(cornerRadius: 18))
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(KCardPress())
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding()
+                .padding(20)
+                .frame(maxWidth: 1100)
+                .frame(maxWidth: .infinity)
             }
+            .onGeometryChange(for: Bool.self) { $0.size.width > 720 } action: { isWide = $0 }
             .navigationTitle(Text(month, format: .dateTime.month(.wide).year()))
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button("Previous", systemImage: "chevron.left") { shiftMonth(-1) }
-                    Button("Today") { month = Date(); selected = Date() }
-                    Button("Next", systemImage: "chevron.right") { shiftMonth(1) }
-                    Button("New Event", systemImage: "plus") {
-                        let start = cal.date(bySettingHour: 9, minute: 0, second: 0, of: selected) ?? selected
-                        editing = KEvent(title: "", start: start, end: start.addingTimeInterval(3600))
+                    Button("Today") {
+                        forward = Date() > month
+                        withAnimation(.snappy) { month = Date(); selected = Date() }
                     }
+                    Button("Next", systemImage: "chevron.right") { shiftMonth(1) }
+                    Button("New Event", systemImage: "plus") { newEvent() }
                 }
             }
             .sheet(item: $editing) { event in
@@ -114,8 +133,14 @@ struct KCalendarApp: View {
         }
     }
 
+    private func newEvent() {
+        let start = cal.date(bySettingHour: 9, minute: 0, second: 0, of: selected) ?? selected
+        editing = KEvent(title: "", start: start, end: start.addingTimeInterval(3600))
+    }
+
     private func shiftMonth(_ n: Int) {
-        month = cal.date(byAdding: .month, value: n, to: month) ?? month
+        forward = n > 0
+        withAnimation(.snappy) { month = cal.date(byAdding: .month, value: n, to: month) ?? month }
     }
 
     private var monthGrid: some View {
@@ -138,13 +163,15 @@ struct KCalendarApp: View {
                         let day = cal.date(byAdding: .day, value: i - leading, to: start) ?? start
                         let isSelected = cal.isDate(day, inSameDayAs: selected)
                         let isToday = cal.isDateInToday(day)
-                        Button { selected = day } label: {
+                        Button { withAnimation(.snappy(duration: 0.2)) { selected = day } } label: {
                             VStack(spacing: 3) {
                                 Text("\(i - leading + 1)")
                                     .font(.body.weight(isToday ? .bold : .regular))
                                     .foregroundStyle(isSelected ? .white : (isToday ? Color.red : .primary))
-                                    .frame(width: 34, height: 34)
-                                    .background(Circle().fill(isSelected ? (isToday ? Color.red : Color.accentColor) : .clear))
+                                    .frame(width: 38, height: 38)
+                                    .background {
+                                        if isSelected { Circle().fill(isToday ? AnyShapeStyle(Color.red.gradient) : AnyShapeStyle(.tint)) }
+                                    }
                                 HStack(spacing: 2) {
                                     ForEach(store.events(on: day).prefix(3)) { e in
                                         Circle().fill(e.color).frame(width: 5, height: 5)
@@ -152,14 +179,21 @@ struct KCalendarApp: View {
                                 }
                                 .frame(height: 5)
                             }
+                            .frame(maxWidth: .infinity)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
                     }
                 }
             }
         }
-        .padding()
-        .kestrelGlass(RoundedRectangle(cornerRadius: 24, style: .continuous))
+        .id(start)
+        .transition(.asymmetric(insertion: .offset(x: forward ? 40 : -40).combined(with: .opacity), removal: .opacity))
+        .kCard()
+        .gesture(DragGesture(minimumDistance: 30).onEnded { value in
+            guard abs(value.translation.width) > abs(value.translation.height) else { return }
+            shiftMonth(value.translation.width < 0 ? 1 : -1)
+        })
     }
 }
 

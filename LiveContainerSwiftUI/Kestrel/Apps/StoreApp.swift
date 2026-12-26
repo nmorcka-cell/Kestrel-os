@@ -247,7 +247,7 @@ struct KStoreGetButton: View {
             if store.downloading == app.id {
                 ProgressView().frame(width: 64)
             } else {
-                Text("GET").font(.subheadline.weight(.bold)).frame(width: 64, height: 30)
+                Text("Get").font(.subheadline.weight(.bold)).frame(width: 64, height: 32)
             }
         }
         .buttonStyle(.borderedProminent)
@@ -273,9 +273,7 @@ struct KStoreRow: View {
             Spacer()
             KStoreGetButton(app: app, store: store)
         }
-        .padding(12)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-        .contentShape(Rectangle())
+        .kCard(radius: 24, padding: 14)
         .onTapGesture { showing = true }
         .sheet(isPresented: $showing) { KStoreDetail(app: app, store: store) }
     }
@@ -289,11 +287,14 @@ struct KStoreFeatured: View {
 
     var body: some View {
         ZStack(alignment: .bottomLeading) {
-            LinearGradient(colors: [Color(hex: app.tintColor) ?? .blue, .black.opacity(0.8)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            let color = Color(hex: app.tintColor) ?? .blue
+            MeshGradient(width: 3, height: 2, points: [[0, 0], [0.6, 0], [1, 0], [0, 1], [0.4, 1], [1, 1]],
+                         colors: [color.mix(with: .black, by: 0.25), color.mix(with: .black, by: 0.1), color.mix(with: .white, by: 0.12),
+                                  color.mix(with: .black, by: 0.72), color.mix(with: .black, by: 0.6), color.mix(with: .black, by: 0.4)])
             HStack(spacing: 16) {
                 KStoreIcon(url: app.iconURL, size: 84)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("FEATURED · \(source.uppercased())").font(.caption.weight(.bold)).foregroundStyle(.white.opacity(0.7))
+                    Text("Featured from \(source)").font(.subheadline.weight(.semibold)).foregroundStyle(.white.opacity(0.8))
                     Text(app.name).font(.largeTitle.weight(.bold)).foregroundStyle(.white)
                     Text(app.subtitle ?? app.developerName ?? "").foregroundStyle(.white.opacity(0.85)).lineLimit(2)
                 }
@@ -346,7 +347,7 @@ struct KStoreDetail: View {
 
     private func info(_ title: String, _ value: String) -> some View {
         VStack(alignment: .leading) {
-            Text(title.uppercased()).font(.caption2.weight(.semibold)).foregroundStyle(.secondary)
+            Text(title).font(.caption.weight(.medium)).foregroundStyle(.secondary)
             Text(value).font(.subheadline.weight(.semibold)).lineLimit(1)
         }
     }

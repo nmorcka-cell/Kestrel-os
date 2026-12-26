@@ -48,8 +48,7 @@ struct KSignDashboard: View {
 
     var body: some View {
         ScrollView {
-            GlassEffectContainer(spacing: 16) {
-                VStack(spacing: 16) {
+            VStack(spacing: 16) {
                     hero
                     if !queue.pending.isEmpty { KSignQueueCard() }
                     tiles
@@ -118,7 +117,7 @@ struct KSignDashboard: View {
             }
         }
         .padding(20)
-        .kestrelGlass(RoundedRectangle(cornerRadius: 34, style: .continuous))
+        .kCard(radius: 34, padding: nil)
     }
 
     // MARK: Numbers
@@ -135,16 +134,15 @@ struct KSignDashboard: View {
     private func tile(_ title: String, _ value: String, _ symbol: String, _ color: Color, _ target: KSignApp.Page) -> some View {
         Button { page = target } label: {
             VStack(alignment: .leading, spacing: 10) {
-                Image(systemName: symbol).font(.title3).foregroundStyle(color)
-                Text(value).font(.title.bold()).monospacedDigit().contentTransition(.numericText()).minimumScaleFactor(0.6).lineLimit(1)
+                KSymbolTile(symbol: symbol, color: color, size: 36)
+                Text(value).font(.system(.title, design: .rounded, weight: .bold)).monospacedDigit().contentTransition(.numericText()).minimumScaleFactor(0.6).lineLimit(1)
                 Text(title).font(.subheadline).foregroundStyle(.secondary)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(18)
-            .contentShape(Rectangle())
+            .kCard(radius: 28, padding: nil)
         }
-        .buttonStyle(PressableStyle())
-        .kestrelGlass(RoundedRectangle(cornerRadius: 28, style: .continuous), interactive: true)
+        .buttonStyle(KCardPress())
         .accessibilityElement(children: .combine)
     }
 
@@ -167,7 +165,7 @@ struct KSignDashboard: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .kestrelGlass(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .kCard(radius: 28, padding: nil)
     }
 
     private var recent: some View {
@@ -177,7 +175,7 @@ struct KSignDashboard: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .kestrelGlass(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .kCard(radius: 28, padding: nil)
     }
 }
 
@@ -225,7 +223,7 @@ struct KSignQueueCard: View {
         }
         .padding(20)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .kestrelGlass(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        .kCard(radius: 28, padding: nil)
     }
 }
 

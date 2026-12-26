@@ -88,6 +88,7 @@ struct KRemindersApp: View {
     @Environment(\.kPayload) private var payload
     @ObservedObject private var store = KReminderStore.shared
     @State private var filter = "today"
+    @State private var column: NavigationSplitViewColumn = .sidebar
     @State private var newTitle = ""
     @State private var newDue = Date().addingTimeInterval(3600)
     @State private var hasDue = false
@@ -97,7 +98,10 @@ struct KRemindersApp: View {
     @FocusState private var typing: Bool
 
     private var shown: [KReminder] {
-        let cal = Calendar.current
+        items(in: filter)
+    }
+
+    private func items(in filter: String, _ cal: Calendar = .current) -> [KReminder] {
         switch filter {
         case "today": return store.items.filter { !$0.done && ($0.due.map { cal.isDateInToday($0) || $0 < Date() } ?? false) }
         case "scheduled": return store.items.filter { !$0.done && $0.due != nil }.sorted { ($0.due ?? .distantFuture) < ($1.due ?? .distantFuture) }
@@ -109,18 +113,29 @@ struct KRemindersApp: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        NavigationSplitView(preferredCompactColumn: $column) {
             List(selection: Binding(get: { filter }, set: { filter = $0 ?? "today" })) {
                 Section {
-                    smart("today", "Today", "calendar", .blue)
-                    smart("scheduled", "Scheduled", "calendar.badge.clock", .red)
-                    smart("flagged", "Flagged", "flag.fill", .orange)
-                    smart("all", "All", "tray.fill", .gray)
+                    LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible())], spacing: 10) {
+                        smart("today", "Today", "calendar", .blue)
+                        smart("scheduled", "Scheduled", "calendar.badge.clock", .red)
+                        smart("flagged", "Flagged", "flag.fill", .orange)
+                        smart("all", "All", "tray.fill", .gray)
+                    }
                     smart("done", "Completed", "checkmark", .green)
                 }
+                .listRowInsets(EdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0))
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
                 Section("My Lists") {
                     ForEach(store.lists, id: \.self) { list in
-                        Label(list, systemImage: "list.bullet.circle.fill").tag(list)
+                        Label {
+                            Text(list)
+                        } icon: {
+                            KSymbolTile(symbol: "list.bullet", color: .orange)
+                        }
+                        .badge(items(in: list).count)
+                        .tag(list)
                     }
                 }
             }
@@ -160,6 +175,12 @@ struct KRemindersApp: View {
                     ForEach(shown) { row($0) }
                 }
             }
+            .overlay {
+                if shown.isEmpty && !typing && newTitle.isEmpty {
+                    ContentUnavailableView(filter == "done" ? "Nothing Completed Yet" : "All Clear", systemImage: "checkmark.circle",
+                                           description: Text(filter == "done" ? "Reminders you check off show here." : "Type a reminder above to add one."))
+                }
+            }
             .navigationTitle(title)
             .toolbar {
                 ToolbarItem {
@@ -184,12 +205,39 @@ struct KRemindersApp: View {
     }
 
     private func smart(_ tag: String, _ name: String, _ symbol: String, _ color: Color) -> some View {
-        Label {
-            Text(name)
-        } icon: {
-            Image(systemName: symbol).foregroundStyle(color)
+        let isPicked = filter == tag
+        return Button {
+            withAnimation(.snappy) { filter = tag }
+            column = .detail
+        } label: {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack {
+                    Image(systemName: symbol)
+                        .font(.subheadline.bold())
+                        .foregroundStyle(isPicked ? color : .white)
+                        .frame(width: 32, height: 32)
+                        .background(isPicked ? AnyShapeStyle(.white) : AnyShapeStyle(color.gradient), in: .circle)
+                    Spacer()
+                    Text("\(items(in: tag).count)")
+                        .font(.title2.bold())
+                        .monospacedDigit()
+                        .contentTransition(.numericText())
+                }
+                Text(name)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(isPicked ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+            .foregroundStyle(isPicked ? .white : .primary)
+            .padding(12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(isPicked ? AnyShapeStyle(color.gradient) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 20))
+            .kCard(radius: 20, padding: nil)
         }
-        .tag(tag)
+        .buttonStyle(KCardPress())
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
     }
 
     private func addTyped() {
@@ -202,12 +250,16 @@ struct KRemindersApp: View {
     private func row(_ item: KReminder) -> some View {
         HStack(spacing: 12) {
             Button {
-                withAnimation { store.toggle(item) }
+                withAnimation(.snappy) { store.toggle(item) }
             } label: {
                 Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
-                    .foregroundStyle(item.done ? Color.accentColor : .secondary)
+                    .foregroundStyle(item.done ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                    .contentTransition(.symbolEffect(.replace))
+                    .frame(width: 36, height: 36)
+                    .contentShape(.circle)
             }
+            .accessibilityLabel(item.done ? "Mark as not done" : "Mark as done")
             .buttonStyle(.plain)
             VStack(alignment: .leading, spacing: 2) {
                 Text(item.title).strikethrough(item.done)

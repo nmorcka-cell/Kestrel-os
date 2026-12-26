@@ -73,6 +73,33 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         }
     }
 
+    /// What the page is for, under its title. General shows the logo instead.
+    var summary: String? {
+        switch self {
+        case .general, .about: return nil
+        case .display: return "Light or dark, accent color, brightness and text."
+        case .wallpaper: return "The picture behind your Home Screen and Lock Screen."
+        case .homeScreen: return "Icons, glass and the apps on your Home Screen."
+        case .lockScreen: return "The clock, widgets, buttons and your passcode."
+        case .controlCenter: return "Quick controls, one swipe from the top right corner."
+        case .notifications: return "Banners, alarms and reminders."
+        case .focus: return "Keep Kestrel quiet while you do something else."
+        case .screenTime: return "How long you use each Kestrel app."
+        case .battery: return "Charge level and how it changed today."
+        case .sounds: return "App sound in Silent Mode, and light taps."
+        case .multitasking: return "Windows, the menu bar, Kestrel Island and ways to leave an app."
+        case .accessibility: return "Make Kestrel easier to see and use."
+        case .search: return "Where Spotlight looks things up."
+        case .apps: return "Install apps, sign them and add tweaks."
+        case .appManager: return "Data, identity and options for each installed app."
+        case .jit: return "Faster code for the emulators and apps that need it."
+        case .theming: return "Themes, icon packs, fonts and shapes."
+        case .container: return "Settings of zContainer, which runs your apps."
+        case .update: return "New versions of Kestrel OS."
+        case .privacy: return "What Kestrel apps can use."
+        }
+    }
+
     var color: Color {
         switch self {
         case .general, .about: return .gray
@@ -129,11 +156,7 @@ struct SettingsApp: View {
                                 Label {
                                     Text(item.title)
                                 } icon: {
-                                    Image(systemName: item.symbol)
-                                        .font(.system(size: 13, weight: .semibold))
-                                        .foregroundStyle(.white)
-                                        .frame(width: 28, height: 28)
-                                        .background(item.color, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                    KSymbolTile(symbol: item.symbol, color: item.color)
                                 }
                                 .tag(item)
                             }
@@ -192,6 +215,11 @@ struct KSettingsDetail: View {
 
     var body: some View {
         Form {
+            if let summary = page.summary {
+                Section { KPageHeader(title: page.title, text: summary, symbol: page.symbol, color: page.color) }
+            } else if page == .general || page == .about {
+                Section { aboutHeader }
+            }
             switch page {
             case .general, .about:
                 about
@@ -245,9 +273,21 @@ struct KSettingsDetail: View {
             }
         }
         .navigationTitle(page.title)
+        .navigationBarTitleDisplayMode(.inline)
     }
 
     // MARK: Pages
+
+    private var aboutHeader: some View {
+        VStack(spacing: 10) {
+            KestrelLogo(size: 84)
+            Text(deviceName).font(.title2.bold())
+            Text("Kestrel OS \(KUpdater.currentVersion)").font(.subheadline).foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
+    }
 
     private func containerLink(_ title: String, _ symbol: String, _ page: SettingsPage) -> some View {
         NavigationLink {
@@ -286,11 +326,20 @@ struct KSettingsDetail: View {
             HStack {
                 Text("Accent")
                 Spacer()
-                ForEach(Theme.accents.indices, id: \.self) { i in
-                    Circle().fill(Theme.accents[i].color).frame(width: 26, height: 26)
-                        .overlay(Image(systemName: "checkmark").font(.caption.bold()).foregroundStyle(.white).opacity(accent == i ? 1 : 0))
-                        .onTapGesture { withAnimation { accent = i } }
+                HStack(spacing: 0) {
+                    ForEach(Theme.accents.indices, id: \.self) { i in
+                        Button { withAnimation(.snappy) { accent = i } } label: {
+                            Circle().fill(Theme.accents[i].color.gradient)
+                                .frame(width: 28, height: 28)
+                                .padding(4)
+                                .overlay { Circle().strokeBorder(Theme.accents[i].color, lineWidth: 2).opacity(accent == i ? 1 : 0) }
+                                .frame(width: 44, height: 44)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(PressableStyle())
                         .accessibilityLabel(Theme.accents[i].name)
+                        .accessibilityAddTraits(accent == i ? .isSelected : [])
+                    }
                 }
             }
         }
