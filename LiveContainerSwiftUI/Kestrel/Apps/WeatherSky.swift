@@ -39,9 +39,10 @@ struct KSky: View {
             if isClear || symbol == "cloud.sun.fill" {
                 GeometryReader { geo in
                     let size = min(geo.size.width, geo.size.height)
-                    RadialGradient(colors: [(isNight ? Color.white.opacity(0.35) : Color.yellow.opacity(0.75)), .clear], center: .center, startRadius: 0, endRadius: size * 0.42)
+                    let light: Color = isNight ? .white.opacity(0.28) : isLow ? .orange.opacity(0.55) : .white.opacity(0.6)
+                    RadialGradient(colors: [light, light.opacity(0.35), .clear], center: .center, startRadius: 0, endRadius: size * 0.34)
                         .frame(width: size, height: size)
-                        .position(x: geo.size.width * 0.86, y: size * 0.12)
+                        .position(x: geo.size.width * 0.88, y: size * 0.06)
                 }
             }
             let moves = isRaining || isSnowing || !isClear

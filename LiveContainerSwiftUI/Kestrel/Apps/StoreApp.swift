@@ -185,6 +185,7 @@ struct KStoreApp: View {
                 .padding(20)
             }
             .navigationTitle("Kestrel Store")
+            .kPage()
             .searchable(text: $search, prompt: "Apps and developers")
             .refreshable { await store.reload() }
             .toolbar {

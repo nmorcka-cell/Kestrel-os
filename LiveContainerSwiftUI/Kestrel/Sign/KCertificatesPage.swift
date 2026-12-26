@@ -77,6 +77,7 @@ struct KCertificatesPage: View {
             }
         }
         .navigationTitle("Certificates")
+        .kPage()
         .navigationDestination(for: UUID.self) { KCertificateDetail(id: $0) }
         .fileImporter(isPresented: $isPicking, allowedContentTypes: types) { result in picked(result) }
         .sheet(item: $file) { KAddCertificateSheet(file: $0) }
@@ -173,6 +174,7 @@ struct KAddCertificateSheet: View {
                 }
             }
             .navigationTitle("Add Certificate")
+            .scrollContentBackground(.visible)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }
@@ -263,6 +265,7 @@ struct KCertificateDetail: View {
                 Section { Button("Remove Certificate", role: .destructive) { asksToDelete = true } }
             }
             .navigationTitle(certificate.name)
+            .kPage()
             .navigationBarTitleDisplayMode(.inline)
             .onAppear { name = certificate.name }
             .onDisappear { if name != certificate.name { store.rename(certificate, to: name) } }
@@ -409,6 +412,7 @@ struct KBackupPasswordSheet: View {
                 }
             }
             .navigationTitle(title)
+            .scrollContentBackground(.visible)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button(file == nil ? "Cancel" : "Done") { dismiss() } } }
         }

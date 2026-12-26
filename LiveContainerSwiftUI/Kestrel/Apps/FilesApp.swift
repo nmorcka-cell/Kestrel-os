@@ -162,6 +162,7 @@ struct KFilesApp: View {
             }
             .searchable(text: $search)
             .navigationTitle("Files")
+            .kPage()
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {
                     Button("New Folder", systemImage: "folder.badge.plus") { newFolder(in: root) }
@@ -312,6 +313,7 @@ private struct KFolderStyleEditor: View {
                 }
             }
             .navigationTitle(url.lastPathComponent)
+            .scrollContentBackground(.visible)
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 color = UserDefaults.standard.integer(forKey: KFolderStyle.key(url) + ".color")

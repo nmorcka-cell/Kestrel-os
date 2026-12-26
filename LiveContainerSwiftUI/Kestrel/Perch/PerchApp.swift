@@ -232,6 +232,7 @@ struct PerchBrowseView: View {
                 }
             }
             .navigationTitle("Perch")
+            .kPage()
             .navigationDestination(for: PerchPackage.self) { package in
                 PerchPackageDetail(package: package)
             }
@@ -352,6 +353,7 @@ struct PerchPackageDetail: View {
             .padding(20)
         }
         .navigationTitle(package.name)
+        .kPage()
         .navigationBarTitleDisplayMode(.inline)
         .sheet(item: $staged) { staged in
             PerchInstallSheet(staged: staged)
@@ -530,6 +532,7 @@ struct PerchInstallSheet: View {
                 }
             }
             .navigationTitle("Install")
+            .scrollContentBackground(.visible)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -690,6 +693,7 @@ struct PerchSourcesView: View {
                 }
             }
             .navigationTitle("Sources")
+            .kPage()
             .refreshable { await store.refreshAll() }
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
@@ -809,6 +813,7 @@ struct PerchInstalledView: View {
                 }
             }
             .navigationTitle("Installed")
+            .kPage()
             .refreshable { await store.refreshAll() }
             .alert("Perch", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -849,6 +854,7 @@ struct PerchLocalView: View {
                 }
             }
             .navigationTitle("From Files")
+            .kPage()
         }
     }
 }

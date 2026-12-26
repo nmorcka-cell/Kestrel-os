@@ -76,6 +76,7 @@ struct KTranslateApp: View {
             }
             .padding()
             .navigationTitle("Translate")
+            .kPage()
             .translationTask(configuration) { session in
                 do {
                     let response = try await session.translate(input)
@@ -208,6 +209,7 @@ struct KAssistantApp: View {
                 }
             }
             .navigationTitle("Kestrel Assist")
+            .kPage()
             .toolbar {
                 Button("New Chat", systemImage: "square.and.pencil") {
                     messages = []
@@ -274,6 +276,7 @@ struct KStudioApp: View {
                 .padding()
             }
             .navigationTitle("Image Studio")
+            .kPage()
             .imagePlaygroundSheet(isPresented: $showing, concept: concept) { url in
                 if let data = try? Data(contentsOf: url), let photo = KPhotoLibrary.shared.add(data: data, ext: url.pathExtension.isEmpty ? "png" : url.pathExtension) {
                     made.insert(photo.url, at: 0)

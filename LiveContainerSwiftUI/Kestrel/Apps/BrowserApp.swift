@@ -259,6 +259,7 @@ struct KBrowserApp: View {
                 .padding()
             }
             .navigationTitle(privateMode ? "Private Tabs" : "Tabs")
+            .kPage()
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
                     Button("New Tab", systemImage: "plus") { newTab(); showTabs = false }
@@ -290,6 +291,7 @@ struct KBrowserApp: View {
                 }
             }
             .navigationTitle("Bookmarks")
+            .kPage()
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { showBookmarks = false } } }
         }
     }
@@ -382,6 +384,7 @@ struct KReaderView: View {
             .background(sepia ? Color(red: 0.97, green: 0.93, blue: 0.84) : Color(.systemBackground))
             .foregroundStyle(sepia ? Color(red: 0.25, green: 0.2, blue: 0.12) : .primary)
             .navigationTitle(title)
+            .scrollContentBackground(.visible)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {

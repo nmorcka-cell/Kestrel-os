@@ -60,6 +60,7 @@ struct KPreviewApp: View {
                 }
             }
             .navigationTitle(url?.lastPathComponent ?? "Preview")
+            .kPage()
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .primaryAction) {

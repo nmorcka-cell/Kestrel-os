@@ -36,6 +36,7 @@ struct KSignActivityPage: View {
             }
         }
         .navigationTitle("Activity")
+        .kPage()
         .overlay {
             if queue.jobs.isEmpty && queue.history.isEmpty {
                 ContentUnavailableView("Nothing Signed Yet", systemImage: "signature", description: Text("Apps you install and sign show here."))
@@ -104,6 +105,7 @@ struct KSignOptionsPage: View {
             }
         }
         .navigationTitle("Options")
+        .kPage()
         .task(id: library.items.count) { storage = await KSignStorage.measure() }
         .sheet(item: $editing) { KSignPresetEditor(preset: $0) }
     }
@@ -144,6 +146,7 @@ struct KSignPresetEditor: View {
                 }
             }
             .navigationTitle("Preset")
+            .scrollContentBackground(.visible)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel", role: .cancel) { dismiss() } }

@@ -166,6 +166,7 @@ struct SettingsApp: View {
             }
             .searchable(text: $search, prompt: "Search")
             .navigationTitle("Settings")
+            .kPage()
         } detail: {
             NavigationStack {
                 KSettingsDetail(page: page ?? .general)
@@ -273,6 +274,7 @@ struct KSettingsDetail: View {
             }
         }
         .navigationTitle(page.title)
+        .kPage()
         .navigationBarTitleDisplayMode(.inline)
     }
 
@@ -294,6 +296,7 @@ struct KSettingsDetail: View {
             SettingsPageView(page: page)
                 .environmentObject(DataManager.shared.model)
                 .navigationTitle(title)
+                .kPage()
         } label: {
             Label(title, systemImage: symbol)
         }

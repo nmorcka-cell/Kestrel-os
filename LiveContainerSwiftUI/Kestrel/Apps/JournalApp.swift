@@ -69,6 +69,7 @@ struct KJournalApp: View {
                 }
             }
             .navigationTitle(journal)
+            .kPage()
             .toolbar {
                 ToolbarItem(placement: .principal) {
                     Menu {
@@ -77,7 +78,7 @@ struct KJournalApp: View {
                         }
                         Button("New Journal", systemImage: "plus") { askingName = true }
                     } label: {
-                        Label(journal, systemImage: "book.closed")
+                        Label(journal, systemImage: "book.closed").labelStyle(.titleAndIcon)
                     }
                 }
                 ToolbarItem(placement: .primaryAction) {
@@ -182,6 +183,7 @@ private struct KJournalEditor: View {
                 }
             }
             .navigationTitle("Entry")
+            .scrollContentBackground(.visible)
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
                 if let data = entry.drawing, let saved = try? PKDrawing(data: data) { drawing.value = saved }

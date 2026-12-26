@@ -289,6 +289,7 @@ struct KStudioIconPicker: View {
                 }
             }
             .navigationTitle("Change an Icon")
+            .scrollContentBackground(.visible)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.image]) { result in

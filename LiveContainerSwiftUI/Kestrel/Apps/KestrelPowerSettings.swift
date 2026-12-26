@@ -213,6 +213,7 @@ struct KAppManagerDetail: View {
             }
         }
         .navigationTitle(app.appInfo.displayName())
+        .kPage()
         .alert("New Bundle ID", isPresented: $editingID) {
             TextField("com.example.app", text: $newID)
                 .textInputAutocapitalization(.never)
