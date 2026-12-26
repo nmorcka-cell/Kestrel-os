@@ -82,7 +82,7 @@ struct KTinkerStatusBar: View {
 
 @available(iOS 26.0, *)
 struct KTinkerIsland: View {
-    @AppStorage("os.islandHome") private var onHome = true
+    @AppStorage(KestrelIslandView.enabledKey) private var onHome = true
     @State private var inApps = (LCUtils.appGroupUserDefault.object(forKey: "KestrelIslandOn") as? Bool) ?? true
 
     var body: some View {

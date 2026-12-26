@@ -6,8 +6,10 @@ Every line is a real, separate feature you can see or use. Small variations of o
 
 1. New artwork for every Kestrel app icon, drawn for Kestrel OS.
 2. The Dark icon style shows the new artwork on a deep version of each app's own colors.
-3. New Kestrel OS icon for the iPad and iPhone Home Screen: a hovering kestrel, with dark and tinted versions.
-4. Flat icon style, which keeps the look icons had before 4.6.
+3. Flat icon style, which keeps the look icons had before 4.6.
+4. Kestrel Island opens into a card for new notifications: tap it to open the app, swipe it up to close it.
+
+Fixed (not counted as features): Kestrel Island no longer shows a notification twice, covers window title bars, app title bars or the menu button of full-screen apps, or stays on top of Control Center. It closes by itself after a few seconds, and paused music leaves it.
 
 ## 4.5
 

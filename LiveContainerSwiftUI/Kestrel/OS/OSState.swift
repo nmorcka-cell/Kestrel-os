@@ -293,6 +293,8 @@ final class OSState: ObservableObject {
     @Published var launchAnchor: UnitPoint = .center
     /// The whole screen's frame.
     var screenFrame: CGRect = .zero
+    /// The safe area above it, which the island and full-screen apps fit into.
+    @Published var safeTop: Double = 0
     /// The area windows can use (below the menu bar, above the dock).
     var desktopFrame: CGRect = .zero
 

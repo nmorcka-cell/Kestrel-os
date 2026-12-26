@@ -51,6 +51,7 @@ struct KWindowView: View {
     let window: KWindow
     let isFront: Bool
     @EnvironmentObject private var os: OSState
+    @AppStorage(KestrelIslandView.enabledKey) private var islandOn = true
     @State private var moveOffset: CGSize = .zero
     @State private var resizeDelta: CGSize = .zero
     @State private var homeDrag: CGFloat = 0
@@ -215,7 +216,8 @@ struct KWindowView: View {
                 }
                 .buttonStyle(.glass)
             }
-            .padding(.top, 4)
+            // Below the island, which would cover this menu otherwise.
+            .padding(.top, islandOn ? KIslandPlace.overhang(safeTop: os.safeTop) + 4 : 4)
             content
             HomeBar()
                 .gesture(

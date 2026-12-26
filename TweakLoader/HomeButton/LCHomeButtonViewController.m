@@ -165,9 +165,24 @@ static BOOL LCKestrelIslandOn(void) {
     if (!self.island || self.island.hidden) {
         return;
     }
-    CGFloat width = 126, height = 34;
-    CGFloat top = MAX(6, self.view.safeAreaInsets.top > 30 ? 8 : 6);
-    self.island.frame = CGRectMake((self.view.bounds.size.width - width) / 2, top, width, height);
+    // Kestrel OS 4.6: the pill stays in the status bar row, so it no longer
+    // covers an app's own title bar. Same numbers as KIslandPlace in Kestrel.
+    CGFloat safeTop = self.view.safeAreaInsets.top;
+    CGFloat width = 126, height, top;
+    if (safeTop >= 51) {
+        top = 11;
+        height = 37;
+    } else if (safeTop >= 44) {
+        top = safeTop + 2;
+        height = 30;
+    } else {
+        height = MIN(28, MAX(24, safeTop - 4));
+        top = MAX(2, (safeTop - height) / 2);
+    }
+    // Not `frame`: a layout can land while the tap animation scales the pill.
+    self.island.bounds = CGRectMake(0, 0, width, height);
+    self.island.center = CGPointMake(self.view.bounds.size.width / 2, top + height / 2);
+    self.island.layer.cornerRadius = height / 2;
     UIView *mark = [self.island viewWithTag:41];
     mark.center = CGPointMake(width / 2, height / 2);
 }

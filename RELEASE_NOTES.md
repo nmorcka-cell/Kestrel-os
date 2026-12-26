@@ -1,9 +1,9 @@
-Kestrel OS 4.6: new icons for every Kestrel app and for Kestrel OS itself.
+Kestrel OS 4.6: new icons for every Kestrel app, and Kestrel Island fixed.
 
 - **App icons:** all of Kestrel's own apps have new, original artwork instead of plain symbols on one color.
 - **Dark icons:** the Dark icon style now shows the same artwork on a deep version of each app's colors.
-- **Kestrel OS icon:** a hovering kestrel, with dark and tinted versions for the iPad and iPhone Home Screen.
 - **Flat style:** pick Flat as the icon style to get the old look back.
+- **Kestrel Island:** new notifications open in the island as a card, instead of showing twice. It now sits in the status bar row, so it no longer covers title bars or menus. It closes by itself, and hides for Control Center, Notification Center and Spotlight.
 
 Kestrel OS 4.5: Kestrel Store, a richer look for every Kestrel app, SourceBox installs fixed and backup import in Settings.
 

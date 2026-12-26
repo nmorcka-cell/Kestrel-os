@@ -14,11 +14,18 @@ struct OSRootView: View {
     @AppStorage(SettingsKey.textSize) private var textSize = 2
     @AppStorage(SettingsKey.boldText) private var boldText = false
     @AppStorage(SettingsKey.menuBar) private var menuBarOn = true
+    @AppStorage(KestrelIslandView.enabledKey) private var islandOn = true
     @AppStorage("os.lockAtLaunch") private var lockAtLaunch = true
     @State private var didBoot = false
 
     private var showsMenuBar: Bool {
         menuBarOn && os.usesWindows && !os.visibleWindows.isEmpty && !os.isLocked
+    }
+
+    /// The island steps aside for anything that covers the whole screen.
+    private var showsIsland: Bool {
+        islandOn && !os.isBooting && !os.isLocked && !os.showControlCenter
+            && !os.showNotificationCenter && !os.showExpose && !os.showSearch
     }
 
     var body: some View {
@@ -31,6 +38,11 @@ struct OSRootView: View {
                 } action: { frame in
                     os.screenFrame = frame
                     os.desktopFrame = CGRect(x: 8, y: 38, width: max(200, frame.width - 16), height: max(200, frame.height - 60))
+                }
+                .onGeometryChange(for: Double.self) { proxy in
+                    proxy.safeAreaInsets.top
+                } action: { top in
+                    os.safeTop = top
                 }
 
             if !os.isLocked && !os.isBooting {
@@ -92,9 +104,9 @@ struct OSRootView: View {
                 .zIndex(9)
             }
 
-            if !os.isBooting && !os.isLocked {
+            if showsIsland {
                 KestrelIslandView()
-                    .padding(.top, showsMenuBar ? 34 : 0)
+                    .transition(.opacity)
                     .zIndex(8.5)
             }
 
@@ -104,7 +116,8 @@ struct OSRootView: View {
                     .zIndex(10)
             }
 
-            if let banner = notes.banner, !os.isBooting {
+            // The island shows new notifications itself while it is there.
+            if let banner = notes.banner, !os.isBooting, !showsIsland {
                 KBannerView(note: banner)
                     .padding(.top, showsMenuBar ? 36 : 8)
                     .transition(.move(edge: .top).combined(with: .opacity))
