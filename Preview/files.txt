@@ -1,8 +1,6 @@
 OS/OSState.swift
 OS/Windowing.swift
 OS/Expose.swift
-OS/KestrelIsland.swift
-OS/KIslandActivity.swift
 OS/Glass.swift
 OS/KLook.swift
 OS/Theme.swift
@@ -26,3 +24,4 @@ Apps/ToolboxApp.swift
 Apps/SettingsApp.swift
 Studio/KTheme.swift
 Studio/KLiveWallpaper.swift
+Apps/KestrelSystemExtras.swift

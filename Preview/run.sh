@@ -6,10 +6,14 @@ python3 - <<'P'
 import re
 s=open('LiveContainerSwiftUI/Kestrel/OS/AppWindow.swift').read()
 i=s.index("@available(iOS 26.0, *)\nextension AppID {\n    /// Each app's view"); j=s.index('/// Each app sits on its own soft backdrop')
+K='LiveContainerSwiftUI/Kestrel/OS/'
+a=open(K+'KIslandActivity.swift').read(); b=open(K+'KestrelIsland.swift').read(); c=open(K+'OSRootView.swift').read()
+t=c[c.index('enum KTextSize {'):]; t=t[:t.index('\n}\n')+3]
+open('/tmp/Bits.swift','w').write('import SwiftUI\n'+a[a.index('struct KIslandPlace'):]+'\n@available(iOS 26.0, *)\n'+b[b.index('struct KIslandBars'):]+'\nenum KestrelIslandView { static let enabledKey = "os.islandHome" }\n@available(iOS 26.0, *)\n'+t)
 open('/tmp/AppWindow.swift','w').write(s[:i]+s[j:])
 P
 FILES="$(cat Preview/files.txt | sed "s#^#$K/#")"
-swiftc -swift-version 5 -parse-as-library -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target arm64-apple-ios26.0-simulator $FILES /tmp/AppWindow.swift Preview/Stubs.swift -o $A/P > shots/log.txt 2>&1
+swiftc -swift-version 5 -parse-as-library -sdk "$(xcrun --sdk iphonesimulator --show-sdk-path)" -target arm64-apple-ios26.0-simulator $FILES /tmp/AppWindow.swift /tmp/Bits.swift Preview/Stubs.swift -o $A/P > shots/log.txt 2>&1
 if [ $? -eq 0 ]; then
 cp $K/Icons/*.png $A/
 cat > $A/Info.plist <<'I'
