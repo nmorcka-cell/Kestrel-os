@@ -101,3 +101,17 @@ struct KSky: View {
         }
     }
 }
+
+/// The sky of the city Weather shows, behind its window and title bar.
+@available(iOS 26.0, *)
+struct KWeatherBackdrop: View {
+    @AppStorage("app.weather.city") private var cityIndex = 0
+
+    var body: some View {
+        let city = WeatherData.cities[max(0, min(cityIndex, WeatherData.cities.count - 1))]
+        KSky(symbol: WeatherData.current(for: city).symbol, hour: Calendar.current.component(.hour, from: Date()))
+            .id(cityIndex)
+            .transition(.opacity)
+            .animation(.smooth(duration: 0.6), value: cityIndex)
+    }
+}

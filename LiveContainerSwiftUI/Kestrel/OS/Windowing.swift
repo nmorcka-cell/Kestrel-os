@@ -137,6 +137,7 @@ struct KWindowView: View {
         }
         .frame(height: 42)
         .frame(maxWidth: .infinity)
+        .transformEnvironment(\.colorScheme) { if window.app == .weather { $0 = .dark } }
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 8, coordinateSpace: .global)
@@ -250,7 +251,9 @@ struct KWindowView: View {
 
     /// One picture behind the title bar and the app, so a window is one piece.
     @ViewBuilder private var backdrop: some View {
-        if hasBackdrop { KBackdropArt(app: window.app) } else { Color(.systemBackground).ignoresSafeArea() }
+        if window.app == .weather {
+            KWeatherBackdrop()
+        } else if hasBackdrop { KBackdropArt(app: window.app) } else { Color(.systemBackground).ignoresSafeArea() }
     }
 
     private var content: some View {

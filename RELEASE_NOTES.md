@@ -1,9 +1,10 @@
-Kestrel OS 4.9: Kestrel Sign, a new Kestrel Island and tweak fixes. Includes everything from 4.8.
+Kestrel OS 4.9: a new look, Kestrel Sign, a new Kestrel Island and tweak fixes. Includes everything from 4.8.
 
 - **Kestrel Sign:** a new app for certificates, profiles, .ipa files, a signing queue, history, presets, expiry warnings and locked backups.
 - **Kestrel Island:** now follows timers, the stopwatch, recordings and installs too, with a second bubble. In apps it shows the time, battery or what's playing; tap it for Home, Switch and Hide.
 - **Island fix:** turning off the round exit button no longer hides the island in apps.
 - **Tweaks:** more Substrate, libhooker and ElleKit tweaks can load. Install a tweak again in Perch to get the fix. Tweaks that change iPadOS itself still can't work without a jailbreak.
+- **New look:** windows, Settings, Weather, Clock, Music, Reminders, Calendar, Toolbox and more have been redesigned. Music has a full Now Playing screen, and Weather has moving skies.
 - **Limits:** encrypted App Store files can't be signed, and a certificate must be from the team that signed Kestrel OS.
 
 Kestrel OS 4.8: a big visual update.
@@ -42,6 +43,6 @@ Kestrel OS 4.4: Kestrel Island in Kestrel OS, the Tinker tweak app, page-turn ef
 - **One Settings:** zContainer's own settings pages now sit inside Kestrel Settings under Apps Engine, and the Settings sidebar is grouped into sections.
 - **What can't be done in an app:** tools that change iPadOS itself (the system status bar, the system Dynamic Island on other devices, SpringBoard and Lock Screen settings) restore a modified backup from a computer over USB. No app can do that on the iPad, so Tinker explains it instead of pretending.
 
-The numbered list is in docs/CHANGELOG.md: 35 new in 4.8, 33 new in 4.9, 309 in all.
+The numbered list is in docs/CHANGELOG.md: 35 new in 4.8, 41 new in 4.9, 317 in all.
 
 The .ipa needs one app ID. Kestrel OS runs real .ipa apps with zContainer (https://github.com/Jonny-Zhou/zContainer) by Jonny, whose desktop comes from Zeus's zContainer, built on LiveContainer (https://github.com/LiveContainer/LiveContainer) by Duy Tran Khanh, hugeBlack and contributors. All under the GNU AGPL v3.0. Built-in JIT uses StikJIT (MPL-2.0).
