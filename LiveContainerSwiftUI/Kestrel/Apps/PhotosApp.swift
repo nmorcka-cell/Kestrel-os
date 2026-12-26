@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 import SwiftUI
 import PhotosUI
 import AVKit
@@ -22,7 +23,7 @@ struct KPhoto: Identifiable, Codable, Equatable, Hashable {
 @MainActor
 final class KPhotoLibrary: ObservableObject {
     static let shared = KPhotoLibrary()
-    static var folder: URL { KStore.folder("Photos") }
+    nonisolated static var folder: URL { KStore.folder("Photos") }
 
     @Published var items: [KPhoto] = []
     @Published var albums: [String] = []

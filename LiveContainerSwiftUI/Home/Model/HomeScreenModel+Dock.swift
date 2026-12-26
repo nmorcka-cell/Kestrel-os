@@ -46,7 +46,7 @@ extension HomeScreenModel {
             guard apps[key] != nil, !BundledSourceBox.isGuestKey(key) else {
                 return false
             }
-        case .folder, .widget:
+        case .folder, .widget, .kestrel:
             return false
         }
         return !layout.isInDock(item)

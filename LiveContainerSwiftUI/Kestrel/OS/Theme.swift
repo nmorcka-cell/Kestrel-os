@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 import SwiftUI
 
 @available(iOS 26.0, *)
@@ -68,7 +69,7 @@ struct WallpaperView: View {
         }
     }
 
-    private var gradient: some View {
+    @ViewBuilder private var gradient: some View {
         let wall = Theme.wallpaper(max(index, 0))
         ZStack {
             LinearGradient(colors: wall.colors, startPoint: .topLeading, endPoint: .bottomTrailing)

@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 import SwiftUI
 import AVFoundation
 import MediaPlayer
@@ -25,7 +26,7 @@ struct KTrack: Identifiable, Codable, Equatable, Hashable {
 @MainActor
 final class KMusicPlayer: NSObject, ObservableObject, AVAudioPlayerDelegate {
     static let shared = KMusicPlayer()
-    static var folder: URL { KStore.folder("Music") }
+    nonisolated static var folder: URL { KStore.folder("Music") }
 
     @Published private(set) var library: [KTrack] = []
     @Published private(set) var queue: [KTrack] = []

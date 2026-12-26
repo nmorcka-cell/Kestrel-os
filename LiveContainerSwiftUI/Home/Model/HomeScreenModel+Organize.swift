@@ -25,7 +25,7 @@ extension HomeScreenModel {
         var pinnedPlaces: [(index: Int, item: HomeItem)] = []
         for (index, item) in flat.enumerated() {
             switch item {
-            case .settings, .sidestore, .sourcebox, .folder, .widget:
+            case .settings, .sidestore, .sourcebox, .folder, .widget, .kestrel:
                 pinnedPlaces.append((index, item))
             case .app(let key):
                 guard let app = apps[key] else {

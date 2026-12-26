@@ -5,7 +5,7 @@ import AVFoundation
 @available(iOS 26.0, *)
 @MainActor
 final class KRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
-    static var folder: URL { KStore.folder("Voice Memos") }
+    nonisolated static var folder: URL { KStore.folder("Voice Memos") }
 
     @Published var memos: [URL] = []
     @Published var recording = false

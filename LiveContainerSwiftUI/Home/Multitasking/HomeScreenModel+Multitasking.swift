@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeScreenModel+Multitasking.swift
 //  LiveContainerSwiftUI
@@ -45,7 +46,7 @@ extension HomeScreenModel {
                 }
             case .folder(let id):
                 layout.folders[id]?.items.forEach(add)
-            case .settings, .sidestore, .sourcebox, .widget:
+            case .settings, .sidestore, .sourcebox, .widget, .kestrel:
                 break
             }
         }
