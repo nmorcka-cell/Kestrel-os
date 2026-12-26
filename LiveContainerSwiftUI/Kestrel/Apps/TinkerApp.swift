@@ -155,7 +155,9 @@ struct KTinkerRestore: View {
         Section {
             Button { backUp() } label: { Label("Back Up Kestrel Settings", systemImage: "square.and.arrow.down") }
             if let exported { ShareLink(item: exported) { Label("Share the Backup", systemImage: "square.and.arrow.up") } }
-            Button { importing = true } label: { Label("Restore from a Backup", systemImage: "arrow.counterclockwise") }
+            Button { importing = true } label: { Label("Import a Backup", systemImage: "arrow.counterclockwise") }
+        } header: {
+            Text("Back Up & Restore")
         } footer: {
             Text("Saves your tweaks, Studio look, wallpaper choices and app settings to Files > Backups, and puts them back later or on another iPad. Restart Kestrel OS after a restore.")
         }

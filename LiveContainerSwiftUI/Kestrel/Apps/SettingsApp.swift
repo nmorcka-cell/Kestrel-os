@@ -115,7 +115,7 @@ struct SettingsApp: View {
                         KestrelLogo(size: 54)
                         VStack(alignment: .leading) {
                             Text(deviceName).font(.title3.weight(.semibold))
-                            Text("Kestrel OS 4.4").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Kestrel OS 4.4.1").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .tag(KSettingsPage.about)
@@ -195,7 +195,9 @@ struct KSettingsDetail: View {
     var body: some View {
         Form {
             switch page {
-            case .general, .about: about
+            case .general, .about:
+                about
+                KTinkerRestore()
             case .display:
                 display
                 KDisplayFilterSection()
@@ -262,7 +264,7 @@ struct KSettingsDetail: View {
     @ViewBuilder private var about: some View {
         Section {
             HStack { Text("Name"); Spacer(); TextField("Name", text: $deviceName).multilineTextAlignment(.trailing) }
-            row("Software", "Kestrel OS 4.4")
+            row("Software", "Kestrel OS 4.4.1")
             row("Runs on", "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
             row("Model", UIDevice.current.model)
             row("Battery", "\(battery.percent)%")

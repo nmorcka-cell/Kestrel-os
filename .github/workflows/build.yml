@@ -122,6 +122,6 @@ jobs:
           gh release create "$TAG" KestrelOS.ipa KestrelOS-1AppID.ipa \
             --repo "${{ github.repository }}" \
             --target "$(git rev-parse HEAD)" \
-            --title "Kestrel OS 4.4 (build ${{ github.run_number }})" \
+            --title "Kestrel OS 4.4.1 (build ${{ github.run_number }})" \
             --notes-file RELEASE_NOTES.md \
             --latest

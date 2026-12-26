@@ -2,7 +2,11 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
-## 4.4 (new in this release)
+## 4.4.1 (new in this release)
+
+1. Back up and import Kestrel settings from Settings > General, not only from Tinker.
+
+## 4.4
 
 1. Kestrel Island inside Kestrel OS: a black island at the top that shows music, charging and new notifications.
 2. Tap Kestrel Island to open it; music gets play, pause, next and previous controls.
@@ -243,4 +247,4 @@ Every line is a real, separate feature you can see or use. Small variations of o
 157. Credits and licenses.
 158. One-app-ID build (KestrelOS-1AppID.ipa).
 
-Total so far: 222 features (158 through 4.2, 34 in 4.3, 5 in 4.3.1 and 25 in 4.4; line 5 of 4.3 introduces the Toolbox and isn't counted on its own).
+Total so far: 223 features (158 through 4.2, 34 in 4.3, 5 in 4.3.1, 25 in 4.4 and 1 in 4.4.1; line 5 of 4.3 introduces the Toolbox and isn't counted on its own).

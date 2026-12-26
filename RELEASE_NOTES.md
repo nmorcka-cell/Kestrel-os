@@ -1,3 +1,5 @@
+Kestrel OS 4.4.1: import a settings backup right from Settings > General (Back Up & Restore), as well as from Tinker.
+
 Kestrel OS 4.4: Kestrel Island in Kestrel OS, the Tinker tweak app, page-turn effects and one Settings app.
 
 - **Kestrel Island:** a black island at the top of Kestrel OS shows music, charging and new notifications. Tap it to open it (music gets controls) or hold it for Control Center. In apps you open it still closes the app with a tap.
