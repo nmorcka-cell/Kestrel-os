@@ -119,7 +119,7 @@ jobs:
           unzip -l "$IPA" > layout.txt
           grep -E "Payload/LiveContainer.app/(Info.plist|LiveContainer)$" layout.txt
           grep -q "Frameworks/LiveContainerSwiftUI.framework/LiveContainerSwiftUI$" layout.txt
-          test "$(grep -c 'LiveContainerSwiftUI.framework/KArt-' layout.txt)" -eq 50
+          test "$(grep -c 'LiveContainerSwiftUI.framework/KArt-' layout.txt)" -eq 52
           ! grep -q "\.appex/" layout.txt
           /usr/libexec/PlistBuddy -c "Print :KestrelVersion" -c "Print :KestrelBuild" Payload/LiveContainer.app/Info.plist
           codesign -d --entitlements - Payload/LiveContainer.app 2>/dev/null | grep -c "app.reiko.zcontainer.shared" || true

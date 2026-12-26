@@ -7,7 +7,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
     case apps, perch, settings, credits
     case files, photos, camera, music, browser, notes, calculator, clock
     case weather, reminders, calendar, journal, memos, maps, translate
-    case assistant, studio, preview, toolbox, tinker, store
+    case assistant, studio, preview, toolbox, tinker, store, library
 
     var id: String { rawValue }
 
@@ -38,6 +38,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .toolbox: return "Toolbox"
         case .tinker: return "Tinker"
         case .store: return "Kestrel Store"
+        case .library: return "App Library"
         }
     }
 
@@ -68,6 +69,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .toolbox: return "wrench.and.screwdriver.fill"
         case .tinker: return "slider.horizontal.3"
         case .store: return "bag.fill"
+        case .library: return "square.grid.3x3.square"
         }
     }
 
@@ -99,13 +101,14 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .toolbox: return [c(0.95, 0.60, 0.20), c(0.80, 0.35, 0.15)]
         case .tinker: return [c(0.35, 0.30, 0.90), c(0.15, 0.10, 0.45)]
         case .store: return [c(0.10, 0.55, 0.95), c(0.05, 0.30, 0.70)]
+        case .library: return [c(0.30, 0.80, 0.72), c(0.10, 0.40, 0.55)]
         }
     }
 
     /// The App Library folder each app is filed under.
     var category: String {
         switch self {
-        case .apps, .perch, .credits, .tinker, .store: return "Containers"
+        case .apps, .perch, .credits, .tinker, .store, .library: return "Containers"
         case .settings, .clock, .calculator, .translate, .files, .toolbox: return "Utilities"
         case .notes, .reminders, .calendar, .journal, .preview: return "Productivity"
         case .photos, .camera, .studio, .memos: return "Creativity"
@@ -117,7 +120,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
     /// Apps that can have more than one window at a time.
     var allowsManyWindows: Bool {
         switch self {
-        case .camera, .apps: return false
+        case .camera, .apps, .library: return false
         default: return true
         }
     }
@@ -267,6 +270,7 @@ final class OSState: ObservableObject {
     @Published var showControlCenter = false
     @Published var showNotificationCenter = false
     @Published var showSearch = false
+    @Published var showAppLibrary = false
     @Published var editingHome = false
     @Published var customizingLock = false
 
@@ -351,6 +355,7 @@ final class OSState: ObservableObject {
         showNotificationCenter = false
         showSearch = false
         showExpose = false
+        showAppLibrary = false
         editingHome = false
     }
 
@@ -374,6 +379,11 @@ final class OSState: ObservableObject {
         if app == .apps {
             withAnimation(appSpring) { closeOverlays() }
             KestrelBridge.shared.openContainer()
+            return
+        }
+        // The App Library covers the Home Screen; it isn't a window.
+        if app == .library {
+            toggleAppLibrary(true)
             return
         }
         if let iconFrame, screenFrame.width > 0, screenFrame.height > 0 {
@@ -511,8 +521,45 @@ final class OSState: ObservableObject {
     }
 
     func toggleExpose() {
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
+        withAnimation(.spring(response: 0.46, dampingFraction: 0.84)) {
             showExpose.toggle()
+        }
+    }
+
+    func toggleAppLibrary(_ show: Bool) {
+        withAnimation(.spring(response: 0.44, dampingFraction: 0.88)) {
+            if show { closeOverlays() }
+            showAppLibrary = show
+        }
+    }
+
+    // MARK: Exposé
+
+    /// The windows in the order Exposé shows them, the front one first.
+    var exposeWindows: [KWindow] { visibleWindows.reversed() + minimizedWindows.reversed() }
+
+    /// The part of the screen Exposé puts windows in, above its buttons.
+    var exposeArea: CGRect {
+        CGRect(x: 0, y: 24, width: screenFrame.width, height: max(200, screenFrame.height - 120))
+    }
+
+    /// Where a window sits when nothing is dragging it.
+    func frame(of window: KWindow) -> CGRect {
+        if !usesWindows {
+            return screenFrame.isEmpty ? CGRect(x: 0, y: 0, width: 1000, height: 800) : CGRect(origin: .zero, size: screenFrame.size)
+        }
+        return window.fullScreen ? desktopFrame : window.frame
+    }
+
+    /// Lays every window out side by side, none over another.
+    func tileAll() {
+        let slots = KExposeLayout.slots(count: windows.count, in: desktopFrame)
+        withAnimation(appSpring) {
+            for (index, slot) in zip(windows.indices, slots) {
+                windows[index].minimized = false
+                windows[index].fullScreen = false
+                windows[index].frame = CGRect(x: slot.minX, y: slot.minY, width: max(340, slot.width), height: max(300, slot.height))
+            }
         }
     }
 

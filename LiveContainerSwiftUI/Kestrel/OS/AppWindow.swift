@@ -45,6 +45,7 @@ extension AppID {
         case .toolbox: KToolboxApp()
         case .tinker: KTinkerApp()
         case .store: KStoreApp()
+        case .library: EmptyView()
         }
     }
 }

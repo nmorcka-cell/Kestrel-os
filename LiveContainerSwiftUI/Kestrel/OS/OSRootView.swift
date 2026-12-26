@@ -25,7 +25,7 @@ struct OSRootView: View {
     /// The island steps aside for anything that covers the whole screen.
     private var showsIsland: Bool {
         islandOn && !os.isBooting && !os.isLocked && !os.showControlCenter
-            && !os.showNotificationCenter && !os.showExpose && !os.showSearch
+            && !os.showNotificationCenter && !os.showExpose && !os.showSearch && !os.showAppLibrary
     }
 
     var body: some View {
@@ -46,10 +46,18 @@ struct OSRootView: View {
                 }
 
             if !os.isLocked && !os.isBooting {
+                if os.showExpose {
+                    Rectangle()
+                        .fill(.ultraThinMaterial)
+                        .environment(\.colorScheme, .dark)
+                        .ignoresSafeArea()
+                        .transition(.opacity)
+                        .zIndex(0.5)
+                }
                 KWindowLayer()
                     .zIndex(1)
 
-                if os.usesWindows {
+                if os.usesWindows && !os.showExpose {
                     HStack {
                         Spacer()
                         KMinimizedShelf()
@@ -65,8 +73,14 @@ struct OSRootView: View {
                         .zIndex(3)
                 }
 
-                if !os.showControlCenter && !os.showNotificationCenter && !os.showExpose {
+                if !os.showControlCenter && !os.showNotificationCenter && !os.showExpose && !os.showAppLibrary {
                     edgePulls.zIndex(4)
+                    libraryPull.zIndex(4)
+                }
+                if os.showAppLibrary {
+                    KAppLibraryView()
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                        .zIndex(5.5)
                 }
 
                 if os.showExpose {
@@ -160,6 +174,26 @@ struct OSRootView: View {
             pullZone(width: 160, label: "Open Control Center") { os.toggleControlCenter(true) }
         }
         .frame(height: 26)
+    }
+
+    /// Swipe in from the right edge for the App Library, from the Home Screen.
+    @ViewBuilder private var libraryPull: some View {
+        if os.visibleWindows.isEmpty {
+            Color.clear
+                .frame(width: 16)
+                .frame(maxHeight: 420)
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 12)
+                        .onEnded { value in
+                            if value.translation.width < -50 { os.toggleAppLibrary(true) }
+                        }
+                )
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                .accessibilityLabel("Open App Library")
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { os.toggleAppLibrary(true) }
+        }
     }
 
     private func pullZone(width: CGFloat, label: String, action: @escaping () -> Void) -> some View {

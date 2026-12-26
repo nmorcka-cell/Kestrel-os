@@ -168,6 +168,10 @@ I['store']=(['#4fd1ff','#0b3fae'],lg('a','#ff9a4a','#ee5a24'),
  G(L('M380 420V330a132 132 0 0 1 264 0v90','#ffffff',44))+G(P('M262 366h500c30 0 52 20 55 50l34 344c5 48-28 86-76 86H249c-48 0-81-38-76-86l34-344c3-30 25-50 55-50Z','url(#white)'))+
  L('M512 474v204M416 590l96 96l96-96','url(#a)',0)+L('M512 476V690M420 600L512 692L604 600','#ee5a24',56)+L('M392 768h240','#ee5a24',44)+C(380,436,20,'#a9bbd8')+C(644,436,20,'#a9bbd8'))
 
+# --- library: a shelf of small tiles
+_t=[('#ff6f61','#ffc531','#2fbf71'),('#2f7bf5','#7a5af8','#ff8a3d'),('#22b8cf','#e63967','#5a6fe0')]
+I['library']=(['#63e0c8','#125a86'],'',G(R(206,206,612,612,128,'url(#white)'))+''.join(R(282+c*164,282+r*164,132,132,40,_t[r][c]) for r in range(3) for c in range(3)))
+
 def svg(bg,ex,art,mode):
     b=''
     if mode=='full': b=f'<rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" fill="url(#lit)"/>'

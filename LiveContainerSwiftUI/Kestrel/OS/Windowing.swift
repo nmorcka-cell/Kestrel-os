@@ -31,16 +31,19 @@ struct KWindowLayer: View {
     @EnvironmentObject private var os: OSState
 
     var body: some View {
-        ZStack(alignment: .topLeading) {
-            ForEach(os.windows) { window in
-                KWindowView(window: window, isFront: window.id == os.frontWindow?.id)
-                    .opacity(window.minimized ? 0 : 1)
-                    .scaleEffect(window.minimized ? 0.2 : 1, anchor: .bottom)
-                    .allowsHitTesting(!window.minimized && !os.showExpose)
-                    .accessibilityHidden(window.minimized)
+        GeometryReader { geo in
+            let order = os.showExpose ? os.exposeWindows : []
+            let slots = KExposeLayout.slots(count: order.count, in: os.exposeArea)
+            ZStack(alignment: .topLeading) {
+                ForEach(os.windows) { window in
+                    let slot = order.firstIndex { $0.id == window.id }.flatMap { slots.indices.contains($0) ? slots[$0] : nil }
+                    KWindowView(window: window, isFront: window.id == os.frontWindow?.id || os.showExpose,
+                                slot: slot, layer: geo.size)
+                        .allowsHitTesting(!window.minimized && !os.showExpose)
+                        .accessibilityHidden(window.minimized || os.showExpose)
+                }
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }
 
@@ -50,6 +53,9 @@ struct KWindowLayer: View {
 struct KWindowView: View {
     let window: KWindow
     let isFront: Bool
+    /// Its place in Exposé, while Exposé shows.
+    var slot: CGRect?
+    let layer: CGSize
     @EnvironmentObject private var os: OSState
     @AppStorage(KestrelIslandView.enabledKey) private var islandOn = true
     @State private var moveOffset: CGSize = .zero
@@ -59,13 +65,8 @@ struct KWindowView: View {
     private var floating: Bool { os.usesWindows && !window.fullScreen }
 
     private var frame: CGRect {
-        if !os.usesWindows {
-            return os.screenFrame.isEmpty ? CGRect(x: 0, y: 0, width: 1000, height: 800) : CGRect(origin: .zero, size: os.screenFrame.size)
-        }
-        if window.fullScreen {
-            return os.desktopFrame
-        }
-        var f = window.frame
+        var f = os.frame(of: window)
+        guard floating else { return f }
         f.origin.x += moveOffset.width
         f.origin.y += moveOffset.height
         f.size.width = max(340, f.size.width + resizeDelta.width)
@@ -83,7 +84,7 @@ struct KWindowView: View {
             }
         }
         .frame(width: f.width, height: f.height)
-        .position(x: f.midX, y: f.midY)
+        .modifier(KExposePlacement(window: window, frame: f, slot: slot, layer: layer))
         .transition(.scale(scale: 0.12, anchor: os.launchAnchor).combined(with: .opacity))
     }
 
@@ -414,75 +415,6 @@ struct KMenuBar: View {
         .frame(maxWidth: .infinity)
         .kestrelGlass(Rectangle())
         .buttonStyle(.plain)
-    }
-}
-
-/// Every window side by side, to pick one (Exposé), with minimized ones too.
-@available(iOS 26.0, *)
-struct KExposeView: View {
-    @EnvironmentObject private var os: OSState
-
-    var body: some View {
-        ZStack {
-            Rectangle().fill(.ultraThinMaterial).ignoresSafeArea()
-                .onTapGesture { os.toggleExpose() }
-            VStack(spacing: 18) {
-                Text(os.windows.isEmpty ? "No open windows" : "Windows")
-                    .font(.title2.bold())
-                    .foregroundStyle(.white)
-                ScrollView {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 220), spacing: 22)], spacing: 22) {
-                        ForEach(os.windows.reversed()) { window in
-                            card(window)
-                        }
-                    }
-                    .padding(24)
-                }
-                .frame(maxWidth: 1000)
-                if !os.windows.isEmpty {
-                    HStack {
-                        Button("Minimize All") { os.minimizeAll(); os.toggleExpose() }
-                        Button("Close All", role: .destructive) {
-                            for window in os.windows { os.close(window.id) }
-                            os.toggleExpose()
-                        }
-                    }
-                    .buttonStyle(.glass)
-                    .padding(.bottom, 30)
-                }
-            }
-            .padding(.top, 50)
-        }
-        .environment(\.colorScheme, .dark)
-    }
-
-    private func card(_ window: KWindow) -> some View {
-        Button {
-            os.focusWindow(window.id)
-            os.toggleExpose()
-        } label: {
-            VStack(spacing: 10) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 20, style: .continuous)
-                        .fill(LinearGradient(colors: window.app.colors.map { $0.opacity(0.55) }, startPoint: .topLeading, endPoint: .bottomTrailing))
-                    AppIcon(app: window.app, size: 72)
-                }
-                .frame(height: 150)
-                .overlay(alignment: .topTrailing) {
-                    Button {
-                        os.close(window.id)
-                    } label: {
-                        Image(systemName: "xmark").font(.caption.bold()).frame(width: 28, height: 28)
-                    }
-                    .buttonStyle(.glass)
-                    .padding(8)
-                }
-                Text(window.minimized ? "\(window.app.name) (minimized)" : window.app.name)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.white)
-            }
-        }
-        .buttonStyle(PressableStyle())
     }
 }
 

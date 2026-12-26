@@ -39,6 +39,7 @@ struct KSpotlightView: View {
             Action(id: "screentime", title: "Screen Time", symbol: "hourglass") { os.open(.settings, payload: "screentime") },
             Action(id: "focus", title: "Focus", symbol: "moon.fill") { os.open(.settings, payload: "focus") },
             Action(id: "controlcenter", title: "Control Center", symbol: "switch.2") { os.toggleControlCenter(true) },
+            Action(id: "library", title: "App Library", symbol: "square.grid.3x3.square") { os.toggleAppLibrary(true) },
             Action(id: "windows", title: "Show All Windows", symbol: "rectangle.3.group") { os.toggleExpose() }
         ]
         guard !lower.isEmpty else { return [] }
