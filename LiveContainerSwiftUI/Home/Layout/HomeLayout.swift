@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeLayout.swift
 //  LiveContainerSwiftUI
@@ -634,6 +635,8 @@ struct HomeLayout: Codable, Equatable, Sendable {
                 placed.insert(item).inserted
             case .sidestore:
                 ZCSideStoreSupport.isAvailable && placed.insert(item).inserted
+            case .kestrel(let id):
+                KestrelHomeApps.shown.contains(id) && placed.insert(item).inserted
             case .folder, .widget:
                 false
             }
@@ -646,6 +649,10 @@ struct HomeLayout: Codable, Equatable, Sendable {
                 return placed.insert(item).inserted
             case .sidestore:
                 return ZCSideStoreSupport.isAvailable && placed.insert(item).inserted
+            case .kestrel(let id):
+                return KestrelHomeApps.shown.contains(id) && placed.insert(item).inserted
+            case .widget(let id) where KestrelHomeApps.isKestrelWidget(id):
+                return KestrelHomeApps.isEnabled && placed.insert(item).inserted
             case .widget:
                 // The signing widget's tile is the combined
                 // build's own (2.0.0.100): the standalone
@@ -732,6 +739,11 @@ struct HomeLayout: Codable, Equatable, Sendable {
         for key in keys where !BundledSourceBox.isGuestKey(key)
             && placed.insert(.app(key)).inserted {
             append(.app(key))
+        }
+        // Kestrel OS: its own apps join the pages the way Settings comes
+        // back, unless the person took them off the Home Screen.
+        for id in KestrelHomeApps.shown where placed.insert(.kestrel(id)).inserted {
+            append(.kestrel(id))
         }
     }
 

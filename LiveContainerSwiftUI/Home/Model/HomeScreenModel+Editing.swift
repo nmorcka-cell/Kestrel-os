@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeScreenModel+Editing.swift
 //  LiveContainerSwiftUI
@@ -884,6 +885,20 @@ extension HomeScreenModel {
             removeWidget(item)
             return
         }
+        // Kestrel OS: a Kestrel app's icon only leaves the Home Screen.
+        if case .kestrel(let id) = item {
+            KestrelHomeApps.hidden.insert(id)
+            var updated = layout
+            updated.remove(item)
+            updated.removeEmptyFolders()
+            updated.removeEmptyPages()
+            withAnimation(HomeDesign.reflow) {
+                layout = updated
+            }
+            clampPage()
+            HomeLayoutStorage.save(updated)
+            return
+        }
         guard case .app(let key) = item, let app = apps[key] else {
             return
         }
@@ -957,6 +972,9 @@ extension HomeScreenModel {
     /// settings first, as in LiveContainer.
     func isRemovable(_ item: HomeItem) -> Bool {
         if item.isWidget {
+            return true
+        }
+        if case .kestrel = item {
             return true
         }
         guard case .app(let key) = item, let app = apps[key] else {

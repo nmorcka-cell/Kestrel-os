@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeEditMenu.swift
 //  LiveContainerSwiftUI
@@ -30,6 +31,8 @@ struct HomeEditMenu: View {
             // entry stands whenever SideStore is built in,
             // Widget app or no Widget app; the standalone
             // build has no signing data and offers none.
+            // Kestrel OS: its widgets, in two sizes each.
+            KestrelAddWidgetMenu()
             if model.canAddSigningWidget {
                 Section {
                     Menu {

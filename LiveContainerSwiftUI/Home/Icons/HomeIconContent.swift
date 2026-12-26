@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeIconContent.swift
 //  LiveContainerSwiftUI
@@ -36,6 +37,8 @@ struct HomeIconContent: View {
                 HomeSideStoreIcon(metrics: metrics, showsLabel: showsLabel, zoomSource: zoomSource)
             case .sourcebox:
                 HomeSourceBoxIcon(metrics: metrics, showsLabel: showsLabel, zoomSource: zoomSource)
+            case .kestrel(let id):
+                KestrelHomeIcon(id: id, metrics: metrics, showsLabel: showsLabel, zoomSource: zoomSource)
             case .app:
                 if let app {
                     HomeAppIcon(app: app, metrics: metrics, showsLabel: showsLabel, darkModeIcon: darkModeIcon, zoomSource: zoomSource)

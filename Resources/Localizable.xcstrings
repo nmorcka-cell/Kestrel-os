@@ -7337,7 +7337,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This certificate belongs to team %1$@, but team %2$@ signed Kestrel OS, so the apps it signs wouldn’t open. Install Kestrel OS again with Zeus, or use a certificate of team %2$@."
+            "value": "This certificate belongs to team %1$@, but team %2$@ signed Kestrel OS, so the apps it signs wouldn’t open. Use a certificate of team %2$@. If SideStore installed Kestrel OS, export it in SideStore’s Settings with Export Signing Certificate."
           }
         },
         "zh-Hans": {
@@ -9113,7 +9113,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Each time Zeus signs Kestrel OS, it puts a fresh copy of the certificate inside. If you signed Kestrel OS another way, import the .p12 that signed it."
+            "value": "Any .p12 from the team that signed Kestrel OS works, including the one SideStore exports (SideStore > Settings > Export Signing Certificate). Zeus is optional: if you use it, it puts a certificate in for you."
           }
         },
         "zh-Hans": {
@@ -9149,7 +9149,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Install Kestrel OS from Zeus’s official source. Zeus signs it and puts your certificate inside, so Kestrel OS can sign the apps you add."
+            "value": "Kestrel OS signs the apps you add with a certificate from the same team that signed Kestrel OS. Any such certificate works. If SideStore installed Kestrel OS, open SideStore, go to Settings, tap Export Signing Certificate, then import that .p12 here."
           }
         },
         "zh-Hans": {
@@ -9167,7 +9167,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kestrel OS can’t use its certificate, for the reason below. Open Zeus to sign Kestrel OS again, or import the .p12 that signed Kestrel OS."
+            "value": "Kestrel OS can’t use its certificate, for the reason below. Import the .p12 of the team that signed Kestrel OS. If SideStore installed it, export one in SideStore’s Settings with Export Signing Certificate."
           }
         },
         "zh-Hans": {
@@ -9311,7 +9311,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connect to Zeus"
+            "value": "Add Your Certificate"
           }
         },
         "zh-Hans": {
@@ -11666,7 +11666,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zeus"
+            "value": "Zeus (optional)"
           }
         },
         "zh-Hans": {

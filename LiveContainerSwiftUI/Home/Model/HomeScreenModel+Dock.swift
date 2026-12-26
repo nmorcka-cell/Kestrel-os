@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeScreenModel+Dock.swift
 //  LiveContainerSwiftUI
@@ -153,6 +154,8 @@ extension HomeScreenModel {
         case .sourcebox:
             zoomsFromRecent = item
             openSourceBox(from: item, startingAt: recentFrame(of: item))
+        case .kestrel(let id):
+            KestrelHomeApps.open(id)
         case .app(let key):
             guard let app = apps[key] else {
                 return

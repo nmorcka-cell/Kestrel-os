@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeScreenModel+Organize.swift
 //  LiveContainerSwiftUI
@@ -175,7 +176,7 @@ extension HomeScreenModel {
             }
             var items: [HomeItem] = []
             for itemID in data.items {
-                guard let item = HomeItem(id: itemID), case .app = item else {
+                guard let item = HomeItem(id: itemID), item.isAppOrKestrel else {
                     return refuse("文件夹里只能放应用")
                 }
                 items.append(item)
@@ -205,6 +206,8 @@ extension HomeScreenModel {
                 referencedFolders.insert(id)
             case .widget(let id):
                 placedWidgets[id, default: 0] += 1
+            case .kestrel:
+                break
             }
         }
         for page in pages {

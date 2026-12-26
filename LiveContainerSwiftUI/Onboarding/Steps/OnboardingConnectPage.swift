@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (certificate import comes first).
 //
 //  OnboardingConnectPage.swift
 //  LiveContainerSwiftUI
@@ -51,10 +52,13 @@ struct OnboardingConnectPage: View {
                 if connection.isReadyToSign {
                     OnboardingPrimaryButton(title: "lc.common.continue".loc, action: continueTapped)
                 } else {
-                    OnboardingOpenZeusButton(isPrimary: true)
-
+                    // Kestrel OS: any certificate of the team that signed
+                    // it works, so importing one (like SideStore's export)
+                    // comes first and Zeus is one option among others.
                     ZeusImportCertificateButton(title: "zc.onboarding.connect.import".loc)
                         .buttonStyle(OnboardingPlainButtonStyle())
+
+                    OnboardingOpenZeusButton(isPrimary: false)
 
                     OnboardingSecondaryButton(title: "zc.onboarding.setUpLater".loc, action: skip)
                 }

@@ -1,95 +1,173 @@
 import SwiftUI
 
+/// Kestrel OS's layer over the Home Screen: boot, lock screen, windows, the
+/// menu bar, banners, Control Center, Notification Center, Spotlight and
+/// Exposé. Where it shows nothing, touches reach the Home Screen below.
 @available(iOS 26.0, *)
 struct OSRootView: View {
-    @StateObject private var os = OSState()
+    @ObservedObject private var os = OSState.shared
+    @ObservedObject private var bridge = KestrelBridge.shared
+    @ObservedObject private var notes = KNotificationStore.shared
     @AppStorage(SettingsKey.wallpaper) private var wallpaper = 0
     @AppStorage(SettingsKey.appearance) private var appearance = 0
     @AppStorage(SettingsKey.accent) private var accent = 0
+    @AppStorage(SettingsKey.textSize) private var textSize = 2
+    @AppStorage(SettingsKey.boldText) private var boldText = false
+    @AppStorage(SettingsKey.menuBar) private var menuBarOn = true
+    @AppStorage("os.lockAtLaunch") private var lockAtLaunch = true
     @State private var didBoot = false
-    @ObservedObject private var bridge = KestrelBridge.shared
+
+    private var showsMenuBar: Bool {
+        menuBarOn && os.usesWindows && !os.visibleWindows.isEmpty && !os.isLocked
+    }
 
     var body: some View {
-        ZStack {
-            WallpaperView(index: wallpaper)
-                .ignoresSafeArea()
+        ZStack(alignment: .top) {
+            // Measures the screen without catching touches.
+            Color.clear
+                .allowsHitTesting(false)
+                .onGeometryChange(for: CGRect.self) { proxy in
+                    proxy.frame(in: .global)
+                } action: { frame in
+                    os.screenFrame = frame
+                    os.desktopFrame = CGRect(x: 8, y: 38, width: max(200, frame.width - 16), height: max(200, frame.height - 60))
+                }
+
+            if !os.isLocked && !os.isBooting {
+                KWindowLayer()
+                    .zIndex(1)
+
+                if os.usesWindows {
+                    HStack {
+                        Spacer()
+                        KMinimizedShelf()
+                    }
+                    .frame(maxHeight: .infinity)
+                    .padding(.trailing, 6)
+                    .zIndex(2)
+                }
+
+                if showsMenuBar {
+                    KMenuBar()
+                        .transition(.move(edge: .top).combined(with: .opacity))
+                        .zIndex(3)
+                }
+
+                if !os.showControlCenter && !os.showNotificationCenter && !os.showExpose {
+                    edgePulls.zIndex(4)
+                }
+
+                if os.showExpose {
+                    KExposeView().transition(.opacity).zIndex(5)
+                }
+                if os.showSearch {
+                    KSpotlightView()
+                        .transition(.opacity.combined(with: .scale(scale: 0.96, anchor: .top)))
+                        .zIndex(6)
+                }
+                if os.showNotificationCenter {
+                    KNotificationCenterView()
+                        .transition(.move(edge: .top))
+                        .zIndex(7)
+                }
+                if os.showControlCenter {
+                    ControlCenterView()
+                        .transition(.asymmetric(
+                            insertion: .scale(scale: 0.85, anchor: .topTrailing).combined(with: .opacity),
+                            removal: .scale(scale: 0.9, anchor: .topTrailing).combined(with: .opacity)))
+                        .zIndex(8)
+                }
+            }
+
+            if os.isLocked && !os.isBooting {
+                ZStack {
+                    WallpaperView(index: wallpaper).ignoresSafeArea()
+                    LockScreen()
+                }
+                .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .top).combined(with: .opacity)))
+                .zIndex(9)
+            }
 
             if os.isBooting {
                 BootView()
                     .transition(.opacity)
-                    .zIndex(3)
-            } else if os.isLocked {
-                LockScreen()
-                    .transition(.asymmetric(insertion: .opacity, removal: .move(edge: .top).combined(with: .opacity)))
-                    .zIndex(2)
-            } else {
-                HomeScreen()
-                    .transition(.scale(scale: 1.08).combined(with: .opacity))
-                    .zIndex(0)
-
-                if let app = os.openApp {
-                    AppWindow(app: app)
-                        .id(app)
-                        .transition(.scale(scale: 0.12, anchor: os.launchAnchor).combined(with: .opacity))
-                        .zIndex(1)
-                }
-
-                if os.showControlCenter {
-                    ControlCenterView()
-                        .transition(.asymmetric(
-                            insertion: .scale(scale: 0.85, anchor: .top).combined(with: .opacity),
-                            removal: .scale(scale: 0.9, anchor: .top).combined(with: .opacity)))
-                        .zIndex(4)
-                } else {
-                    // Pull down from the top edge to open Control Center.
-                    VStack {
-                        Color.clear
-                            .frame(height: 34)
-                            .frame(maxWidth: .infinity)
-                            .contentShape(Rectangle())
-                            .gesture(
-                                DragGesture(minimumDistance: 10)
-                                    .onEnded { value in
-                                        if value.translation.height > 40 {
-                                            os.toggleControlCenter(true)
-                                        }
-                                    }
-                            )
-                            .accessibilityLabel("Open Control Center")
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityAction { os.toggleControlCenter(true) }
-                        Spacer()
-                    }
-                    .zIndex(4)
-                }
+                    .zIndex(10)
             }
 
-            // Brightness from Control Center dims the whole screen.
-            Color.black
-                .opacity((1 - os.brightness) * 0.75)
-                .ignoresSafeArea()
-                .allowsHitTesting(false)
-                .zIndex(10)
-        }
-        .onGeometryChange(for: CGRect.self) { proxy in
-            proxy.frame(in: .global)
-        } action: { frame in
-            os.screenFrame = frame
+            if let banner = notes.banner, !os.isBooting {
+                KBannerView(note: banner)
+                    .padding(.top, showsMenuBar ? 36 : 8)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .zIndex(11)
+            }
         }
         .environmentObject(os)
         .tint(Theme.accent(accent))
         .preferredColorScheme(Theme.colorScheme(appearance))
-        // While the Apps desktop is in front, give it the normal
-        // status bar and system gestures back.
-        .statusBarHidden(!bridge.showContainer)
-        .persistentSystemOverlays(bridge.showContainer ? .automatic : .hidden)
-        .defersSystemGestures(on: bridge.showContainer ? [] : .bottom)
+        .dynamicTypeSize(KTextSize.size(textSize))
+        .fontWeight(boldText ? .semibold : nil)
+        .onChange(of: covers, initial: true) { _, covering in
+            bridge.showContainer = !covering
+        }
         .onAppear {
-            if !didBoot {
-                didBoot = true
-                _ = SystemClock.launchDate
+            guard !didBoot else { return }
+            didBoot = true
+            _ = SystemClock.launchDate
+            _ = KBattery.shared
+            if lockAtLaunch {
                 os.boot()
+            } else {
+                os.isBooting = false
+                os.isLocked = false
             }
+        }
+    }
+
+    /// Whether Kestrel OS covers the Home Screen right now.
+    private var covers: Bool {
+        os.isLocked || os.isBooting || (!os.usesWindows && os.frontWindow != nil)
+    }
+
+    /// Swipe down from the top left corner for Notification Center and from
+    /// the top right corner for Control Center.
+    private var edgePulls: some View {
+        HStack(spacing: 0) {
+            pullZone(width: 160, label: "Open Notification Center") { os.toggleNotificationCenter(true) }
+            Spacer()
+            pullZone(width: 160, label: "Open Control Center") { os.toggleControlCenter(true) }
+        }
+        .frame(height: 26)
+    }
+
+    private func pullZone(width: CGFloat, label: String, action: @escaping () -> Void) -> some View {
+        Color.clear
+            .frame(width: width, height: 26)
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 10)
+                    .onEnded { value in
+                        if value.translation.height > 30 { action() }
+                    }
+            )
+            .accessibilityLabel(label)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { action() }
+    }
+}
+
+/// Text size steps for Settings > Display & Brightness.
+@available(iOS 26.0, *)
+enum KTextSize {
+    static let names = ["Extra Small", "Small", "Default", "Large", "Extra Large", "Huge"]
+
+    static func size(_ step: Int) -> DynamicTypeSize {
+        switch step {
+        case 0: return .xSmall
+        case 1: return .small
+        case 3: return .xLarge
+        case 4: return .xxLarge
+        case 5: return .xxxLarge
+        default: return .large
         }
     }
 }

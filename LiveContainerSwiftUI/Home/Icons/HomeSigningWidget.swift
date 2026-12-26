@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeSigningWidget.swift
 //  LiveContainerSwiftUI
@@ -45,12 +46,18 @@ struct HomeWidgetCell: View {
     @GestureState private var isHeld = false
 
     var body: some View {
-        SigningWidgetContent(
-            size: frame.size,
-            wide: item.gridSpan.columns > 2,
-            darkModeIcon: darkModeIcon,
-            interactive: !model.isEditing
-        )
+        Group {
+            if case .widget(let id) = item, KestrelHomeApps.isKestrelWidget(id) {
+                KestrelHomeWidget(id: id, size: frame.size, interactive: !model.isEditing)
+            } else {
+                SigningWidgetContent(
+                    size: frame.size,
+                    wide: item.gridSpan.columns > 2,
+                    darkModeIcon: darkModeIcon,
+                    interactive: !model.isEditing
+                )
+            }
+        }
         .frame(width: frame.width, height: frame.height)
         .contentShape(.rect)
         .onTapGesture {

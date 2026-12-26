@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  AppThemePicker.swift
 //  LiveContainerSwiftUI
@@ -236,6 +237,8 @@ private struct AppThemePreview: View {
             HomeSideStoreArtwork(size: size, cornerRadius: corner)
         case .sourcebox:
             HomeSourceBoxArtwork(size: size, cornerRadius: corner)
+        case .kestrel(let id):
+            KestrelHomeArtwork(id: id, size: size, cornerRadius: corner)
         case .folder(let id):
             folder(model.layout.folders[id]?.items ?? [], size: size, corner: corner)
         case .widget:

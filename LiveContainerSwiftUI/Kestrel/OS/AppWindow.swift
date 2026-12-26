@@ -1,37 +1,6 @@
 import SwiftUI
 
 @available(iOS 26.0, *)
-struct AppWindow: View {
-    let app: AppID
-    @EnvironmentObject private var os: OSState
-    @State private var dragY: CGFloat = 0
-
-    var body: some View {
-        VStack(spacing: 0) {
-            StatusBar(foreground: .primary)
-            app.content
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            HomeBar()
-                .gesture(
-                    DragGesture(minimumDistance: 4)
-                        .onChanged { value in dragY = value.translation.height }
-                        .onEnded { value in
-                            if value.translation.height < -60 || value.predictedEndTranslation.height < -200 {
-                                os.goHome()
-                            } else {
-                                withAnimation(.spring()) { dragY = 0 }
-                            }
-                        }
-                )
-                .onTapGesture { os.goHome() }
-        }
-        .background(Color(.systemBackground).ignoresSafeArea())
-        .scaleEffect(1 + min(0, dragY) / 1400)
-        .offset(y: min(0, dragY) / 2)
-    }
-}
-
-@available(iOS 26.0, *)
 struct HomeBar: View {
     var body: some View {
         Capsule()
@@ -47,13 +16,32 @@ struct HomeBar: View {
 
 @available(iOS 26.0, *)
 extension AppID {
+    /// Each app's view, as a window shows it.
     @ViewBuilder
     var content: some View {
         switch self {
-        case .settings: SettingsApp()
         case .apps: AppsLauncherApp()
-        case .credits: CreditsApp()
         case .perch: PerchApp()
+        case .settings: SettingsApp()
+        case .credits: CreditsApp()
+        case .files: KFilesApp()
+        case .photos: KPhotosApp()
+        case .camera: KCameraApp()
+        case .music: KMusicApp()
+        case .browser: KBrowserApp()
+        case .notes: KNotesApp()
+        case .calculator: KCalculatorApp()
+        case .clock: KClockApp()
+        case .weather: WeatherApp()
+        case .reminders: KRemindersApp()
+        case .calendar: KCalendarApp()
+        case .journal: KJournalApp()
+        case .memos: KMemosApp()
+        case .maps: KMapsApp()
+        case .translate: KTranslateApp()
+        case .assistant: KAssistantApp()
+        case .studio: KStudioApp()
+        case .preview: KPreviewApp()
         }
     }
 }

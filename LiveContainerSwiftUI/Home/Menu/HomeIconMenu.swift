@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeIconMenu.swift
 //  LiveContainerSwiftUI
@@ -43,6 +44,9 @@ struct HomeIconMenu: View {
                     .disabled(coordinator.isInstalling)
                 Button("lc.appList.installFromUrl".loc, systemImage: "link.badge.plus", action: model.askForInstallURL)
                     .disabled(coordinator.isInstalling)
+                Button("zc.home.editHomeScreen".loc, systemImage: .homeScreenSymbol, action: model.beginEditingAfterMenu)
+            case .kestrel(let id):
+                KestrelHomeIconMenuItems(id: id)
                 Button("zc.home.editHomeScreen".loc, systemImage: .homeScreenSymbol, action: model.beginEditingAfterMenu)
             case .sourcebox:
                 // The box alias long-presses as the

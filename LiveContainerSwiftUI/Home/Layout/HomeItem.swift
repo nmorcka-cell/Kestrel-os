@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items).
 //
 //  HomeItem.swift
 //  LiveContainerSwiftUI
@@ -42,6 +43,11 @@ enum HomeItem: Hashable, Identifiable, Sendable {
     /// dock or a folder.
     case widget(String)
 
+    /// Kestrel OS: one of Kestrel OS's own apps, by its id in
+    /// `KestrelHomeApps.ids`, like `perch`. It can be moved and put in
+    /// folders and the dock; removing it only takes it off the Home Screen.
+    case kestrel(String)
+
     /// The text the layout is saved as: `settings`, or `app:` and the app's key.
     var id: String {
         switch self {
@@ -57,6 +63,8 @@ enum HomeItem: Hashable, Identifiable, Sendable {
             "folder:\(id)"
         case .widget(let id):
             "widget:\(id)"
+        case .kestrel(let id):
+            "kestrel:\(id)"
         }
     }
 
@@ -84,6 +92,9 @@ enum HomeItem: Hashable, Identifiable, Sendable {
         guard case .widget(let id) = self else {
             return (1, 1)
         }
+        if KestrelHomeApps.isKestrelWidget(id) {
+            return KestrelHomeApps.isWideWidget(id) ? (4, 2) : (2, 2)
+        }
         return id.hasPrefix("signing4x2") ? (4, 2) : (2, 2)
     }
 
@@ -103,6 +114,8 @@ enum HomeItem: Hashable, Identifiable, Sendable {
             self = .folder(String(id.dropFirst(7)))
         } else if id.hasPrefix("widget:"), id.count > 7 {
             self = .widget(String(id.dropFirst(7)))
+        } else if id.hasPrefix("kestrel:"), id.count > 8 {
+            self = .kestrel(String(id.dropFirst(8)))
         } else {
             return nil
         }

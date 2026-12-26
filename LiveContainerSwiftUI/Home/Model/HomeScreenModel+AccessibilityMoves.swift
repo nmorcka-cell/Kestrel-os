@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeScreenModel+AccessibilityMoves.swift
 //  LiveContainerSwiftUI
@@ -65,8 +66,10 @@ extension HomeScreenModel {
             apps[key]?.displayName ?? ""
         case .folder(let id):
             displayedLayout.folders[id]?.name ?? ""
-        case .widget:
-            "zc.home.signingWidget".loc
+        case .widget(let id):
+            KestrelHomeApps.isKestrelWidget(id) ? KestrelHomeApps.widgetTitle(id) : "zc.home.signingWidget".loc
+        case .kestrel(let id):
+            KestrelHomeApps.title(id)
         }
     }
 

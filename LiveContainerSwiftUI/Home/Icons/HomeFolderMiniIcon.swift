@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeFolderMiniIcon.swift
 //  LiveContainerSwiftUI
@@ -35,6 +36,8 @@ struct HomeFolderMiniIcon: View {
                 HomeSideStoreArtwork(size: size, cornerRadius: cornerRadius)
             case .sourcebox?:
                 HomeSourceBoxArtwork(size: size, cornerRadius: cornerRadius)
+            case .kestrel(let id)?:
+                KestrelHomeArtwork(id: id, size: size, cornerRadius: cornerRadius)
             case .folder?, .widget?, nil:
                 Color.clear
             }

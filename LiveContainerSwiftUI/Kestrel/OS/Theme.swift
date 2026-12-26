@@ -44,12 +44,32 @@ enum Theme {
     }
 }
 
+/// The wallpaper: one of the gradients, or a photo (index -1), which moves
+/// a little with the device when Parallax is on.
 @available(iOS 26.0, *)
 struct WallpaperView: View {
     let index: Int
+    @AppStorage(SettingsKey.parallax) private var parallax = true
+    @ObservedObject private var motion = KMotion.shared
 
     var body: some View {
-        let wall = Theme.wallpaper(index)
+        if index < 0, let image = KWallpaperPhoto.image {
+            GeometryReader { geo in
+                Image(uiImage: image)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: geo.size.width + 40, height: geo.size.height + 40)
+                    .offset(x: parallax ? motion.x * 20 - 20 : -20, y: parallax ? motion.y * 20 - 20 : -20)
+                    .clipped()
+            }
+            .onAppear { if parallax { motion.start() } }
+        } else {
+            gradient
+        }
+    }
+
+    private var gradient: some View {
+        let wall = Theme.wallpaper(max(index, 0))
         ZStack {
             LinearGradient(colors: wall.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
             GeometryReader { geo in

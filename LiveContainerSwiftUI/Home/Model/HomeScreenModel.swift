@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeScreenModel.swift
 //  LiveContainerSwiftUI
@@ -508,7 +509,7 @@ final class HomeScreenModel {
             apps[key]
         case .sourcebox:
             BundledSourceBox.guest(in: sharedModel)
-        case .settings, .sidestore, .folder, .widget:
+        case .settings, .sidestore, .folder, .widget, .kestrel:
             nil
         }
     }

@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeBadgeCenter.swift
 //  LiveContainerSwiftUI
@@ -41,7 +42,7 @@ final class HomeBadgeCenter {
                 // The alias wears the guest's count
                 // into the folder sum (2.0.0.114).
                 return sum + badge(for: BundledSourceBox.bundleID)
-            case .settings, .sidestore, .folder, .widget:
+            case .settings, .sidestore, .folder, .widget, .kestrel:
                 return sum
             }
         }

@@ -2,10 +2,11 @@
 //  KestrelHost.swift
 //  Kestrel OS
 //
-//  Puts the Kestrel OS desktop on top of zContainer's desktop.
-//  zContainer's root view stays loaded underneath at all times, so its
-//  URL handling (certificate import, installs, launches) keeps working.
-//  The "Apps" icon in Kestrel OS brings it to the front.
+//  Since Kestrel OS 4.0, zContainer's Home Screen is Kestrel OS's home
+//  screen. Kestrel OS's own layer sits on top of it: the lock screen,
+//  Kestrel app windows, the menu bar, Control Center, Notification Center,
+//  Spotlight and banners. Where that layer shows nothing, touches reach the
+//  Home Screen underneath.
 //
 //  zContainer is by Jonny (Jonny-Zhou / Jonny-Labs), with its desktop form
 //  from Zeus's zContainer, based on LiveContainer by Duy Tran Khanh
@@ -14,44 +15,45 @@
 
 import SwiftUI
 
-/// Shared switch between the Kestrel OS desktop and zContainer's app desktop.
+/// Shared state between Kestrel OS's layer and zContainer's Home Screen.
 @available(iOS 26.0, *)
 @MainActor
 final class KestrelBridge: ObservableObject {
     static let shared = KestrelBridge()
 
-    /// True while zContainer's desktop is on screen.
-    /// Not remembered: leaving an app with the floating button, or opening
-    /// Kestrel OS again, always lands on the Kestrel OS home screen.
+    /// True while zContainer's Home Screen is what you see and touch: Kestrel
+    /// OS isn't locked or booting and no full-screen Kestrel app covers it.
     @Published var showContainer = false {
-        didSet { syncWindows() }
+        didSet {
+            guard oldValue != showContainer else { return }
+            syncWindows()
+        }
     }
 
-    /// Kestrel OS's desktop hides the app desktop's window dock and any app
-    /// windows, so nothing from the app desktop floats over Kestrel's apps.
+    /// Kestrel OS's lock screen hides the app desktop's window dock and any
+    /// app windows, so nothing from it floats over the lock screen.
     private func syncWindows() {
-        guard #available(iOS 16.0, *) else { return }
         let manager = MultitaskDockManager.shared
         MultitaskDockManager.kestrelDesktopInFront = !showContainer
         if !showContainer, MultitaskDockManager.hasVisibleGuestWindow {
             manager.minimizeAllWindows()
         }
         manager.kestrelDesktopChanged()
+        HostHomeButtonController.shared.refreshSurface()
     }
 
-    /// Installs .ipa files through zContainer's own installer.
-    /// Set by the desktop host once zContainer's home model exists; Perch uses it
-    /// for app packages.
+    /// Installs .ipa files through zContainer's own installer. Set once the
+    /// Home Screen's model exists; Perch and Settings use it.
     var installIPAs: (([URL]) -> Void)?
+    /// Puts a Kestrel app's icon back on the Home Screen.
+    var restoreHomeIcon: ((String) -> Void)?
 
     private init() {
         UserDefaults.standard.removeObject(forKey: "kestrel.showContainer")
-        if #available(iOS 16.0, *) {
-            MultitaskDockManager.kestrelDesktopInFront = true
-        }
-        // A guest app in a window (multitasking) asks the host to go home with
-        // this notification when its floating button is tapped. zContainer
-        // minimizes the window; Kestrel OS also comes to the front.
+        MultitaskDockManager.kestrelDesktopInFront = true
+        // A guest app in a window asks the host to go home with this
+        // notification when its floating button is tapped. zContainer
+        // minimizes the window; Kestrel OS puts its own windows aside too.
         CFNotificationCenterAddObserver(
             CFNotificationCenterGetDarwinNotifyCenter(),
             nil,
@@ -76,29 +78,41 @@ final class KestrelBridge: ObservableObject {
         }
     }
 
+    /// Shows the Home Screen: unlocks and puts Kestrel windows aside.
+    /// Links and files for zContainer call it, so their sheets show.
     func openContainer() {
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.88)) {
-            showContainer = true
-        }
+        let os = OSState.shared
+        if os.isLocked { os.unlock() }
+        os.goHome()
     }
 
+    /// A guest app went home: Kestrel OS has nothing to do but stay out of
+    /// the way.
     func closeContainer() {
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.88)) {
-            showContainer = false
-        }
+        OSState.shared.closeOverlays()
+    }
+
+    func openKestrelApp(_ app: AppID, payload: String?, newWindow: Bool) {
+        let os = OSState.shared
+        if os.isLocked { os.unlock() }
+        os.open(app, payload: payload, newWindow: newWindow)
+    }
+
+    func showSpotlight() {
+        let os = OSState.shared
+        if os.isLocked { os.unlock() }
+        os.toggleSearch(true)
     }
 }
 
-/// The app's root view: Kestrel OS over zContainer's desktop.
+/// The app's root view: Kestrel OS's layer over zContainer's Home Screen.
 /// Not marked for iOS 26 itself, so older systems and safe mode get
 /// zContainer's own desktop.
 struct KestrelHostView: View {
-    private static let safeMode = KestrelLaunchGuard.beginLaunch()
-
     var body: some View {
         if #available(iOS 26.0, *) {
             let _ = KestrelBridge.enableExitButtonByDefault()
-            if !Self.safeMode && DataManager.shared.model.multiLCStatus != 2 {
+            if !KestrelLaunchGuard.safeMode && DataManager.shared.model.multiLCStatus != 2 {
                 KestrelDesktopHost()
             } else {
                 AppRootView()
@@ -110,12 +124,13 @@ struct KestrelHostView: View {
 }
 
 /// Counts launches that end within a few seconds. After two such launches
-/// in a row, the next one starts zContainer's own desktop instead of the
-/// Kestrel desktop, so a problem in Kestrel OS can't lock you out.
+/// in a row, the next one starts zContainer's own desktop without Kestrel
+/// OS's layer, so a problem in Kestrel OS can't lock you out.
 enum KestrelLaunchGuard {
     private static let key = "kestrel.unfinishedLaunches"
 
-    static func beginLaunch() -> Bool {
+    /// Whether this launch runs without Kestrel OS's layer. Worked out once.
+    static let safeMode: Bool = {
         let defaults = UserDefaults.standard
         let unfinished = defaults.integer(forKey: key)
         let safe = unfinished >= 2
@@ -124,10 +139,10 @@ enum KestrelLaunchGuard {
             UserDefaults.standard.set(0, forKey: key)
         }
         return safe
-    }
+    }()
 }
 
-/// Kestrel OS on top, zContainer's desktop underneath.
+/// zContainer's Home Screen with Kestrel OS's layer on top.
 @available(iOS 26.0, *)
 struct KestrelDesktopHost: View {
     @ObservedObject private var bridge = KestrelBridge.shared
@@ -136,52 +151,20 @@ struct KestrelDesktopHost: View {
     var body: some View {
         ZStack {
             AppRootView()
-                .opacity(bridge.showContainer ? 1 : 0)
-                .allowsHitTesting(bridge.showContainer)
                 .accessibilityHidden(!bridge.showContainer)
-                .overlay(alignment: .topLeading) {
-                    if bridge.showContainer {
-                        KestrelReturnButton()
-                            .transition(.scale.combined(with: .opacity))
-                    }
-                }
-
             OSRootView()
-                .opacity(bridge.showContainer ? 0 : 1)
-                .scaleEffect(bridge.showContainer ? 1.06 : 1)
-                .allowsHitTesting(!bridge.showContainer)
-                .accessibilityHidden(bridge.showContainer)
         }
-        // zContainer's floating Home button lives in its own window,
-        // so it is shown only while zContainer is in front.
-        .onChange(of: bridge.showContainer) { _, _ in
-            HostHomeButtonController.shared.refreshSurface()
-        }
+        .statusBarHidden(!bridge.showContainer)
+        .persistentSystemOverlays(bridge.showContainer ? .automatic : .hidden)
         .onAppear {
             let model = home
             bridge.installIPAs = { urls in
                 model.installPickedFiles(urls)
             }
+            bridge.restoreHomeIcon = { id in
+                model.restoreKestrelIcon(id)
+            }
+            HostHomeButtonController.shared.refreshSurface()
         }
-    }
-}
-
-/// Small Liquid Glass button that goes back to the Kestrel OS desktop.
-@available(iOS 26.0, *)
-struct KestrelReturnButton: View {
-    var body: some View {
-        Button {
-            KestrelBridge.shared.closeContainer()
-        } label: {
-            Image(systemName: "bird.fill")
-                .font(.system(size: 17, weight: .semibold))
-                .frame(width: 30, height: 30)
-        }
-        .buttonStyle(.glass)
-        .buttonBorderShape(.circle)
-        .padding(.leading, 14)
-        .padding(.top, 34)
-        .accessibilityLabel("Kestrel OS")
-        .accessibilityHint("Goes back to the Kestrel OS home screen")
     }
 }

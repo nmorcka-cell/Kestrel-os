@@ -133,10 +133,30 @@ struct KestrelCertificateSection: View {
                     Text("New apps and tweaks can't be signed until you add a certificate again.")
                 }
             }
+            DisclosureGroup("Get the certificate from SideStore") {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("1. Open SideStore (the one that installed Kestrel OS).")
+                    Text("2. Go to Settings and tap Export Signing Certificate.")
+                    Text("3. Pick a password and save the .p12 to Files.")
+                    Text("4. Come back here, tap Add Certificate, pick that file and type the password.")
+                    Button("Open SideStore") {
+                        if let url = URL(string: "sidestore://") {
+                            UIApplication.shared.open(url) { opened in
+                                if !opened {
+                                    message = ("SideStore didn't open", "Open SideStore yourself from the Home Screen of your iPad.")
+                                }
+                            }
+                        }
+                    }
+                    .buttonStyle(.borderless)
+                }
+                .font(.callout)
+                .padding(.vertical, 4)
+            }
         } header: {
             Text("Signing certificate")
         } footer: {
-            Text("Only .p12 files can be added. Type its password if it has one, or leave the password empty. It must be from the same team that signed Kestrel OS, or the apps it signs won't open.")
+            Text("Any .p12 certificate works, not only one from Zeus, as long as it's from the same team that signed Kestrel OS. That's an iOS rule: apps signed by another team won't open. Type its password if it has one.")
         }
         .onAppear { connection.reload() }
     }

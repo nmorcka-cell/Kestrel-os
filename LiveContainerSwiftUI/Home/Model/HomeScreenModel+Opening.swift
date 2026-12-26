@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeScreenModel+Opening.swift
 //  LiveContainerSwiftUI
@@ -54,8 +55,12 @@ extension HomeScreenModel {
                 return
             }
             launch(app, from: item)
+        case .kestrel(let id):
+            KestrelHomeApps.open(id)
         case .folder:
             break
+        case .widget(let id) where KestrelHomeApps.isKestrelWidget(id):
+            KestrelHomeApps.openWidget(id)
         case .widget:
             // Tapping the signing widget opens SideStore
             // (2.0.0.73, Jonny): the desktop icon's own

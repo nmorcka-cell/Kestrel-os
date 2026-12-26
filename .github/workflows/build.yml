@@ -6,7 +6,7 @@ name: Build Kestrel OS
 
 on:
   push:
-    branches: [ main, kestrel-zcontainer, perch-store ]
+    branches: [ main, kestrel-zcontainer, perch-store, kestrel-4 ]
   workflow_dispatch:
 
 permissions:
@@ -107,6 +107,6 @@ jobs:
           gh release create "$TAG" KestrelOS.ipa KestrelOS-1AppID.ipa \
             --repo "${{ github.repository }}" \
             --target "${{ github.sha }}" \
-            --title "Kestrel OS 3.5 (build ${{ github.run_number }}), works with 1 app ID" \
-            --notes "Kestrel OS 3.5: KestrelOS-1AppID.ipa needs only one app ID (no extensions; apps open full screen instead of in windows). KestrelOS.ipa has the extensions (4 app IDs). Since 3.4: Perch has a Terminal tab with built-in apt and file commands, and Settings can install an .ipa and add a .p12 certificate. Since 3.3: Perch adds jailbreak apps and app tweaks from Cydia/Sileo repos (SpringBoard and system tweaks need a jailbreak and are not supported), the built-in mini apps are gone, and a floating button over every app goes back to Kestrel. Kestrel OS runs real .ipa apps inside it with zContainer (https://github.com/Jonny-Zhou/zContainer) by Jonny, whose desktop comes from Zeus's zContainer, built on LiveContainer (https://github.com/LiveContainer/LiveContainer) by Duy Tran Khanh, hugeBlack and contributors. All under the GNU AGPL v3.0. Tap KestrelOS-1AppID.ipa (or KestrelOS.ipa) below, open it in SideStore, then follow the setup steps in README.md." \
+            --title "Kestrel OS 4.0 (build ${{ github.run_number }})" \
+            --notes-file RELEASE_NOTES.md \
             --latest
