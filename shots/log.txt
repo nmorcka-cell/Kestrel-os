@@ -1,0 +1,92 @@
+LiveContainerSwiftUI/Kestrel/OS/KDevice.swift:11:25: warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+  9 | enum KDevice {
+ 10 |     static func currentBrightness() -> Double {
+ 11 |         Double(UIScreen.main.brightness)
+    |                         `- warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+ 12 |     }
+ 13 | 
+
+LiveContainerSwiftUI/Kestrel/OS/KDevice.swift:16:25: warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+ 14 |     static func setBrightness(_ value: Double) {
+ 15 |         let clamped = CGFloat(min(max(value, 0.02), 1))
+ 16 |         if abs(UIScreen.main.brightness - clamped) > 0.005 {
+    |                         `- warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+ 17 |             UIScreen.main.brightness = clamped
+ 18 |         }
+
+LiveContainerSwiftUI/Kestrel/OS/KDevice.swift:17:22: warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+ 15 |         let clamped = CGFloat(min(max(value, 0.02), 1))
+ 16 |         if abs(UIScreen.main.brightness - clamped) > 0.005 {
+ 17 |             UIScreen.main.brightness = clamped
+    |                      `- warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+ 18 |         }
+ 19 |     }
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+LiveContainerSwiftUI/Kestrel/OS/Wallpaper.swift:212:14: warning: no 'async' operations occur within 'await' expression
+210 |             return
+211 |         }
+212 |         if !(await setter(data)) {
+    |              `- warning: no 'async' operations occur within 'await' expression
+213 |             homeMessage = "Couldn't set the Home Screen wallpaper."
+214 |         }
+
+LiveContainerSwiftUI/Kestrel/OS/Wallpaper.swift:223:31: warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+221 |     @MainActor
+222 |     static func png(index: Int) -> Data? {
+223 |         let bounds = UIScreen.main.bounds
+    |                               `- warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+224 |         let side = max(bounds.width, bounds.height)
+225 |         let renderer = ImageRenderer(content: KWallpaperArt(wall: Theme.wallpaper(index)).frame(width: side, height: side))
+
+LiveContainerSwiftUI/Kestrel/OS/Wallpaper.swift:226:35: warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+224 |         let side = max(bounds.width, bounds.height)
+225 |         let renderer = ImageRenderer(content: KWallpaperArt(wall: Theme.wallpaper(index)).frame(width: side, height: side))
+226 |         renderer.scale = UIScreen.main.scale
+    |                                   `- warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+227 |         return renderer.uiImage?.pngData()
+228 |     }
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+LiveContainerSwiftUI/Kestrel/Apps/PhotosApp.swift:94:40: warning: 'copyCGImage(at:actualTime:)' was deprecated in iOS 18.0: Use generateCGImageAsynchronouslyForTime:completionHandler: instead [#DeprecatedDeclaration]
+ 92 |             let generator = AVAssetImageGenerator(asset: AVURLAsset(url: photo.url))
+ 93 |             generator.appliesPreferredTrackTransform = true
+ 94 |             if let cg = try? generator.copyCGImage(at: .zero, actualTime: nil) { image = UIImage(cgImage: cg) }
+    |                                        `- warning: 'copyCGImage(at:actualTime:)' was deprecated in iOS 18.0: Use generateCGImageAsynchronouslyForTime:completionHandler: instead [#DeprecatedDeclaration]
+ 95 |         } else {
+ 96 |             image = UIImage(contentsOfFile: photo.url.path)
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+LiveContainerSwiftUI/Kestrel/Apps/ToolboxApp.swift:684:61: warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+682 |             LabeledContent("Temperature", value: thermal)
+683 |             LabeledContent("Running for", value: Duration.seconds(ProcessInfo.processInfo.systemUptime).formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated)))
+684 |             LabeledContent("Screen", value: "\(Int(UIScreen.main.nativeBounds.width)) × \(Int(UIScreen.main.nativeBounds.height))")
+    |                                                             `- warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+685 |         }
+686 |     }
+
+LiveContainerSwiftUI/Kestrel/Apps/ToolboxApp.swift:684:105: warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+682 |             LabeledContent("Temperature", value: thermal)
+683 |             LabeledContent("Running for", value: Duration.seconds(ProcessInfo.processInfo.systemUptime).formatted(.units(allowed: [.days, .hours, .minutes], width: .abbreviated)))
+684 |             LabeledContent("Screen", value: "\(Int(UIScreen.main.nativeBounds.width)) × \(Int(UIScreen.main.nativeBounds.height))")
+    |                                                                                                        `- warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+685 |         }
+686 |     }
+
+LiveContainerSwiftUI/Kestrel/Apps/ToolboxApp.swift:773:58: warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+771 | 
+772 |     /// Points per centimeter on this iPad (about 264 px per inch at 2x on most iPads).
+773 |     private var pointsPerCm: CGFloat { (264.0 / UIScreen.main.scale) / 2.54 }
+    |                                                          `- warning: 'main' was deprecated in iOS 26.0: Use a UIScreen instance found through context instead (i.e, view.window.windowScene.screen), or for properties like UIScreen.scale with trait equivalents, use a traitCollection found through context. [#DeprecatedDeclaration]
+774 | 
+775 |     var body: some View {
+
+[#DeprecatedDeclaration]: <https://docs.swift.org/compiler/documentation/diagnostics/deprecated-declaration>
+LiveContainerSwiftUI/Kestrel/Studio/KTheme.swift:148:27: warning: no 'async' operations occur within 'await' expression
+146 |         let index = theme.wallpaperIndex ?? KTheme.themeWallpaper
+147 |         let data = index == -1 ? KWallpaperPhoto.image?.jpegData(compressionQuality: 0.92) : KWallpaperRender.png(index: index)
+148 |         if let data { _ = await setter(data) }
+    |                           `- warning: no 'async' operations occur within 'await' expression
+149 |     }
+150 | }
+clang: warning: using sysroot for 'MacOSX' but targeting 'iPhone' [-Wincompatible-sysroot]
