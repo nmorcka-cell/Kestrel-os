@@ -4,7 +4,7 @@ import PhotosUI
 /// A widget the person designs: text, a photo, the time or date, battery and
 /// up to four app shortcuts, on a background they pick. Stored by the uuid at
 /// the end of its widget id ("kcustom-2x2-<uuid>").
-struct KCustomWidgetConfig: Codable, Equatable {
+struct KCustomWidgetConfig: Codable, Hashable {
     var title: String = "My Widget"
     var text: String = ""
     var showTime: Bool = true

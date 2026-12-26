@@ -315,10 +315,17 @@ final class PerchStore: ObservableObject {
         let scoped = picked.startAccessingSecurityScopedResource()
         defer { if scoped { picked.stopAccessingSecurityScopedResource() } }
         let name = picked.deletingPathExtension().lastPathComponent
-        let package = PerchPackage(identifier: "local." + Self.safeName(name).lowercased(), name: name, version: "local",
-                                   summary: "Installed from Files", details: "", author: nil, maintainer: nil,
-                                   section: "Tweaks", depends: nil, architecture: nil, filename: picked.lastPathComponent,
-                                   size: nil, icon: nil, depiction: nil, tags: nil, repoURL: "file://local", downloadBase: "file://local")
+        let stanza: [String: String] = [
+            "package": "local." + Self.safeName(name).lowercased(),
+            "name": name,
+            "version": "local",
+            "filename": picked.lastPathComponent,
+            "description": "Installed from Files",
+            "section": "Tweaks"
+        ]
+        guard let package = PerchPackage(stanza: stanza, repoURL: "file://local", downloadBase: "file://local") else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
         do {
             if ext == "deb" {
                 let deb = staging.appendingPathComponent("package.deb")

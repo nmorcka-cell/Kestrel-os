@@ -243,7 +243,7 @@ struct KAppManagerDetail: View {
     private func exportData() {
         guard let folder = dataFolder else { return }
         exporting = true
-        let name = app.appInfo.displayName()
+        let name: String = app.appInfo.displayName() ?? "App"
         Task.detached {
             let result = KDataExport.zip(folder, named: name)
             await MainActor.run {
