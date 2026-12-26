@@ -2,7 +2,15 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
-## 4.3 (new in this release)
+## 4.3.1 (new in this release)
+
+1. Weekly automatic update build that brings in zContainer's newest code and releases only if the build works.
+2. Software Update in Settings: check for the newest version.
+3. Download the update inside Kestrel OS and install it with SideStore.
+4. Start an update build from Settings (with a token that allows it).
+5. GitHub token kept in the Keychain.
+
+## 4.3
 
 1. Kestrel Island: a black pill at the top of running apps.
 2. Tap Kestrel Island to close the app and go home.
@@ -207,4 +215,4 @@ Every line is a real, separate feature you can see or use. Small variations of o
 157. Credits and licenses.
 158. One-app-ID build (KestrelOS-1AppID.ipa).
 
-Total so far: 192 features (158 through 4.2, plus 34 new in 4.3; line 5 of 4.3 introduces the Toolbox and isn't counted on its own).
+Total so far: 197 features (158 through 4.2, 34 new in 4.3 and 5 in 4.3.1; line 5 of 4.3 introduces the Toolbox and isn't counted on its own).

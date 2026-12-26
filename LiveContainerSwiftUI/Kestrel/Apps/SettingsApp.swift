@@ -6,7 +6,7 @@ import Charts
 enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
     case general, display, wallpaper, homeScreen, lockScreen, controlCenter
     case notifications, focus, screenTime, battery, sounds, multitasking
-    case accessibility, search, apps, appManager, jit, theming, container, privacy, about
+    case accessibility, search, apps, appManager, jit, theming, container, update, privacy, about
 
     var id: String { rawValue }
 
@@ -31,6 +31,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .jit: return "JIT"
         case .theming: return "Kestrel Studio (Themes)"
         case .container: return "Container & Advanced"
+        case .update: return "Software Update"
         case .privacy: return "Privacy & Security"
         case .about: return "About"
         }
@@ -57,6 +58,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .jit: return "bolt.fill"
         case .theming: return "paintpalette.fill"
         case .container: return "shippingbox.fill"
+        case .update: return "arrow.down.circle.fill"
         case .privacy: return "hand.raised.fill"
         case .about: return "info.circle"
         }
@@ -80,6 +82,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .jit: return .yellow
         case .theming: return .pink
         case .container: return .brown
+        case .update: return .gray
         }
     }
 }
@@ -141,6 +144,7 @@ struct SettingsApp: View {
             case "apps": page = .appManager
             case "themes": page = .theming
             case "container": page = .container
+            case "update": page = .update
             case "exit": page = .multitasking
             default: break
             }
@@ -209,6 +213,7 @@ struct KSettingsDetail: View {
             case .appManager: KAppManagerPage()
             case .jit: KJITPage()
             case .theming: KStudioPage()
+            case .update: KSoftwareUpdatePage()
             case .container:
                 Section {
                     NavigationLink {

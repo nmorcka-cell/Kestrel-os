@@ -1,3 +1,7 @@
+Kestrel OS 4.3.1: Software Update and weekly automatic updates, plus everything in 4.3.
+
+**Software Update (new in 4.3.1).** Every Monday GitHub checks zContainer for new code, builds Kestrel OS with it and posts a new version only if the build works. In Settings > Software Update, paste a read-only GitHub token once (the steps are on that page), then check, download and install new versions with SideStore.
+
 Kestrel OS 4.3: Kestrel Island, plus a Toolbox app, a lock screen passcode and screen filters.
 
 **Kestrel Island.** A small black pill sits at the top of every app you open. Tap it to close the app and go home. Hold it to hide it until you close that app; the next app shows it again. Turn it off in Settings > Multitasking & Gestures. The home bar line and the three-finger tap still work.
@@ -9,6 +13,6 @@ Kestrel OS 4.3: Kestrel Island, plus a Toolbox app, a lock screen passcode and s
 - Lock screen passcode (Settings > Lock Screen).
 - Warm Screen (with a night schedule), Grayscale and Extra Dim (Settings > Display & Brightness).
 
-The numbered feature list is in docs/CHANGELOG.md: 34 new in 4.3, 192 in all.
+The numbered feature list is in docs/CHANGELOG.md: 5 new in 4.3.1, 34 in 4.3, 197 in all.
 
 KestrelOS-1AppID.ipa needs only one app ID. KestrelOS.ipa has the extensions (4 app IDs). Kestrel OS runs real .ipa apps with zContainer (https://github.com/Jonny-Zhou/zContainer) by Jonny, whose desktop comes from Zeus's zContainer, built on LiveContainer (https://github.com/LiveContainer/LiveContainer) by Duy Tran Khanh, hugeBlack and contributors. All under the GNU AGPL v3.0. Built-in JIT uses StikJIT (MPL-2.0).

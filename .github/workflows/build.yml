@@ -8,6 +8,17 @@ on:
   push:
     branches: [ main, kestrel-zcontainer, perch-store, kestrel-4 ]
   workflow_dispatch:
+  # The weekly auto-update calls this with the branch it made.
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: false
+        default: ''
+      release:
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: write
@@ -24,6 +35,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           submodules: recursive
+          ref: ${{ inputs.ref }}
 
       - name: Pick the newest Xcode on the runner
         run: |
@@ -73,6 +85,9 @@ jobs:
         run: |
           rm -rf Payload KestrelOS.ipa
           mv "$archive_path.xcarchive/Products/Applications" Payload
+          # Software Update in Kestrel compares this with the newest release.
+          /usr/libexec/PlistBuddy -c "Add :KestrelBuild integer ${{ github.run_number }}" Payload/LiveContainer.app/Info.plist \
+            || /usr/libexec/PlistBuddy -c "Set :KestrelBuild ${{ github.run_number }}" Payload/LiveContainer.app/Info.plist
           zip -qr KestrelOS.ipa Payload -x "._*" -x ".DS_Store" -x "__MACOSX"
           # One app ID: the same app without its extensions (window mode,
           # share sheet and launch extension), for free accounts.
@@ -99,14 +114,14 @@ jobs:
           if-no-files-found: error
 
       - name: Publish the .ipa as a release download
-        if: github.ref == 'refs/heads/main'
+        if: github.ref == 'refs/heads/main' || inputs.release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="build-${{ github.run_number }}"
           gh release create "$TAG" KestrelOS.ipa KestrelOS-1AppID.ipa \
             --repo "${{ github.repository }}" \
-            --target "${{ github.sha }}" \
-            --title "Kestrel OS 4.3 (build ${{ github.run_number }})" \
+            --target "$(git rev-parse HEAD)" \
+            --title "Kestrel OS 4.3.1 (build ${{ github.run_number }})" \
             --notes-file RELEASE_NOTES.md \
             --latest

@@ -1,0 +1,117 @@
+name: Auto-update from zContainer
+
+# Once a week (and when you start it by hand or from Kestrel's Software
+# Update), this checks zContainer (https://github.com/Jonny-Zhou/zContainer,
+# AGPL v3.0, which already follows LiveContainer) for new code, applies the
+# changes since the last sync to a new branch, builds it, and only when the
+# build passes moves main forward and publishes a release. If the changes
+# don't apply cleanly or the build fails, main stays as it is.
+
+on:
+  schedule:
+    - cron: '0 14 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: auto-update
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.apply.outputs.changed }}
+      branch: ${{ steps.apply.outputs.branch }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Apply new zContainer changes to a branch
+        id: apply
+        run: |
+          set -euo pipefail
+          git config user.name "Kestrel OS auto-update"
+          git config user.email "actions@users.noreply.github.com"
+          git remote add upstream https://github.com/Jonny-Zhou/zContainer.git
+          git fetch --no-tags upstream
+          git remote set-head upstream --auto
+          NEW="$(git rev-parse upstream/HEAD)"
+          PIN=Scripts/zc/upstream-pin.txt
+          OLD="$(cat "$PIN" 2>/dev/null || true)"
+          if [ -z "$OLD" ]; then
+            # First run: remember where zContainer is now. Later runs bring
+            # in what changes after this point.
+            echo "$NEW" > "$PIN"
+            git add "$PIN"
+            git commit -m "Record zContainer baseline ${NEW:0:7} for auto-update"
+            git push origin HEAD:main
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$OLD" = "$NEW" ]; then
+            echo "zContainer has no new code."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          BRANCH="auto-update/${NEW:0:7}"
+          git switch -c "$BRANCH"
+          git diff --binary "$OLD" "$NEW" -- . ':(exclude)README.md' ':(exclude).github' > upstream.patch
+          if [ ! -s upstream.patch ]; then
+            echo "$NEW" > "$PIN"
+            git add "$PIN"
+            git commit -m "zContainer ${NEW:0:7}: nothing to bring in"
+            git push origin "$BRANCH"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if ! git apply --3way --index upstream.patch; then
+            echo "::error::zContainer's new changes clash with Kestrel OS's changes. Main was left as it is."
+            git status --short | head -50
+            exit 1
+          fi
+          rm -f upstream.patch
+          echo "$NEW" > "$PIN"
+          {
+            echo "Automatic update: brings in zContainer's code up to ${NEW:0:7}."
+            echo
+            cat RELEASE_NOTES.md
+          } > RELEASE_NOTES.tmp && mv RELEASE_NOTES.tmp RELEASE_NOTES.md
+          git add -A
+          git commit -m "Auto-update: zContainer ${OLD:0:7}..${NEW:0:7}"
+          git push origin "$BRANCH"
+          echo "changed=true" >> "$GITHUB_OUTPUT"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: sync
+    if: needs.sync.outputs.changed == 'true'
+    uses: ./.github/workflows/build.yml
+    with:
+      ref: ${{ needs.sync.outputs.branch }}
+      release: true
+
+  promote:
+    needs: [sync, build]
+    if: needs.sync.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ needs.sync.outputs.branch }}
+          fetch-depth: 0
+      - name: Move main to the tested branch
+        run: |
+          set -euo pipefail
+          git fetch origin main
+          if git merge-base --is-ancestor origin/main HEAD; then
+            git push origin HEAD:main
+            git push origin --delete "${{ needs.sync.outputs.branch }}" || true
+          else
+            echo "::warning::main changed while the update built, so main was left alone. The tested code is on ${{ needs.sync.outputs.branch }}."
+          fi
