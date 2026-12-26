@@ -41,6 +41,7 @@ enum KExitButton {
 struct KExitButtonSection: View {
     @State private var style = KExitButton.style
     @State private var islandOn = (LCUtils.appGroupUserDefault.object(forKey: "KestrelIslandOn") as? Bool) ?? true
+    @State private var desktopButton = (LCUtils.appGroupUserDefault.object(forKey: "KestrelDesktopButton") as? Bool) ?? true
     @State private var restored = false
 
     var body: some View {
@@ -59,6 +60,11 @@ struct KExitButtonSection: View {
             } label: {
                 Label(restored ? "Turned on in every app" : "Turn On in Every App", systemImage: "rectangle.bottomhalf.inset.filled")
             }
+            Toggle("Round Button on the Home Screen", isOn: Binding(get: { desktopButton }, set: { on in
+                desktopButton = on
+                LCUtils.appGroupUserDefault.set(on, forKey: "KestrelDesktopButton")
+                HostHomeButtonController.shared.refreshSurface()
+            }))
             Toggle("Kestrel Island", isOn: Binding(get: { islandOn }, set: { on in
                 islandOn = on
                 LCUtils.appGroupUserDefault.set(on, forKey: "KestrelIslandOn")

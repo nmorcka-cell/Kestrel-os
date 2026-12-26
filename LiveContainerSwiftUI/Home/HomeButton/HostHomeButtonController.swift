@@ -125,6 +125,10 @@ final class HostHomeButtonController {
         if #available(iOS 26.0, *), !KestrelBridge.shared.showContainer {
             return false
         }
+        // Kestrel OS 4.3: its own switch in Settings > Multitasking & Gestures.
+        if (LCUtils.appGroupUserDefault.object(forKey: "KestrelDesktopButton") as? Bool) == false {
+            return false
+        }
         let toggle = LCUtils.appGroupUserDefault.bool(forKey: HomeButtonSetting.key)
         if #available(iOS 16.0, *), MultitaskDockManager.shared.isTaskSwitcherOpen {
             return toggle

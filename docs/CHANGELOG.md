@@ -38,6 +38,7 @@ Every line is a real, separate feature you can see or use. Small variations of o
 32. Warm Screen schedule (only at night).
 33. Grayscale filter.
 34. Extra Dim.
+35. Switch to hide the round button on the Home Screen.
 
 ## 4.2
 
@@ -206,4 +207,4 @@ Every line is a real, separate feature you can see or use. Small variations of o
 157. Credits and licenses.
 158. One-app-ID build (KestrelOS-1AppID.ipa).
 
-Total so far: 191 features (158 through 4.2, plus 33 new in 4.3; line 5 of 4.3 introduces the Toolbox and isn't counted on its own).
+Total so far: 192 features (158 through 4.2, plus 34 new in 4.3; line 5 of 4.3 introduces the Toolbox and isn't counted on its own).

@@ -457,8 +457,8 @@ struct KSettingsDetail: View {
 
     @ViewBuilder private var multitasking: some View {
         Section {
-            Toggle("Windowed Apps", isOn: $windowing)
-            Toggle("Menu Bar", isOn: $menuBar)
+            Toggle("Floating Windows", isOn: $windowing)
+            Toggle("Top Menu Bar", isOn: $menuBar)
         } footer: {
             Text("With Windowed Apps on, Kestrel apps open in windows you can move, resize, tile and minimize. Drag a window's title bar; flick it to an edge to tile it, up to fill the screen or down to minimize it. Hold the green button for tiling. With it off, apps open full screen: swipe up on the bar at the bottom to go home, sideways to switch apps, or up and hold to see all apps.")
         }

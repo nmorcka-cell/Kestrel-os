@@ -139,14 +139,14 @@ struct KUnitConverter: View {
 
     private var units: [Dimension] {
         switch kind {
-        case .length: return [UnitLength.meters, .centimeters, .millimeters, .kilometers, .inches, .feet, .yards, .miles]
-        case .mass: return [UnitMass.kilograms, .grams, .pounds, .ounces, .stones]
-        case .temperature: return [UnitTemperature.celsius, .fahrenheit, .kelvin]
-        case .volume: return [UnitVolume.liters, .milliliters, .gallons, .quarts, .cups, .fluidOunces]
-        case .speed: return [UnitSpeed.kilometersPerHour, .milesPerHour, .metersPerSecond, .knots]
-        case .data: return [UnitInformationStorage.bytes, .kilobytes, .megabytes, .gigabytes, .terabytes]
-        case .area: return [UnitArea.squareMeters, .squareKilometers, .squareFeet, .acres, .hectares]
-        case .time: return [UnitDuration.seconds, .minutes, .hours]
+        case .length: let u: [UnitLength] = [.meters, .centimeters, .millimeters, .kilometers, .inches, .feet, .yards, .miles]; return u
+        case .mass: let u: [UnitMass] = [.kilograms, .grams, .pounds, .ounces, .stones]; return u
+        case .temperature: let u: [UnitTemperature] = [.celsius, .fahrenheit, .kelvin]; return u
+        case .volume: let u: [UnitVolume] = [.liters, .milliliters, .gallons, .quarts, .cups, .fluidOunces]; return u
+        case .speed: let u: [UnitSpeed] = [.kilometersPerHour, .milesPerHour, .metersPerSecond, .knots]; return u
+        case .data: let u: [UnitInformationStorage] = [.bytes, .kilobytes, .megabytes, .gigabytes, .terabytes]; return u
+        case .area: let u: [UnitArea] = [.squareMeters, .squareKilometers, .squareFeet, .acres, .hectares]; return u
+        case .time: let u: [UnitDuration] = [.seconds, .minutes, .hours]; return u
         }
     }
 
