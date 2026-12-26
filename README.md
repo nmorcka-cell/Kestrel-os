@@ -1,9 +1,31 @@
-# Kestrel OS 3.5
+# Kestrel OS 4.0
 
-Kestrel OS is a pretend operating system for iPad and iPhone, with a Liquid Glass
-desktop, lock screen and Control Center. From 3.3 the only built-in apps are Apps,
-Perch, Settings and Credits (the license notices). It can also install and run
-**real .ipa apps** inside it: its **Apps** icon opens a real app desktop.
+Kestrel OS is an iPad and iPhone app with its own original design that feels like
+iOS 26 and iPadOS 26: Liquid Glass, a lock screen, Notification Center, Control
+Center, Focus, Spotlight, windows with a menu bar, and a set of Kestrel apps. It also
+installs and runs **real .ipa apps** inside it.
+
+Since 4.0 the app desktop (zContainer's Home Screen) is Kestrel OS's real home
+screen. Your installed apps and Kestrel's own apps (Perch, Settings, Files, Photos,
+Camera, Music, Glide, Notes, Reminders, Calendar, Clock, Weather, Calculator, Maps,
+Translate, Kestrel Assist, Image Studio, Journal, Voice Memos, Preview, Credits) share
+it, with folders, jiggle editing, the dock and Kestrel widgets (tap **Edit**, then
+**Add Kestrel Widget**). See [docs/iOS26-FEATURES.md](docs/iOS26-FEATURES.md) for every
+iOS 26 feature and what an app can and can't do.
+
+- **Notification Center:** swipe down from the top left corner.
+- **Control Center:** swipe down from the top right corner. Tap Edit Controls to change it.
+- **Lock screen:** press and hold the clock to customize it.
+- **Windows (iPad):** drag the title bar to move, the corner to resize, flick to an edge
+  to tile, up for full screen, down to minimize. Hold the green button for tiling.
+
+## Signing certificate
+
+Kestrel OS signs the apps you add with a .p12 certificate. **Any certificate works**,
+not only one from Zeus, as long as it's from the same team that signed Kestrel OS (an
+iOS rule: apps signed by another team won't open). If SideStore installed Kestrel OS:
+open SideStore, go to **Settings > Export Signing Certificate**, save the .p12 with a
+password, then in Kestrel **Settings > Apps & Signing** tap **Add Certificate**.
 
 ## Perch tweak store
 
