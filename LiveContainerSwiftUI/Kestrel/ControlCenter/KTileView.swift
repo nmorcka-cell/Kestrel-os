@@ -3,7 +3,7 @@ import SwiftUI
 /// One control, drawn for its size.
 @available(iOS 26.0, *)
 struct KTileView: View {
-    let tile: KTile
+    let tile: KControlTile
 
     @EnvironmentObject private var os: OSState
     @ObservedObject private var music = KMusicPlayer.shared

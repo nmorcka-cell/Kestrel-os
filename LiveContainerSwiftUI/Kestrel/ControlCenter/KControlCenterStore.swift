@@ -2,7 +2,7 @@ import SwiftUI
 
 /// One control placed in Control Center.
 @available(iOS 26.0, *)
-struct KTile: Codable, Identifiable, Equatable {
+struct KControlTile: Codable, Identifiable, Equatable {
     var id = UUID()
     var control: KControl
     var size: KTileSize
@@ -18,7 +18,7 @@ struct KTile: Codable, Identifiable, Equatable {
 struct KControlPage: Codable, Identifiable, Equatable {
     var id = UUID()
     var symbol: String
-    var tiles: [KTile]
+    var tiles: [KControlTile]
 }
 
 /// Control Center's pages, as the person arranged them.
@@ -50,18 +50,20 @@ final class KControlCenterStore: ObservableObject {
 
     /// The usual pages, with the buttons picked before 4.8 kept.
     private static var standard: [KControlPage] {
-        let old = UserDefaults.standard.string(forKey: oldKey)?
+        let old: [KControl]? = UserDefaults.standard.string(forKey: oldKey)?
             .split(separator: ",")
             .compactMap { KControl(rawValue: String($0)) }
-        let buttons = old ?? [.flashlight, .timer, .calculator, .camera, .quickNote, .quickReminder, .lock, .exitButton]
-        return [
-            KControlPage(symbol: "switch.2", tiles: [
-                KTile(.connectivity), KTile(.nowPlaying), KTile(.brightness), KTile(.volume), KTile(.focus), KTile(.themes, .wide)
-            ] + (old == nil ? [KTile(.darkMode)] : []) + buttons.map { KTile($0) }),
-            KControlPage(symbol: "music.note", tiles: [
-                KTile(.nowPlaying, .full), KTile(.volume), KTile(.brightness), KTile(.music, .wide), KTile(.liveWallpaper, .wide)
-            ])
+        let buttons: [KControl] = old ?? [.darkMode, .flashlight, .timer, .calculator, .camera, .quickNote, .quickReminder, .lock, .exitButton]
+        var main: [KControlTile] = [
+            KControlTile(.connectivity), KControlTile(.nowPlaying), KControlTile(.brightness),
+            KControlTile(.volume), KControlTile(.focus), KControlTile(.themes, .wide)
         ]
+        for button in buttons { main.append(KControlTile(button)) }
+        let music: [KControlTile] = [
+            KControlTile(.nowPlaying, .full), KControlTile(.volume), KControlTile(.brightness),
+            KControlTile(.music, .wide), KControlTile(.liveWallpaper, .wide)
+        ]
+        return [KControlPage(symbol: "switch.2", tiles: main), KControlPage(symbol: "music.note", tiles: music)]
     }
 
     func reset() {
@@ -71,7 +73,7 @@ final class KControlCenterStore: ObservableObject {
 
     func add(_ control: KControl, to page: UUID) {
         guard let index = pages.firstIndex(where: { $0.id == page }) else { return }
-        withAnimation(.snappy) { pages[index].tiles.append(KTile(control)) }
+        withAnimation(.snappy) { pages[index].tiles.append(KControlTile(control)) }
     }
 
     func remove(_ tile: UUID) {

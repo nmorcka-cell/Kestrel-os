@@ -187,7 +187,7 @@ struct KControlPageView: View {
     }
 
     @ViewBuilder
-    private func cell(_ tile: KTile) -> some View {
+    private func cell(_ tile: KControlTile) -> some View {
         if isEditing {
             KTileView(tile: tile)
                 .allowsHitTesting(false)
