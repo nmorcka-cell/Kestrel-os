@@ -156,7 +156,7 @@ static BOOL zcResignTweakFile(NSString *path) {
     }
     NSData *certData = [NSUserDefaults.lcSharedDefaults objectForKey:@"LCCertificateData"];
     NSString *password = [NSUserDefaults.lcSharedDefaults objectForKey:@"LCCertificatePassword"];
-    if (!certData.length || !password.length) {
+    if (!certData.length || !password) {
         zcTweakLog(@"tweak-autosign: resign skipped (certificate missing)");
         return NO;
     }
@@ -305,6 +305,27 @@ static void loadTweaksRecursively(NSURL *folderURL, NSMutableArray *errors) {
     }
 }
 
+// Kestrel OS: says in plain words what the usual loader errors mean, above
+// the full text.
+static NSString *zcExplainTweakErrors(NSString *error) {
+    NSMutableArray<NSString *> *lines = [NSMutableArray array];
+    if ([error containsString:@"libsubstrate"] || [error containsString:@"libhooker"] || [error containsString:@"CydiaSubstrate"]) {
+        [lines addObject:@"• A tweak was added before Kestrel OS could redirect its hook library. Install it again in Perch."];
+    } else if ([error containsString:@"Library not loaded"]) {
+        [lines addObject:@"• A tweak needs a library that only a jailbroken device has."];
+    }
+    if ([error containsString:@"incompatible architecture"] || [error containsString:@"arm64e"]) {
+        [lines addObject:@"• A tweak was built only for system apps (arm64e), so it can't load here."];
+    }
+    if (zcIsLibraryValidationError(error.UTF8String)) {
+        [lines addObject:@"• iOS didn't accept a tweak's signature. Close this app and open it again; it's signed again in the background."];
+    }
+    if ([error containsString:@"symbol not found"] || [error containsString:@"Symbol not found"]) {
+        [lines addObject:@"• A tweak was made for another iOS version."];
+    }
+    return lines.count ? [NSString stringWithFormat:@"%@\n\n%@", [lines componentsJoinedByString:@"\n"], error] : error;
+}
+
 static void showDlerrAlert(NSString *error) {
     UIWindow *window = [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Failed to load tweaks" message:error preferredStyle:UIAlertControllerStyleAlert];
@@ -396,7 +417,7 @@ static void TweakLoaderConstructor() {
     if (errors.count > 0) {
         dispatch_async(dispatch_get_main_queue(), ^{
             NSString *error = [errors componentsJoinedByString:@"\n"];
-            showDlerrAlert(error);
+            showDlerrAlert(zcExplainTweakErrors(error));
         });
     }
 }

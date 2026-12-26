@@ -172,6 +172,13 @@ I['store']=(['#4fd1ff','#0b3fae'],lg('a','#ff9a4a','#ee5a24'),
 _t=[('#ff6f61','#ffc531','#2fbf71'),('#2f7bf5','#7a5af8','#ff8a3d'),('#22b8cf','#e63967','#5a6fe0')]
 I['library']=(['#63e0c8','#125a86'],'',G(R(206,206,612,612,128,'url(#white)'))+''.join(R(282+c*164,282+r*164,132,132,40,_t[r][c]) for r in range(3) for c in range(3)))
 
+# --- sign: a seal with a pen stroke
+_pts=' '.join(f"{'M' if i==0 else 'L'}{512+(286 if i%2 else 326)*math.sin(i*math.pi/16):.1f} {472-(286 if i%2 else 326)*math.cos(i*math.pi/16):.1f}" for i in range(32))+'Z'
+I['sign']=(['#49d6a0','#0d4a6b'],lg('r','#ff8a5c','#d9402f')+lg('s','#ffffff','#dfe9f2'),
+ G(P('M392 640L300 880L420 838L486 930L560 690Z','url(#r)')+P('M632 640L724 880L604 838L538 930L464 690Z','url(#r)'))+
+ G(P(_pts,'url(#s)','stroke="#ffffff" stroke-width="26" stroke-linejoin="round"'))+C(512,472,222,'#e3f6ee')+
+ L('M392 520C420 430 470 380 486 410C504 446 430 540 462 556C500 574 530 470 556 486C576 500 548 548 580 552C606 554 622 532 640 510','#0f7a5c',34))
+
 def svg(bg,ex,art,mode):
     b=''
     if mode=='full': b=f'<rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" fill="url(#lit)"/>'

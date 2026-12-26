@@ -235,37 +235,27 @@ private struct KAlarmEditor: View {
 
 @available(iOS 26.0, *)
 private struct KStopwatchTab: View {
-    @State private var start: Date?
-    @State private var stored: TimeInterval = 0
-    @State private var laps: [TimeInterval] = []
-
-    private func elapsed(at date: Date) -> TimeInterval {
-        stored + (start.map { date.timeIntervalSince($0) } ?? 0)
-    }
+    @ObservedObject private var timers = KTimers.shared
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.03)) { context in
             VStack(spacing: 24) {
                 Spacer()
-                Text(TimeText.duration(elapsed(at: context.date), hundredths: true))
+                Text(TimeText.duration(timers.stopwatchTime(at: context.date), hundredths: true))
                     .font(.system(size: 80, weight: .thin, design: .rounded))
                     .monospacedDigit()
                 HStack(spacing: 40) {
-                    Button(start == nil ? "Reset" : "Lap") {
-                        if start == nil { stored = 0; laps = [] } else { laps.insert(elapsed(at: Date()), at: 0) }
-                    }
+                    Button(timers.stopwatchStart == nil ? "Reset" : "Lap") { timers.lapOrReset() }
                     .buttonStyle(.glass)
                     .controlSize(.extraLarge)
-                    Button(start == nil ? "Start" : "Stop") {
-                        if let s = start { stored += Date().timeIntervalSince(s); start = nil } else { start = Date() }
-                    }
+                    Button(timers.stopwatchStart == nil ? "Start" : "Stop") { timers.toggleStopwatch() }
                     .buttonStyle(.glassProminent)
-                    .tint(start == nil ? .green : .red)
+                    .tint(timers.stopwatchStart == nil ? .green : .red)
                     .controlSize(.extraLarge)
                 }
-                List(Array(laps.enumerated()), id: \.offset) { i, lap in
+                List(Array(timers.laps.enumerated()), id: \.offset) { i, lap in
                     HStack {
-                        Text("Lap \(laps.count - i)")
+                        Text("Lap \(timers.laps.count - i)")
                         Spacer()
                         Text(TimeText.duration(lap, hundredths: true)).monospacedDigit()
                     }
@@ -281,21 +271,18 @@ private struct KStopwatchTab: View {
 private struct KTimerTab: View {
     @State private var minutes = 5
     @State private var seconds = 0
-    @State private var endDate: Date?
-    @State private var pausedLeft: TimeInterval?
-    @State private var total: TimeInterval = 300
-    @State private var timerID = UUID()
+    @ObservedObject private var timers = KTimers.shared
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 0.25)) { context in
-            let left = endDate.map { max(0, $0.timeIntervalSince(context.date)) } ?? pausedLeft
+            let left = timers.timerLeft(at: context.date)
             VStack(spacing: 28) {
                 Spacer()
                 if let left {
                     ZStack {
                         Circle().stroke(.secondary.opacity(0.2), lineWidth: 10)
                         Circle()
-                            .trim(from: 0, to: total > 0 ? left / total : 0)
+                            .trim(from: 0, to: timers.timerLength > 0 ? left / timers.timerLength : 0)
                             .stroke(Color.orange, style: StrokeStyle(lineWidth: 10, lineCap: .round))
                             .rotationEffect(.degrees(-90))
                         Text(TimeText.duration(left, hundredths: false))
@@ -303,9 +290,6 @@ private struct KTimerTab: View {
                             .monospacedDigit()
                     }
                     .frame(width: 280, height: 280)
-                    .onChange(of: left <= 0) { _, done in
-                        if done && endDate != nil { finish() }
-                    }
                 } else {
                     HStack {
                         Picker("Minutes", selection: $minutes) {
@@ -319,45 +303,20 @@ private struct KTimerTab: View {
                     .frame(maxWidth: 420, maxHeight: 200)
                 }
                 HStack(spacing: 40) {
-                    Button("Cancel") { cancel() }
+                    Button("Cancel") { timers.cancelTimer() }
                         .buttonStyle(.glass)
                         .controlSize(.extraLarge)
                         .disabled(left == nil)
-                    Button(endDate == nil ? (pausedLeft == nil ? "Start" : "Resume") : "Pause") { startOrPause() }
+                    Button(timers.timerEnds == nil ? (timers.timerPaused == nil ? "Start" : "Resume") : "Pause") {
+                        if timers.hasTimer { timers.toggleTimer() } else { timers.startTimer(Double(minutes * 60 + seconds)) }
+                    }
                         .buttonStyle(.glassProminent)
-                        .tint(endDate == nil ? .green : .orange)
+                        .tint(timers.timerEnds == nil ? .green : .orange)
                         .controlSize(.extraLarge)
                 }
                 Spacer()
             }
             .padding()
         }
-    }
-
-    private func startOrPause() {
-        if let end = endDate {
-            pausedLeft = max(0, end.timeIntervalSinceNow)
-            endDate = nil
-            KLocalAlerts.cancel(id: "timer." + timerID.uuidString)
-        } else {
-            let length = pausedLeft ?? TimeInterval(minutes * 60 + seconds)
-            guard length > 0 else { return }
-            if pausedLeft == nil { total = length }
-            pausedLeft = nil
-            endDate = Date().addingTimeInterval(length)
-            KLocalAlerts.schedule(id: "timer." + timerID.uuidString, title: "Timer", body: "Your timer is done.", at: endDate!)
-        }
-    }
-
-    private func cancel() {
-        KLocalAlerts.cancel(id: "timer." + timerID.uuidString)
-        endDate = nil
-        pausedLeft = nil
-    }
-
-    private func finish() {
-        endDate = nil
-        pausedLeft = nil
-        KNotificationStore.shared.post(.clock, title: "Timer", body: "Your timer is done.")
     }
 }

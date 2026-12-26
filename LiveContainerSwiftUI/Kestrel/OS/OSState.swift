@@ -7,7 +7,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
     case apps, perch, settings, credits
     case files, photos, camera, music, browser, notes, calculator, clock
     case weather, reminders, calendar, journal, memos, maps, translate
-    case assistant, studio, preview, toolbox, tinker, store, library
+    case assistant, studio, preview, toolbox, tinker, store, library, sign
 
     var id: String { rawValue }
 
@@ -39,6 +39,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .tinker: return "Tinker"
         case .store: return "Kestrel Store"
         case .library: return "App Library"
+        case .sign: return "Kestrel Sign"
         }
     }
 
@@ -70,6 +71,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .tinker: return "slider.horizontal.3"
         case .store: return "bag.fill"
         case .library: return "square.grid.3x3.square"
+        case .sign: return "signature"
         }
     }
 
@@ -102,13 +104,14 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .tinker: return [c(0.35, 0.30, 0.90), c(0.15, 0.10, 0.45)]
         case .store: return [c(0.10, 0.55, 0.95), c(0.05, 0.30, 0.70)]
         case .library: return [c(0.30, 0.80, 0.72), c(0.10, 0.40, 0.55)]
+        case .sign: return [c(0.16, 0.62, 0.45), c(0.06, 0.28, 0.42)]
         }
     }
 
     /// The App Library folder each app is filed under.
     var category: String {
         switch self {
-        case .apps, .perch, .credits, .tinker, .store, .library: return "Containers"
+        case .apps, .perch, .credits, .tinker, .store, .library, .sign: return "Containers"
         case .settings, .clock, .calculator, .translate, .files, .toolbox: return "Utilities"
         case .notes, .reminders, .calendar, .journal, .preview: return "Productivity"
         case .photos, .camera, .studio, .memos: return "Creativity"

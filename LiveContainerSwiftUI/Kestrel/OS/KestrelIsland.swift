@@ -1,37 +1,9 @@
 import SwiftUI
 
-/// Where the closed island sits, measured from the very top of the screen.
-/// It stays in the status bar row, so it never covers a window's title bar.
-/// `LCHomeButtonViewController.m` uses the same numbers inside apps.
-struct KIslandPlace {
-    let top: Double
-    let height: Double
-
-    init(safeTop: Double) {
-        if safeTop >= 51 {
-            // An iPhone with its own island: sit exactly over it.
-            top = 11
-            height = 37
-        } else if safeTop >= 44 {
-            // An iPhone with a notch: sit just under it.
-            top = safeTop + 2
-            height = 30
-        } else {
-            height = min(28, max(24, safeTop - 4))
-            top = max(2, (safeTop - height) / 2)
-        }
-    }
-
-    /// How far below the safe area's top edge the closed island ends.
-    static func overhang(safeTop: Double) -> Double {
-        let place = KIslandPlace(safeTop: safeTop)
-        return max(0, place.top + place.height - safeTop)
-    }
-}
-
 /// Kestrel Island inside Kestrel OS: a black pill at the top of the screen
-/// that shows what's going on (music, charging, a new notification) and
-/// opens up when you tap it. Kestrel's own design.
+/// that follows what's going on. Tap it to open it, swipe it up to close it,
+/// hold it for Control Center. A second activity waits in a small bubble.
+/// Kestrel's own design.
 @available(iOS 26.0, *)
 struct KestrelIslandView: View {
     static let enabledKey = "os.islandHome"
@@ -40,182 +12,237 @@ struct KestrelIslandView: View {
     @ObservedObject private var music = KMusicPlayer.shared
     @ObservedObject private var battery = KBattery.shared
     @ObservedObject private var notes = KNotificationStore.shared
+    @ObservedObject private var timers = KTimers.shared
+    @ObservedObject private var recorder = KRecorder.shared
+    @ObservedObject private var queue = KSignQueue.shared
+    @Environment(AppLaunchCoordinator.self) private var installer
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var expanded = false
+    @State private var isExpanded = false
+    @State private var picked: KIslandActivity?
     @State private var chargeFlash = false
     /// Counts touches, so the island stays open while it is being used.
     @State private var touches = 0
-
-    private enum Activity { case music, charging, notification, idle }
+    @State private var pressed = false
 
     private struct OpenState: Hashable {
-        let expanded: Bool
+        let isExpanded: Bool
         let touches: Int
     }
 
-    private var activity: Activity {
-        if notes.banner != nil { return .notification }
-        if chargeFlash { return .charging }
-        // Paused music leaves the closed island, but keeps its controls
-        // while the island is open.
-        if music.current != nil && (music.isPlaying || expanded) { return .music }
-        return .idle
+    private var activities: [KIslandActivity] {
+        // Read here so an install starting redraws the island.
+        _ = installer.isInstalling
+        return KIslandActivity.current(isCharging: chargeFlash)
     }
 
-    /// Whether the island shows its large form.
-    private var isOpen: Bool { expanded || activity == .notification }
-
     private var spring: Animation {
-        reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.42, dampingFraction: 0.8)
+        reduceMotion ? .easeInOut(duration: 0.2) : .spring(response: 0.44, dampingFraction: 0.76)
     }
 
     private var place: KIslandPlace { KIslandPlace(safeTop: os.safeTop) }
 
-    private var width: Double {
-        let room = os.screenFrame.width > 0 ? os.screenFrame.width - 24 : 340
-        if isOpen { return min(activity == .notification ? 400 : 360, room) }
-        return activity == .idle ? 126 : min(220, room)
-    }
-
     var body: some View {
-        island
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-            .offset(y: place.top - os.safeTop)
-            .animation(spring, value: activity)
-            .animation(spring, value: expanded)
-            .onChange(of: battery.isCharging) { _, charging in
-                chargeFlash = charging
+        let all = activities
+        // The one picked from the bubble, while it is still going on.
+        let main = all.first == .notification ? .notification : picked.flatMap { all.contains($0) ? $0 : nil } ?? all.first
+        let second = all.first { $0 != main }
+        let isOpen = isExpanded || main == .notification
+
+        HStack(alignment: .top, spacing: 8) {
+            pill(main, isOpen: isOpen)
+            if let second, !isOpen {
+                bubble(second)
             }
-            .task(id: chargeFlash) {
-                guard chargeFlash else { return }
-                try? await Task.sleep(for: .seconds(3))
-                if !Task.isCancelled { chargeFlash = false }
-            }
-            .task(id: OpenState(expanded: expanded, touches: touches)) {
-                guard expanded else { return }
-                try? await Task.sleep(for: .seconds(7))
-                if !Task.isCancelled { expanded = false }
-            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .offset(y: place.top - os.safeTop)
+        .animation(spring, value: all)
+        .animation(spring, value: isExpanded)
+        .animation(spring, value: picked)
+        .onChange(of: battery.isCharging) { _, charging in chargeFlash = charging }
+        .task(id: chargeFlash) {
+            guard chargeFlash else { return }
+            try? await Task.sleep(for: .seconds(3))
+            if !Task.isCancelled { chargeFlash = false }
+        }
+        .task(id: OpenState(isExpanded: isExpanded, touches: touches)) {
+            guard isExpanded else { return }
+            try? await Task.sleep(for: .seconds(8))
+            if !Task.isCancelled { isExpanded = false }
+        }
+        .environment(\.colorScheme, .dark)
     }
 
-    private var island: some View {
-        let shape = RoundedRectangle(cornerRadius: isOpen ? 30 : place.height / 2, style: .continuous)
-        return content
-            .foregroundStyle(.white)
-            .padding(.horizontal, isOpen ? 18 : 12)
-            .padding(.vertical, isOpen ? 14 : 0)
-            .frame(width: width)
-            .frame(minHeight: place.height, maxHeight: isOpen ? nil : place.height)
-            .fixedSize(horizontal: false, vertical: true)
-            .background(.black, in: shape)
-            .clipShape(shape)
-            .shadow(color: .black.opacity(isOpen ? 0.35 : 0), radius: 16, y: 6)
-            .contentShape(shape)
-            .onTapGesture(perform: tapped)
-            .onLongPressGesture(minimumDuration: 0.5) {
-                KDevice.tap(.medium)
-                expanded = false
-                os.toggleControlCenter(true)
+    // MARK: Shapes
+
+    private func width(_ activity: KIslandActivity?, isOpen: Bool) -> Double {
+        let room = os.screenFrame.width > 0 ? os.screenFrame.width - 24 : 340
+        if isOpen { return min(activity == .notification ? 410 : 380, room) }
+        return activity == nil ? 126 : min(210, room - 60)
+    }
+
+    private func pill(_ activity: KIslandActivity?, isOpen: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: isOpen ? 34 : place.height / 2, style: .continuous)
+        return Group {
+            if isOpen {
+                KIslandCard(activity: activity, touched: { touches += 1 }, close: close)
+                    .padding(18)
+                    .transition(.blurReplace)
+            } else {
+                KIslandCompact(activity: activity)
+                    .padding(.horizontal, 12)
+                    .frame(height: place.height)
+                    .transition(.blurReplace)
             }
-            .simultaneousGesture(
-                DragGesture(minimumDistance: 12).onEnded { value in
-                    if value.translation.height < -12 { close() }
+        }
+        .foregroundStyle(.white)
+        .frame(width: width(activity, isOpen: isOpen))
+        .background(.black, in: shape)
+        .clipShape(shape)
+        .overlay { shape.strokeBorder(.white.opacity(isOpen ? 0.14 : 0.08), lineWidth: 0.5) }
+        .shadow(color: .black.opacity(isOpen ? 0.4 : 0), radius: 20, y: 8)
+        .scaleEffect(pressed && !isOpen ? 1.06 : 1)
+        .animation(.spring(response: 0.25, dampingFraction: 0.6), value: pressed)
+        .contentShape(shape)
+        .onTapGesture { tapped(activity) }
+        .onLongPressGesture(minimumDuration: 0.45) {
+            KDevice.tap(.medium)
+            isExpanded = false
+            os.toggleControlCenter(true)
+        } onPressingChanged: { pressed = $0 }
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 12).onEnded { value in
+                if value.translation.height < -12 {
+                    close()
+                } else if value.translation.height > 24 && !isOpen {
+                    KDevice.tap()
+                    isExpanded = true
                 }
-            )
-            .accessibilityElement(children: isOpen ? .contain : .ignore)
-            .accessibilityLabel("Kestrel Island")
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(.default, tapped)
-            .accessibilityAction(named: "Control Center") { os.toggleControlCenter(true) }
+            }
+        )
+        .accessibilityElement(children: isOpen ? .contain : .combine)
+        .accessibilityLabel(isOpen ? "Kestrel Island, open" : "Kestrel Island")
+        .accessibilityAddTraits(isOpen ? [] : .isButton)
+        .accessibilityAction(named: isOpen ? "Close" : "Open") { isOpen ? close() : tapped(activity) }
+        .accessibilityAction(named: "Control Center") { os.toggleControlCenter(true) }
     }
 
-    private func tapped() {
+    private func bubble(_ activity: KIslandActivity) -> some View {
+        Button {
+            KDevice.tap()
+            picked = activity
+        } label: {
+            Image(systemName: activity.symbol)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(activity.color)
+                .frame(width: place.height, height: place.height)
+                .background(.black, in: .circle)
+                .contentShape(Rectangle().inset(by: -8))
+        }
+        .buttonStyle(PressableStyle())
+        .transition(.scale(scale: 0.3, anchor: .leading).combined(with: .opacity))
+        .accessibilityLabel("Show the other activity")
+    }
+
+    private func tapped(_ activity: KIslandActivity?) {
         KDevice.tap()
-        if let note = notes.banner {
+        if activity == .notification, let note = notes.banner {
             notes.dismissBanner()
             if let app = note.appID { os.open(app) }
         } else {
-            expanded.toggle()
+            isExpanded.toggle()
         }
     }
 
     private func close() {
         if notes.banner != nil { notes.dismissBanner() }
-        expanded = false
+        isExpanded = false
     }
+}
 
-    @ViewBuilder private var content: some View {
-        switch activity {
-        case .idle:
-            if expanded {
-                HStack {
-                    Image(systemName: "bird.fill")
-                    TimelineView(.everyMinute) { context in
-                        Text(context.date, style: .time).font(.headline)
-                    }
-                    Spacer()
-                    Label("\(battery.percent)%", systemImage: battery.symbol).font(.subheadline)
+/// The closed island: the activity's symbol on one side and its live value
+/// on the other.
+@available(iOS 26.0, *)
+struct KIslandCompact: View {
+    let activity: KIslandActivity?
+    @ObservedObject private var timers = KTimers.shared
+    @ObservedObject private var battery = KBattery.shared
+    @ObservedObject private var music = KMusicPlayer.shared
+    @ObservedObject private var recorder = KRecorder.shared
+    @Environment(AppLaunchCoordinator.self) private var installer
+
+    var body: some View {
+        if let activity {
+            HStack(spacing: 6) {
+                if activity == .music {
+                    KArtwork(track: music.current, size: 18)
+                } else {
+                    Image(systemName: activity.symbol)
+                        .foregroundStyle(activity.color)
+                        .symbolEffect(.pulse, isActive: activity == .recording)
                 }
-            } else {
-                Color.clear
+                Spacer(minLength: 0)
+                trailing(activity)
             }
-        case .charging:
-            HStack {
-                Text("Charging")
-                Spacer()
-                Label("\(battery.percent)%", systemImage: "bolt.fill").foregroundStyle(.green)
-            }
-            .font(isOpen ? .headline : .footnote.weight(.semibold))
+            .font(.footnote.weight(.semibold))
+            .monospacedDigit()
             .lineLimit(1)
-        case .notification:
-            if let note = notes.banner {
-                KNoteRow(note: note, compact: true)
-            }
-        case .music:
-            if expanded {
-                openMusic
-            } else {
-                HStack {
-                    Image(systemName: "music.note").font(.footnote.weight(.semibold)).foregroundStyle(.pink)
-                    Spacer()
-                    KIslandBars(active: music.isPlaying)
-                }
-            }
+        } else {
+            // Asleep: a small mark, so it reads as something to tap.
+            Capsule().fill(.white.opacity(0.22)).frame(width: 26, height: 3)
+                .frame(maxWidth: .infinity)
         }
     }
 
-    private var openMusic: some View {
-        VStack(spacing: 10) {
-            HStack {
-                Image(systemName: "music.note").font(.title2).frame(width: 44, height: 44)
-                    .background(.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 10))
-                VStack(alignment: .leading) {
-                    Text(music.current?.title ?? "").font(.headline).lineLimit(1)
-                    Text(music.current?.artist ?? "").font(.caption).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
-                }
-                Spacer()
-            }
-            ProgressView(value: min(1, max(0, music.progress))).tint(.white)
-            HStack(spacing: 24) {
-                control("Previous", "backward.fill") { music.previous() }
-                control(music.isPlaying ? "Pause" : "Play", music.isPlaying ? "pause.fill" : "play.fill") { music.toggle() }
-                control("Next", "forward.fill") { music.next() }
-            }
+    @ViewBuilder
+    private func trailing(_ activity: KIslandActivity) -> some View {
+        switch activity {
+        case .notification: EmptyView()
+        case .installing: KIslandRing(value: Double(installer.installProgress), color: activity.color).frame(width: 18, height: 18)
+        case .charging: Text("\(battery.percent)%").foregroundStyle(.green)
+        case .recording: KIslandClock(color: .red) { recorder.started.map { date in Date.now.timeIntervalSince(date) } }
+        case .timer: KIslandClock(color: .orange, roundsUp: true) { timers.timerLeft(at: .now) }
+        case .stopwatch: KIslandClock(color: .yellow) { timers.stopwatchTime(at: .now) }
+        case .focusTimer: KIslandClock(color: .orange, roundsUp: true) { timers.focusLeft(at: .now) }
+        case .music: KIslandBars(active: music.isPlaying)
         }
     }
+}
 
-    private func control(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button {
-            touches += 1
-            action()
-        } label: {
-            Label(title, systemImage: symbol)
-                .labelStyle(.iconOnly)
-                .font(.title2)
-                .frame(width: 56, height: 44)
-                .contentShape(Rectangle())
+/// A running time, read again twice a second.
+@available(iOS 26.0, *)
+struct KIslandClock: View {
+    let color: Color
+    var roundsUp = false
+    let time: @MainActor () -> TimeInterval?
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { _ in
+            let value = time() ?? 0
+            Text(TimeText.duration(roundsUp ? value.rounded(.up) : value, hundredths: false))
+                .foregroundStyle(color)
+                .contentTransition(.numericText())
         }
-        .buttonStyle(.plain)
+    }
+}
+
+/// A small progress ring.
+@available(iOS 26.0, *)
+struct KIslandRing: View {
+    let value: Double
+    let color: Color
+
+    var body: some View {
+        ZStack {
+            Circle().stroke(.white.opacity(0.2), lineWidth: 3)
+            Circle()
+                .trim(from: 0, to: min(1, max(0.02, value)))
+                .stroke(color, style: StrokeStyle(lineWidth: 3, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.smooth, value: value)
+        }
+        .padding(1.5)
+        .accessibilityLabel("\(Int(value * 100)) percent")
     }
 }
 
@@ -225,14 +252,15 @@ struct KIslandBars: View {
     let active: Bool
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.15, paused: !active)) { ctx in
+        TimelineView(.animation(minimumInterval: 0.1, paused: !active)) { context in
             HStack(spacing: 2) {
-                ForEach(0..<4, id: \.self) { i in
-                    let t = ctx.date.timeIntervalSinceReferenceDate * 6 + Double(i) * 1.3
-                    Capsule().fill(.pink).frame(width: 3, height: active ? 6 + abs(sin(t)) * 10 : 4)
+                ForEach(0..<4, id: \.self) { index in
+                    let time = context.date.timeIntervalSinceReferenceDate * 6 + Double(index) * 1.3
+                    Capsule().fill(.pink).frame(width: 3, height: active ? 5 + abs(sin(time)) * 10 : 4)
                 }
             }
         }
         .frame(height: 18)
+        .accessibilityHidden(true)
     }
 }

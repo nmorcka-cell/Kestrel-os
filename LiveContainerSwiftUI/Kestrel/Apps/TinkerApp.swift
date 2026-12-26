@@ -93,7 +93,7 @@ struct KTinkerIsland: View {
                 LCUtils.appGroupUserDefault.set(on, forKey: "KestrelIslandOn")
             }))
         } footer: {
-            Text("In Kestrel OS the island shows music, charging and new notifications. Tap it to open it, hold it for Control Center. In apps, tap it to close the app and go home, or hold it to hide it until you close that app.")
+            Text("In Kestrel OS the island follows music, timers, the stopwatch, recordings, installs, charging and new notifications. Tap it to open it, tap the small bubble for a second activity, or hold it for Control Center. In apps, tap it for Home, Switch and Hide, or hold it to go home. Reopen an app after changing this.")
         }
     }
 }

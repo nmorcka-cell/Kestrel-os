@@ -366,42 +366,27 @@ struct KFocusTimer: View {
     @AppStorage("tool.focus.work") private var workMinutes = 25
     @AppStorage("tool.focus.break") private var breakMinutes = 5
     @AppStorage("tool.focus.done") private var sessionsDone = 0
-    @State private var remaining = 25 * 60
-    @State private var running = false
-    @State private var onBreak = false
-    @State private var tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    @ObservedObject private var timers = KTimers.shared
 
     var body: some View {
-        VStack(spacing: 20) {
-            Text(onBreak ? "Break" : "Focus").font(.title2.weight(.semibold)).foregroundStyle(onBreak ? .green : .orange)
-            Text(String(format: "%02d:%02d", remaining / 60, remaining % 60)).font(.system(size: 80, weight: .semibold, design: .rounded)).monospacedDigit()
-            HStack(spacing: 16) {
-                Button(running ? "Pause" : "Start") { running.toggle() }.buttonStyle(.borderedProminent)
-                Button("Reset") { running = false; onBreak = false; remaining = workMinutes * 60 }.buttonStyle(.bordered)
-                Button("Skip") { advance() }.buttonStyle(.bordered)
+        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+            let left = Int(timers.focusLeft(at: context.date).rounded(.up))
+            VStack(spacing: 20) {
+                Text(timers.onBreak ? "Break" : "Focus").font(.title2.weight(.semibold)).foregroundStyle(timers.onBreak ? .green : .orange)
+                Text(String(format: "%02d:%02d", left / 60, left % 60)).font(.system(size: 80, weight: .semibold, design: .rounded)).monospacedDigit()
+                HStack(spacing: 16) {
+                    Button(timers.focusEnds != nil ? "Pause" : "Start") { timers.toggleFocus() }.buttonStyle(.borderedProminent)
+                    Button("Reset") { timers.resetFocus() }.buttonStyle(.bordered)
+                    Button("Skip") { timers.skipFocus() }.buttonStyle(.bordered)
+                }
+                Form {
+                    Stepper("Focus: \(workMinutes) min", value: $workMinutes, in: 5...90, step: 5)
+                    Stepper("Break: \(breakMinutes) min", value: $breakMinutes, in: 1...30)
+                    LabeledContent("Sessions done", value: "\(sessionsDone)")
+                }
+                .frame(maxHeight: 220)
             }
-            Form {
-                Stepper("Focus: \(workMinutes) min", value: $workMinutes, in: 5...90, step: 5)
-                Stepper("Break: \(breakMinutes) min", value: $breakMinutes, in: 1...30)
-                LabeledContent("Sessions done", value: "\(sessionsDone)")
-            }
-            .frame(maxHeight: 220)
-        }
-        .padding()
-        .onReceive(tick) { _ in
-            guard running else { return }
-            if remaining > 0 { remaining -= 1 } else { advance() }
-        }
-        .onAppear { if !running { remaining = workMinutes * 60 } }
-    }
-
-    private func advance() {
-        if !onBreak { sessionsDone += 1 }
-        onBreak.toggle()
-        remaining = (onBreak ? breakMinutes : workMinutes) * 60
-        KDevice.tap()
-        if #available(iOS 26.0, *) {
-            KNotificationStore.shared.post(.toolbox, title: onBreak ? "Time for a break" : "Back to focus", body: onBreak ? "Take \(breakMinutes) minutes." : "Next \(workMinutes)-minute session started.")
+            .padding()
         }
     }
 }

@@ -216,8 +216,7 @@ struct KSettingsDetail: View {
             case .accessibility: accessibility
             case .search: searchPage
             case .apps:
-                KestrelInstallAppSection()
-                KestrelCertificateSection()
+                KSignSettingsSection()
                 Section {
                     PerchLocalInstallButton()
                 } header: {
@@ -237,7 +236,8 @@ struct KSettingsDetail: View {
                     containerLink("Animations", "wand.and.stars", .animation)
                     containerLink("Apps", "square.grid.2x2", .apps)
                     containerLink("Advanced", "wrench.and.screwdriver", .advanced)
-                    containerLink("Zeus", "bolt.horizontal", .zeus)
+                    // Only for people who also use the Zeus app.
+                    if KSignSettingsSection.usesZeus { containerLink("Zeus App", "bolt.horizontal", .zeus) }
                 } footer: {
                     Text("Signing, multitasking, tweaks, data folders and the other options of zContainer, the engine that runs your apps, now live here in Settings.")
                 }

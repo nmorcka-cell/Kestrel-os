@@ -5,6 +5,7 @@
 #import "LCAppDeparture.h"
 #import "LCHomeButtonViewController.h"
 #import "LCHomeButtonWindow.h"
+#import "LCKestrelIslandView.h"
 #import "LCSharedUtils.h"
 #import "../../LiveContainer/utils.h"
 #include <notify.h>
@@ -455,7 +456,11 @@ static void LCHomeButtonInit(void) {
     // Kestrel OS: with the button off, it still starts, waiting for the
     // three-finger tap that brings it back, so no app is left without
     // a way home.
-    BOOL hidden = !showsButton || [NSUserDefaults.guestAppInfo[@"hideHomeButton"] boolValue];
+    // Kestrel OS 4.9: turning the round button off no longer takes the home
+    // bar line and Kestrel Island with it; they have their own settings.
+    id barStyle = [shared objectForKey:@"KestrelHomeBarStyle"];
+    BOOL showsOthers = LCKestrelIslandView.isEnabled || !barStyle || [barStyle integerValue] == 0;
+    BOOL hidden = (!showsButton && !showsOthers) || [NSUserDefaults.guestAppInfo[@"hideHomeButton"] boolValue];
     LCHomeButtonController.sharedController.gestureOnly = hidden;
     [LCHomeButtonController.sharedController start];
 }

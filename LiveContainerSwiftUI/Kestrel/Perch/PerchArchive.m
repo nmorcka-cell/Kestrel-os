@@ -322,15 +322,52 @@ static NSDictionary<NSString *, NSString *> *SubstrateRewrites(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         NSString *target = @"@rpath/CydiaSubstrate.framework/CydiaSubstrate";
+        // Kestrel's copy is ElleKit, which has the functions of both
+        // Substrate and libhooker, so tweaks made for either work with it.
         map = @{
             @"/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate": target,
             @"/var/jb/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate": target,
             @"/usr/lib/libsubstrate.dylib": target,
             @"/var/jb/usr/lib/libsubstrate.dylib": target,
             @"@rpath/libsubstrate.dylib": target,
+            @"/usr/lib/libhooker.dylib": target,
+            @"/var/jb/usr/lib/libhooker.dylib": target,
+            @"@rpath/libhooker.dylib": target,
+            @"/usr/lib/libblackjack.dylib": target,
+            @"/var/jb/usr/lib/libblackjack.dylib": target,
+            @"@rpath/libblackjack.dylib": target,
+            @"/usr/lib/libellekit.dylib": target,
+            @"/var/jb/usr/lib/libellekit.dylib": target,
+            @"@rpath/libellekit.dylib": target,
         };
     });
     return map;
+}
+
+/// How many bytes are free between the load commands and the first section,
+/// where a longer load command can go. 0 when it can't tell.
+static uint64_t SpareHeaderRoom(const uint8_t *base, uint64_t limit) {
+    uint32_t ncmds = ReadLE32(base + 16);
+    uint64_t end = 32 + (uint64_t)ReadLE32(base + 20);
+    uint64_t first = UINT64_MAX, cursor = 32;
+    for (uint32_t i = 0; i < ncmds && cursor + 8 <= end; i++) {
+        uint32_t cmd = ReadLE32(base + cursor), cmdsize = ReadLE32(base + cursor + 4);
+        if (cmdsize < 8 || cursor + cmdsize > end) return 0;
+        if (cmd == 0x19 /* LC_SEGMENT_64 */ && cmdsize >= 72) {
+            uint32_t sections = ReadLE32(base + cursor + 64);
+            for (uint32_t n = 0; n < sections && 72 + ((uint64_t)n + 1) * 80 <= cmdsize; n++) {
+                uint32_t offset = ReadLE32(base + cursor + 72 + (uint64_t)n * 80 + 48);
+                if (offset > 0 && offset < first) first = offset;
+            }
+        }
+        cursor += cmdsize;
+    }
+    if (first == UINT64_MAX || first > limit || first <= end) return 0;
+    return first - end;
+}
+
+static void WriteLE32(uint8_t *p, uint32_t value) {
+    p[0] = value & 255; p[1] = (value >> 8) & 255; p[2] = (value >> 16) & 255; p[3] = value >> 24;
 }
 
 /// Walks one thin 64-bit slice. Returns NO when it isn't a usable Mach-O.
@@ -365,6 +402,23 @@ static BOOL ScanSlice(uint8_t *bytes, uint64_t sliceOffset, uint64_t sliceSize, 
                 NSString *dep = [[NSString alloc] initWithBytes:name length:len encoding:NSUTF8StringEncoding];
                 if (dep) {
                     NSString *replacement = rewrites[dep];
+                    if (replacement && replacement.length + 1 > room) {
+                        // The new name is longer than the old one's space, as
+                        // for /usr/lib/libsubstrate.dylib: make this command
+                        // longer and move the ones after it down.
+                        uint32_t wanted = (uint32_t)((nameOffset + replacement.length + 1 + 7) & ~7ULL);
+                        uint32_t extra = wanted - cmdsize;
+                        if (SpareHeaderRoom(base, limit) >= extra) {
+                            uint64_t end = 32 + (uint64_t)sizeofcmds;
+                            memmove(base + cursor + wanted, base + cursor + cmdsize, (size_t)(end - cursor - cmdsize));
+                            memset(base + cursor + cmdsize, 0, extra);
+                            sizeofcmds += extra;
+                            cmdsize = wanted;
+                            WriteLE32(base + cursor + 4, cmdsize);
+                            WriteLE32(base + 20, sizeofcmds);
+                            room = cmdsize - nameOffset;
+                        }
+                    }
                     if (replacement && replacement.length + 1 <= room) {
                         memset(name, 0, room);
                         memcpy(name, replacement.UTF8String, replacement.length);
@@ -438,6 +492,97 @@ static BOOL ScanSlice(uint8_t *bytes, uint64_t sliceOffset, uint64_t sliceSize, 
         @"dependencies": deps.array,
         @"patched": patched.array,
     };
+}
+
+#pragma mark - Kestrel Sign
+
+/// Where the 64-bit arm64 program starts, from the first bytes of the file,
+/// or -1 when there is none.
+static int64_t Arm64Offset(const uint8_t *bytes, size_t length) {
+    if (length < 8) return -1;
+    if (ReadBE32(bytes) != PERCH_FAT_MAGIC) {
+        return ReadLE32(bytes) == PERCH_MH_MAGIC_64 ? 0 : -1;
+    }
+    uint32_t count = ReadBE32(bytes + 4);
+    for (uint32_t i = 0; i < count && i < 16; i++) {
+        size_t at = 8 + (size_t)i * 20;
+        if (at + 20 > length) break;
+        if (ReadBE32(bytes + at) == PERCH_CPU_ARM64) return ReadBE32(bytes + at + 8);
+    }
+    return -1;
+}
+
+/// Whether the load commands name an encrypted range. Nil when they are cut
+/// short.
+static NSNumber *EncryptionState(const uint8_t *bytes, size_t length) {
+    if (length < 32 || ReadLE32(bytes) != PERCH_MH_MAGIC_64) return nil;
+    uint32_t count = ReadLE32(bytes + 16);
+    size_t at = 32;
+    for (uint32_t i = 0; i < count; i++) {
+        if (at + 8 > length) return nil;
+        uint32_t command = ReadLE32(bytes + at), size = ReadLE32(bytes + at + 4);
+        if (size < 8) return nil;
+        if (command == 0x2C /* LC_ENCRYPTION_INFO_64 */ || command == 0x21 /* LC_ENCRYPTION_INFO */) {
+            return at + 20 <= length ? @(ReadLE32(bytes + at + 16) != 0) : nil;
+        }
+        at += size;
+    }
+    return @NO;
+}
+
++ (NSNumber *)encryptionStateOfExecutable:(NSString *)executable inIPA:(NSString *)ipaPath {
+    static const size_t kFirst = 4096, kCommands = 256 * 1024;
+    struct archive *a = archive_read_new();
+    archive_read_support_filter_all(a);
+    archive_read_support_format_zip(a);
+    NSNumber *state = nil;
+    if (archive_read_open_filename(a, ipaPath.fileSystemRepresentation, 256 * 1024) == ARCHIVE_OK) {
+        struct archive_entry *entry = NULL;
+        while (archive_read_next_header(a, &entry) == ARCHIVE_OK) {
+            // The app's own program: Payload/<App>.app/<executable>.
+            NSArray<NSString *> *parts = [CleanMemberPath(archive_entry_pathname(entry)) componentsSeparatedByString:@"/"];
+            NSUInteger count = parts.count;
+            BOOL isProgram = count >= 2 && count <= 4 && [parts[count - 1] isEqualToString:executable]
+                && [parts[count - 2].lowercaseString hasSuffix:@".app"];
+            if (!isProgram) {
+                archive_read_data_skip(a);
+                continue;
+            }
+            NSMutableData *first = [NSMutableData data], *commands = [NSMutableData data];
+            int64_t start = -2, position = 0;
+            char buffer[64 * 1024];
+            la_ssize_t n;
+            while ((n = archive_read_data(a, buffer, sizeof(buffer))) > 0) {
+                if (start == -2) {
+                    [first appendBytes:buffer length:(NSUInteger)n];
+                    if (first.length < kFirst) { position += n; continue; }
+                    start = Arm64Offset(first.bytes, first.length);
+                    if (start < 0) break;
+                    // What was gathered so far may already hold the start.
+                    if (start < (int64_t)first.length) {
+                        [commands appendBytes:(const char *)first.bytes + start length:first.length - (NSUInteger)start];
+                    }
+                    position = (int64_t)first.length;
+                } else {
+                    int64_t skip = MAX(0, start - position);
+                    if (skip < n) [commands appendBytes:buffer + skip length:(NSUInteger)(n - skip)];
+                    position += n;
+                }
+                if (commands.length >= kCommands) break;
+            }
+            // A program smaller than the first read.
+            if (start == -2 && first.length) {
+                start = Arm64Offset(first.bytes, first.length);
+                if (start >= 0 && start < (int64_t)first.length) {
+                    [commands appendBytes:(const char *)first.bytes + start length:first.length - (NSUInteger)start];
+                }
+            }
+            if (commands.length) state = EncryptionState(commands.bytes, commands.length);
+            break;
+        }
+    }
+    archive_read_free(a);
+    return state;
 }
 
 @end

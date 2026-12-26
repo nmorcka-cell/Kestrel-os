@@ -2,10 +2,11 @@
 #import "LCHomeButtonViewController.h"
 #import "LCHomeButtonPlacement.h"
 #import "LCHomeButtonView.h"
+#import "LCKestrelIslandView.h"
 #import "../../LiveContainer/utils.h"
 
 static NSInteger LCKestrelHomeBarStyle(void);
-static BOOL LCKestrelIslandOn(void);
+static BOOL LCKestrelButtonOn(void);
 #import <objc/message.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -71,7 +72,7 @@ static const CGFloat LCHomeButtonFlingCarry = 0.12;
 @property (nonatomic) BOOL barHeld;
 @property (nonatomic) NSUInteger barGeneration;
 // Kestrel OS 4.3: Kestrel Island, a pill at the top of the app.
-@property (nonatomic, nullable) UIView *island;
+@property (nonatomic, nullable) LCKestrelIslandView *island;
 // The picked style hides the round button until a three-finger tap.
 @property (nonatomic) BOOL buttonSuppressed;
 @end
@@ -103,7 +104,9 @@ static const CGFloat LCHomeButtonFlingCarry = 0.12;
     // button's place. Swipe up on it to go home, swipe up and hold for
     // the app switcher. Settings can bring the round button back or turn
     // both off (a three-finger tap still brings them back).
-    if (LCKestrelHomeBarStyle() == 2) {
+    // Turning the exit button off hides only the round button. The home bar
+    // line and the island have settings of their own.
+    if (LCKestrelHomeBarStyle() == 2 || (LCKestrelHomeBarStyle() == 1 && !LCKestrelButtonOn())) {
         // Off: nothing shows until a three-finger tap brings the button.
         button.hidden = YES;
         self.buttonSuppressed = YES;
@@ -128,86 +131,23 @@ static const CGFloat LCHomeButtonFlingCarry = 0.12;
         self.barStrip = strip;
         self.barLine = line;
     }
-    if (LCKestrelIslandOn()) {
-        [self addIsland];
+    if (LCKestrelIslandView.isEnabled) {
+        LCKestrelIslandView *island = [[LCKestrelIslandView alloc] initWithFrame:CGRectMake(0, 0, 126, 28)];
+        __weak __typeof__(self) weakSelf = self;
+        island.homeHandler = ^{
+            if (weakSelf.pressHandler) weakSelf.pressHandler();
+        };
+        island.switchHandler = ^{
+            if (weakSelf.doublePressHandler) weakSelf.doublePressHandler();
+        };
+        [self.view addSubview:island];
+        self.island = island;
     }
 }
 
-static BOOL LCKestrelIslandOn(void) {
-    id value = [NSUserDefaults.lcSharedDefaults objectForKey:@"KestrelIslandOn"];
+static BOOL LCKestrelButtonOn(void) {
+    id value = [NSUserDefaults.lcSharedDefaults objectForKey:@"LCShowHomeButtonInApps"];
     return value ? [value boolValue] : YES;
-}
-
-// Kestrel Island: tap to close the app and go home; hold to hide it until
-// this app closes (the next app shows it again).
-- (void)addIsland {
-    UIView *pill = [[UIView alloc] initWithFrame:CGRectZero];
-    pill.backgroundColor = UIColor.blackColor;
-    pill.layer.cornerRadius = 17;
-    pill.layer.cornerCurve = kCACornerCurveContinuous;
-    pill.layer.borderColor = [UIColor colorWithWhite:1 alpha:0.12].CGColor;
-    pill.layer.borderWidth = 0.5;
-    pill.accessibilityLabel = @"Close app";
-    pill.isAccessibilityElement = YES;
-    UIImageView *mark = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"xmark" withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:11 weight:UIImageSymbolWeightSemibold]]];
-    mark.tintColor = [UIColor colorWithWhite:1 alpha:0.55];
-    mark.tag = 41;
-    [pill addSubview:mark];
-    [pill addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(islandTapped)]];
-    UILongPressGestureRecognizer *hold = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(islandHeld:)];
-    hold.minimumPressDuration = 0.5;
-    [pill addGestureRecognizer:hold];
-    [self.view addSubview:pill];
-    self.island = pill;
-}
-
-- (void)layoutIsland {
-    if (!self.island || self.island.hidden) {
-        return;
-    }
-    // Kestrel OS 4.6: the pill stays in the status bar row, so it no longer
-    // covers an app's own title bar. Same numbers as KIslandPlace in Kestrel.
-    CGFloat safeTop = self.view.safeAreaInsets.top;
-    CGFloat width = 126, height, top;
-    if (safeTop >= 51) {
-        top = 11;
-        height = 37;
-    } else if (safeTop >= 44) {
-        top = safeTop + 2;
-        height = 30;
-    } else {
-        height = MIN(28, MAX(24, safeTop - 4));
-        top = MAX(2, (safeTop - height) / 2);
-    }
-    // Not `frame`: a layout can land while the tap animation scales the pill.
-    self.island.bounds = CGRectMake(0, 0, width, height);
-    self.island.center = CGPointMake(self.view.bounds.size.width / 2, top + height / 2);
-    self.island.layer.cornerRadius = height / 2;
-    UIView *mark = [self.island viewWithTag:41];
-    mark.center = CGPointMake(width / 2, height / 2);
-}
-
-- (void)islandTapped {
-    [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium] impactOccurred];
-    [UIView animateWithDuration:0.18 animations:^{
-        self.island.transform = CGAffineTransformMakeScale(1.25, 1.1);
-    } completion:^(BOOL finished) {
-        self.island.transform = CGAffineTransformIdentity;
-        if (self.pressHandler) self.pressHandler();
-    }];
-}
-
-- (void)islandHeld:(UILongPressGestureRecognizer *)recognizer {
-    if (recognizer.state != UIGestureRecognizerStateBegan) {
-        return;
-    }
-    [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
-    [UIView animateWithDuration:0.25 animations:^{
-        self.island.alpha = 0;
-        self.island.transform = CGAffineTransformMakeScale(0.4, 0.4);
-    } completion:^(BOOL finished) {
-        self.island.hidden = YES;
-    }];
 }
 
 static NSInteger LCKestrelHomeBarStyle(void) {
@@ -298,7 +238,7 @@ static NSInteger LCKestrelHomeBarStyle(void) {
         self.button.center = [self.currentPlacement centerInArea:self.restingArea];
     }
     [self layoutBar];
-    [self layoutIsland];
+    [self.island layoutInBounds:self.view.bounds safeTop:self.view.safeAreaInsets.top];
 }
 
 // Turning an iPad all the way round keeps the view's size, so it isn't laid

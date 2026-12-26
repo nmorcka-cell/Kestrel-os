@@ -39,6 +39,11 @@ NS_ASSUME_NONNULL_BEGIN
                 toIPA:(NSString *)ipaPath
                 error:(NSError **)error;
 
+/// Whether the app's main program inside an .ipa is still encrypted by the
+/// App Store, read without unpacking the .ipa. Nil when it can't tell.
++ (nullable NSNumber *)encryptionStateOfExecutable:(NSString *)executable
+                                             inIPA:(NSString *)ipaPath;
+
 @end
 
 NS_ASSUME_NONNULL_END

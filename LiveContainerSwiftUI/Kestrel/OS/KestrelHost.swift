@@ -207,13 +207,18 @@ struct KestrelDesktopHost: View {
             HostHomeButtonController.shared.refreshSurface()
             KAudio.configure()
             KStudio.registerAll()
+            KSignQueue.shared.installer = launcher
+            Task { await KSignWarnings.check() }
             runPendingInstall()
             Task { await updater.checkOnOpen() }
         }
         .onChange(of: scenePhase) { _, phase in
             guard phase == .active else { return }
             runPendingInstall()
-            Task { await updater.checkOnOpen() }
+            Task {
+                await updater.checkOnOpen()
+                await KSignWarnings.check()
+            }
         }
     }
 }

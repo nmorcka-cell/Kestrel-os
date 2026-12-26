@@ -46,6 +46,7 @@ extension AppID {
         case .tinker: KTinkerApp()
         case .store: KStoreApp()
         case .library: EmptyView()
+        case .sign: KSignApp()
         }
     }
 }

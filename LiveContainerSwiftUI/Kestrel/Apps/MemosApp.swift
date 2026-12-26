@@ -5,6 +5,7 @@ import AVFoundation
 @available(iOS 26.0, *)
 @MainActor
 final class KRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
+    static let shared = KRecorder()
     nonisolated static var folder: URL { KStore.folder("Voice Memos") }
 
     @Published var memos: [URL] = []
@@ -92,7 +93,7 @@ final class KRecorder: NSObject, ObservableObject, AVAudioRecorderDelegate {
 @available(iOS 26.0, *)
 struct KMemosApp: View {
     @Environment(\.kPayload) private var payload
-    @StateObject private var recorder = KRecorder()
+    @ObservedObject private var recorder = KRecorder.shared
     @State private var levels: [Float] = Array(repeating: 0, count: 60)
 
     var body: some View {

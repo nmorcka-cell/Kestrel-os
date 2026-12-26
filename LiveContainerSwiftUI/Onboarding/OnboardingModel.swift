@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (Kestrel Sign replaces the Zeus step).
 //
 //  OnboardingModel.swift
 //  LiveContainerSwiftUI
@@ -48,6 +49,9 @@ final class OnboardingModel {
     /// passed. A second zContainer signs with the first one's certificate
     /// and installs nothing itself, so it never shows there.
     private static func isNeededAtLaunch(sharedModel: SharedModel) -> Bool {
+        // Kestrel OS: Kestrel Sign takes certificates, so the first launch
+        // doesn't ask to connect to Zeus.
+        guard !KestrelHomeApps.isEnabled else { return false }
         guard sharedModel.multiLCStatus != 2,
               !UserDefaults.standard.bool(forKey: completedKey) else {
             return false

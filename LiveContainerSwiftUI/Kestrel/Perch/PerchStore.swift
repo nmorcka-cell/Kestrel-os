@@ -695,7 +695,7 @@ enum PerchFetcher {
             notes.append("Its settings pane is for the jailbreak Settings app, so it won't show up. The tweak runs with its default settings.")
         }
         let skipDepends = ["mobilesubstrate", "firmware", "cy+", "com.ex.substitute", "org.coolstar.libhooker",
-                           "ellekit", "libsubstrate", "com.saurik.substrate", "preferenceloader", "coreutils",
+                           "ellekit", "libhooker", "libsubstrate", "com.saurik.substrate", "preferenceloader", "coreutils",
                            "rocketbootstrap", "com.rpetrich.rocketbootstrap", "libroot", "com.opa334.libroot"]
         let depends = (package.depends ?? "")
             .split(whereSeparator: { $0 == "," || $0 == "|" })
@@ -777,7 +777,7 @@ enum PerchFetcher {
             }
             let missing = deps.filter(missingLibrary).map(displayName)
             if !missing.isEmpty {
-                notes.append("\(name) needs \(missing.joined(separator: ", ")) from a jailbreak, which Kestrel doesn't have, so it will likely fail to load.")
+                notes.append("\(name) needs \(missing.joined(separator: ", ")) from a jailbreak, which Kestrel doesn't have, so it won't load. If the library is a tweak package of its own, install that one for the same app first; most need a real jailbreak.")
             }
         } catch {
             unusable = true
