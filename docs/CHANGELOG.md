@@ -1,0 +1,172 @@
+# Kestrel OS changelog
+
+Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice.
+
+## 4.2 (new in this release)
+
+1. Home bar line at the bottom of running apps: swipe up to go home.
+2. Swipe up and hold on the home bar to open the app switcher.
+3. Choice of home bar line, round button or nothing (Settings > Multitasking & Gestures).
+4. Three-finger tap inside any app brings the round button back, whatever you picked.
+5. One Settings app: the separate container Settings icon is gone from the dock.
+6. Container & Advanced page in Kestrel Settings with all of zContainer's options.
+7. Built-in JIT turns on: the module is found where the build puts it.
+8. The JIT page names the step that failed and the reason when JIT can't turn on.
+9. The JIT status line shows the real failure message.
+10. Apps that a store running inside Kestrel OS (like SourceBox) installs are handed back to the Home Screen and installed there.
+11. New flat icon design for every Kestrel app (one color, white glyph, no gloss or glow).
+12. Light icon style (white tile, colored glyph).
+13. Mono icon style.
+14. Gradient icon style (the old look, if you liked it).
+15. Five icon shapes: Rounded, Circle, Square, Soft Square, Leaf.
+16. Kestrel Studio, Kestrel's own theming page (Settings > Kestrel Studio).
+17. Import an icon pack from a folder of PNGs named by bundle ID.
+18. Icon packs also match Kestrel app names (like Music.png).
+19. Icon packs read theme folders with IconBundles inside and file names ending in -large, @2x or @3x.
+20. Icon pack pictures replace installed apps' icons on the Home Screen.
+21. Icon pack pictures replace Kestrel app icons too.
+22. Change a single app's icon from any picture.
+23. Reset a single app's icon.
+24. Remove all custom icons at once.
+25. Import fonts (.ttf, .otf, .ttc).
+26. Pick an imported font for Kestrel's standard text.
+27. Font size slider.
+28. Live font preview.
+29. Hide the names under Kestrel app icons.
+30. Studio preview row shows your icon style, shape and pack together.
+
+## 4.1
+
+31. Taps reach buttons in Kestrel windows again (Settings and others).
+32. Windows close from the red button, the window menu and Exposé.
+33. The exit button fades instead of disappearing.
+34. Exit Button control in Control Center.
+35. Turn the exit button on in every app at once.
+36. App Manager: list and search installed apps.
+37. Change an app's bundle ID, with warnings.
+38. Restore an app's original bundle ID.
+39. Launch with JIT switch per app.
+40. Exit button switch per app.
+41. Export an app's data as a .zip to Files > Exports.
+42. Clear an app's data, with a confirmation.
+43. Built-in JIT page with step-by-step setup.
+44. Import a pairing file.
+45. Download JIT developer files in the app.
+46. Live JIT status.
+47. Works with LocalDevVPN.
+48. 23 new wallpapers.
+49. Mesh wallpaper style.
+50. Rings wallpaper style.
+51. Waves wallpaper style.
+52. Aurora wallpaper style.
+53. Dots wallpaper style.
+54. Stripes wallpaper style.
+55. Horizon wallpaper style.
+56. Wallpaper maker with style and three colors.
+57. Shuffle colors in the wallpaper maker.
+58. Wallpaper from a picture in Files.
+59. Kestrel wallpaper also sets the real Home Screen.
+60. Set Home Screen to the current wallpaper with one tap.
+61. Custom widget maker (small and wide).
+62. Custom widget text, title and four fonts.
+63. Custom widget time, date and battery.
+64. Custom widget gradient, glass, photo or solid background.
+65. Custom widget app shortcuts (up to four).
+66. Edit Widget from the widget's menu.
+67. Install .deb tweaks from Files.
+68. Install .dylib tweaks from Files.
+69. Tweak install from Settings > Apps & Signing.
+70. Stores that hand apps to zContainer or LiveContainer find Kestrel OS.
+71. English text on the tweak, module, JIT, update and Tendies screens.
+72. Sound plays in Silent Mode for apps and games.
+73. Sound switch in Settings > Sounds & Haptics.
+
+## 4.0
+
+74. Kestrel apps on the real Home Screen beside installed apps.
+75. Folders, pages and dock on the Home Screen.
+76. Jiggle editing.
+77. Add Kestrel widgets in edit mode.
+78. Clock widget.
+79. World clock widget.
+80. Calendar widget.
+81. Weather widget.
+82. Battery widget.
+83. Music widget.
+84. Reminders widget you can tick.
+85. Notes widget.
+86. Photos widget.
+87. Screen Time widget.
+88. Remove a Kestrel icon and put it back from Settings.
+89. Notification badges on Kestrel icons.
+90. Any certificate from the same team signs apps (Zeus optional).
+91. SideStore certificate export steps.
+92. Lock screen.
+93. Lock screen clock fonts.
+94. Lock screen clock colors.
+95. Lock screen widgets.
+96. Lock screen now playing.
+97. Banners.
+98. Notification Center.
+99. Control Center.
+100. Edit Control Center.
+101. Brightness slider.
+102. Flashlight.
+103. Dark mode switch.
+104. Focus modes.
+105. Spotlight search.
+106. Windowed apps on iPad.
+107. Move and resize windows.
+108. Flick windows to tile.
+109. Full screen windows.
+110. Minimize windows.
+111. Exposé.
+112. Menu bar.
+113. Battery details with time to full.
+114. Screen Time.
+115. Photo wallpapers with parallax.
+116. Accent colors.
+117. Light, dark and automatic appearance.
+118. Liquid Glass look choices.
+119. Text size.
+120. Bold text.
+121. Reduce transparency.
+122. Haptic taps.
+123. Files app.
+124. Photos app.
+125. Camera app.
+126. Music app.
+127. Music AutoMix.
+128. Music pins.
+129. Glide browser.
+130. Glide tabs.
+131. Glide private tabs.
+132. Glide reader.
+133. Glide read aloud.
+134. Notes app.
+135. Notes Apple Pencil drawing.
+136. Notes Markdown.
+137. Reminders app with automatic sections.
+138. Calendar app.
+139. Clock: alarms with custom snooze.
+140. Clock: timers.
+141. Clock: stopwatch.
+142. Clock: world clock.
+143. Weather app.
+144. Calculator: basic.
+145. Calculator: scientific.
+146. Calculator: graphing.
+147. Maps app.
+148. Translate app.
+149. Kestrel Assist (on-device Apple Intelligence).
+150. Image Studio (Image Playground).
+151. Journal app.
+152. Voice Memos app.
+153. Preview: PDF markup.
+154. Preview: document scanning.
+155. Perch tweak store.
+156. Perch Terminal.
+157. Credits and licenses.
+158. One-app-ID build (KestrelOS-1AppID.ipa).
+
+Total so far: 158 features. 4.2 added 30 of them.

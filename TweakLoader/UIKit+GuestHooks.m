@@ -663,7 +663,7 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
         [NSUserDefaults.lcSharedDefaults setObject:url.absoluteString forKey:@"KestrelPendingInstallURL"];
         [NSUserDefaults.lcSharedDefaults synchronize];
         dispatch_async(dispatch_get_main_queue(), ^{
-            [LCSharedUtils relaunchHostProcess];
+            [(id)NSClassFromString(@"LCSharedUtils") relaunchHostProcess];
         });
         return LCControlAppURLHandlingStop;
     }
