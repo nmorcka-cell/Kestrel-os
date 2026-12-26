@@ -115,7 +115,7 @@ struct SettingsApp: View {
                         KestrelLogo(size: 54)
                         VStack(alignment: .leading) {
                             Text(deviceName).font(.title3.weight(.semibold))
-                            Text("Kestrel OS 4.6").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Kestrel OS \(KUpdater.currentVersion)").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .tag(KSettingsPage.about)
@@ -264,7 +264,7 @@ struct KSettingsDetail: View {
     @ViewBuilder private var about: some View {
         Section {
             HStack { Text("Name"); Spacer(); TextField("Name", text: $deviceName).multilineTextAlignment(.trailing) }
-            row("Software", "Kestrel OS 4.6")
+            row("Software", "Kestrel OS \(KUpdater.currentVersion)")
             row("Runs on", "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
             row("Model", UIDevice.current.model)
             row("Battery", "\(battery.percent)%")

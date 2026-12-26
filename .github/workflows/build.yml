@@ -81,27 +81,47 @@ jobs:
           grep -n -E "error:|fatal error|Command .* failed" build.log | head -80 || true
           tail -n 60 build.log || true
 
-      - name: Package KestrelOS.ipa
+      - name: Work out the version and build number
         run: |
-          rm -rf Payload KestrelOS.ipa
+          # The build number follows the newest release, not the workflow's own
+          # counter: the weekly auto-update has another counter, and Kestrel's
+          # Software Update only offers higher numbers. A test build keeps the
+          # newest release's number, so the next release still shows as newer.
+          LAST="$(git ls-remote --tags origin 'build-*' | sed -nE 's#.*refs/tags/build-([0-9]+)$#\1#p' | sort -n | tail -n 1)"
+          LAST="${LAST:-0}"
+          if [ "$RELEASE" = "true" ]; then NUMBER=$((LAST + 1)); else NUMBER="$LAST"; fi
+          VERSION="$(tr -d '[:space:]' < KESTREL_VERSION)"
+          test -n "$VERSION"
+          echo "BUILD_NUMBER=$NUMBER" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "IPA=KestrelOs($VERSION).ipa" >> "$GITHUB_ENV"
+        env:
+          RELEASE: ${{ github.ref == 'refs/heads/main' || inputs.release }}
+
+      - name: Package the .ipa
+        run: |
+          rm -rf Payload ./*.ipa
           mv "$archive_path.xcarchive/Products/Applications" Payload
           # Software Update in Kestrel compares this with the newest release.
-          /usr/libexec/PlistBuddy -c "Add :KestrelBuild integer ${{ github.run_number }}" Payload/LiveContainer.app/Info.plist \
-            || /usr/libexec/PlistBuddy -c "Set :KestrelBuild ${{ github.run_number }}" Payload/LiveContainer.app/Info.plist
-          zip -qr KestrelOS.ipa Payload -x "._*" -x ".DS_Store" -x "__MACOSX"
-          # One app ID: the same app without its extensions (window mode,
-          # share sheet and launch extension), for free accounts.
-          rm -rf OneID && mkdir OneID && cp -R Payload OneID/Payload
-          rm -rf OneID/Payload/LiveContainer.app/PlugIns
-          (cd OneID && zip -qr ../KestrelOS-1AppID.ipa Payload -x "._*" -x ".DS_Store" -x "__MACOSX")
-          ls -lh KestrelOS.ipa KestrelOS-1AppID.ipa
+          PLIST=Payload/LiveContainer.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :KestrelBuild integer $BUILD_NUMBER" "$PLIST" \
+            || /usr/libexec/PlistBuddy -c "Set :KestrelBuild $BUILD_NUMBER" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :KestrelVersion string $VERSION" "$PLIST" \
+            || /usr/libexec/PlistBuddy -c "Set :KestrelVersion $VERSION" "$PLIST"
+          # One app ID: no extensions (window mode, share sheet and launch
+          # extension), so it fits a free account.
+          rm -rf Payload/LiveContainer.app/PlugIns Payload/LiveContainer.app/Extensions
+          zip -qr "$IPA" Payload -x "._*" -x ".DS_Store" -x "__MACOSX"
+          ls -lh "$IPA"
 
       - name: Check the .ipa layout and entitlements
         run: |
-          unzip -l KestrelOS.ipa | grep -E "Payload/LiveContainer.app/(Info.plist|LiveContainer)$"
-          unzip -l KestrelOS.ipa | grep -q "Frameworks/LiveContainerSwiftUI.framework/LiveContainerSwiftUI$"
-          test "$(unzip -l KestrelOS-1AppID.ipa | grep -c 'LiveContainerSwiftUI.framework/KArt-')" -eq 50
-          /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" Payload/LiveContainer.app/Info.plist
+          unzip -l "$IPA" > layout.txt
+          grep -E "Payload/LiveContainer.app/(Info.plist|LiveContainer)$" layout.txt
+          grep -q "Frameworks/LiveContainerSwiftUI.framework/LiveContainerSwiftUI$" layout.txt
+          test "$(grep -c 'LiveContainerSwiftUI.framework/KArt-' layout.txt)" -eq 50
+          ! grep -q "\.appex/" layout.txt
+          /usr/libexec/PlistBuddy -c "Print :KestrelVersion" -c "Print :KestrelBuild" Payload/LiveContainer.app/Info.plist
           codesign -d --entitlements - Payload/LiveContainer.app 2>/dev/null | grep -c "app.reiko.zcontainer.shared" || true
           echo "Layout OK"
 
@@ -109,9 +129,7 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: KestrelOS-ipa
-          path: |
-            KestrelOS.ipa
-            KestrelOS-1AppID.ipa
+          path: ${{ env.IPA }}
           if-no-files-found: error
 
       - name: Publish the .ipa as a release download
@@ -119,10 +137,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="build-${{ github.run_number }}"
-          gh release create "$TAG" KestrelOS.ipa KestrelOS-1AppID.ipa \
+          # GitHub takes parentheses out of file names, so the label keeps them.
+          gh release create "build-$BUILD_NUMBER" "$IPA#$IPA" \
             --repo "${{ github.repository }}" \
             --target "$(git rev-parse HEAD)" \
-            --title "Kestrel OS 4.6 (build ${{ github.run_number }})" \
+            --title "Kestrel OS $VERSION (build $BUILD_NUMBER)" \
             --notes-file RELEASE_NOTES.md \
             --latest

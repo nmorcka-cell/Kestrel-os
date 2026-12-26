@@ -162,6 +162,7 @@ struct KestrelDesktopHost: View {
     }
 
     @ObservedObject private var bridge = KestrelBridge.shared
+    @ObservedObject private var updater = KUpdater.shared
     @Environment(HomeScreenModel.self) private var home
     @Environment(WallpaperStore.self) private var wallpaperStore
     @Environment(AppLaunchCoordinator.self) private var launcher
@@ -177,6 +178,12 @@ struct KestrelDesktopHost: View {
         .modifier(KDisplayFilters())
         .sheet(item: $bridge.editingCustomWidget) { item in
             KCustomWidgetEditor(id: item.id)
+        }
+        .alert("\(updater.releaseName) is available", isPresented: $updater.offering) {
+            Button("Update Now") { Task { await updater.install() } }
+            Button("Later", role: .cancel) {}
+        } message: {
+            Text("SideStore installs it over this copy. Your apps and data stay.")
         }
         .statusBarHidden(!bridge.showContainer)
         .persistentSystemOverlays(bridge.showContainer ? .automatic : .hidden)
@@ -201,9 +208,12 @@ struct KestrelDesktopHost: View {
             KAudio.configure()
             KStudio.registerAll()
             runPendingInstall()
+            Task { await updater.checkOnOpen() }
         }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { runPendingInstall() }
+            guard phase == .active else { return }
+            runPendingInstall()
+            Task { await updater.checkOnOpen() }
         }
     }
 }

@@ -1,11 +1,11 @@
-# Kestrel OS 4.6
+# Kestrel OS 4.7
 
 > **AI agents and new contributors:** start with [docs/HANDOVER.md](docs/HANDOVER.md). It
-> explains what has been built (4.0 to 4.6), how the build and release work, where the code
+> explains what has been built (4.0 to 4.7), how the build and release work, where the code
 > is, what can't work inside an app, and the credits that must stay. The full numbered
 > feature list is in [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
-Current release: **Kestrel OS 4.6**, 238 features.
+Current release: **Kestrel OS 4.7**, 241 features.
 
 Kestrel OS is an iPad and iPhone app with its own original design that feels like
 iOS 26 and iPadOS 26: Liquid Glass, a lock screen, Notification Center, Control
@@ -61,11 +61,15 @@ Jailbreak apps that need root or system files may not open or may only partly wo
 
 ## One app ID
 
-Each release has two files. **KestrelOS-1AppID.ipa** has no app extensions, so it needs only
-one app ID (good for free Apple accounts, which allow 3 at a time). Apps then open full
-screen instead of in windows, and the share-sheet and launch extensions are left out.
-**KestrelOS.ipa** has the extensions and needs 4 app IDs. If an install without extensions
-tries to open an app in a window, it opens full screen instead.
+Each release has one file, **KestrelOs(version).ipa**. It has no app extensions, so it needs
+only one app ID (good for free Apple accounts, which allow 3 at a time). Apps open full screen
+instead of in windows, and the share-sheet and launch extensions are left out.
+
+## Updating
+
+Save a GitHub token that can read this repository in **Settings > Software Update**. Kestrel OS
+then looks for a new release when you open it and opens SideStore with it. Tap Install there: it
+goes over your copy, so apps and data stay. iPadOS doesn't let an app replace itself.
 
 ## Installing apps and the certificate
 
@@ -117,11 +121,11 @@ Changes from zContainer (Dec 25 2026):
 - `xcconfigs/Global.xcconfig`: bundle ID `com.kestrelos.app`, so it never replaces an installed zContainer. `Resources/Assets.xcassets/ZCAppIcon.appiconset`: Kestrel OS icon.
 - `LiveContainer.xcodeproj`: `ZCJITSpawner.m` and the task switcher files added to their targets so the Xcode build links; the Kestrel code is marked for iOS 26 (Liquid Glass).
 - The pinned ZCJIT sources are fetched during the build from Jonny-Zhou/LCTweaks, as zContainer's own build does.
-- `.github/workflows/`: one workflow that builds `KestrelOS.ipa` and posts it to Releases; zContainer's own release workflows were removed.
+- `.github/workflows/`: one workflow that builds `KestrelOs(version).ipa` and posts it to Releases; zContainer's own release workflows were removed.
 
 ## Build
 
-Every push to `main` builds `KestrelOS.ipa` on GitHub Actions and posts it on the
+Every push to `main` builds `KestrelOs(version).ipa` on GitHub Actions and posts it on the
 Releases page. The Kestrel desktop needs iPadOS/iOS 26; on older systems you get zContainer's desktop.
 
 Install Kestrel OS directly with SideStore. It can't run inside zContainer or LiveContainer, since it is a container app itself.

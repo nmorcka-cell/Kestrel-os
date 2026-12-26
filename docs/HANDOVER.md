@@ -22,14 +22,15 @@ like iOS 26.
 - No Xcode and no Mac. Everything builds on GitHub Actions (`.github/workflows/build.yml`,
   macOS runner, unsigned build, then packaged into `.ipa` files).
 - Work happens on branch `kestrel-4`. Every push there runs a check build. Pushing
-  `kestrel-4:main` builds and publishes a GitHub Release named `build-N` with two files:
-  - `KestrelOS-1AppID.ipa`: no app extensions, needs one app ID. This is the one the owner
-    uses (free Apple ID with SideStore). Apps open full screen in this build.
-  - `KestrelOS.ipa`: with share and launch extensions, needs 4 app IDs.
-- The release title comes from a `--title "Kestrel OS X.Y (build ..."` string in
-  `build.yml`. Update it, plus the version strings in
-  `LiveContainerSwiftUI/Kestrel/Apps/SettingsApp.swift` (search for `"Kestrel OS 4.6"`),
-  `RELEASE_NOTES.md` and `docs/CHANGELOG.md`, for every new version.
+  `kestrel-4:main` builds and publishes a GitHub Release named `build-N` with one file,
+  `KestrelOs(version).ipa`: no app extensions, needs one app ID (the owner uses a free Apple ID
+  with SideStore). Apps open full screen. The 4-app-ID file was dropped in 4.7 at his request.
+- The version is in the `KESTREL_VERSION` file. The build puts it in the release title, the file
+  name and `Info.plist` (`KestrelVersion`), where Settings reads it. Also update
+  `RELEASE_NOTES.md` and `docs/CHANGELOG.md` for every new version.
+- `N` is the newest release's number plus one. Test builds keep the newest release's number.
+- Kestrel updates itself through SideStore (`KUpdater` in `KestrelSoftwareUpdate.swift`): it gets
+  the short-lived download link of the private release and opens `sidestore://install?url=...`.
 - `build.yml` also accepts `workflow_call` with `ref` and `release` inputs, and writes a
   `KestrelBuild` number into `Info.plist`.
 - `auto-update.yml` runs weekly (and by hand). It diffs upstream `Jonny-Zhou/zContainer`
@@ -81,9 +82,9 @@ like iOS 26.
 - Settings are mostly `UserDefaults` keys with prefixes `os.`, `tinker.`, `studio.`,
   `display.`, `tool.`, `app.`, `kestrel.`, `store.`. Tinker's backup/restore exports these.
 
-## Main features as of 4.6
+## Main features as of 4.7
 
-238 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
+241 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
 
 - Kestrel desktop on zContainer's Home Screen: folders, jiggle editing, dock, App Library,
   Kestrel widgets and a custom widget maker, page-turn effects (10, Cylinder-style).

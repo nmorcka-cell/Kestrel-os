@@ -149,7 +149,7 @@ struct KTinkerRestore: View {
     @State private var message: String?
     @State private var exported: URL?
 
-    private static let prefixes = ["tinker.", "studio.", "os.", "display.", "tool.", "app.", "kestrel.", "update.oneID"]
+    private static let prefixes = ["tinker.", "studio.", "os.", "display.", "tool.", "app.", "kestrel.", "update.auto"]
 
     var body: some View {
         Section {

@@ -2,7 +2,15 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
-## 4.6 (new in this release)
+## 4.7 (new in this release)
+
+1. Kestrel OS looks for a new version by itself when you open it (with your GitHub token saved).
+2. Update Now opens SideStore with the update, which installs over your copy and keeps your apps and data.
+3. Update Automatically: opens SideStore with a new version as soon as it's found.
+
+Changed: each release has one file, KestrelOs(version).ipa, which needs one app ID. Fixed: the weekly automatic builds got build numbers too low for Software Update to notice.
+
+## 4.6
 
 1. New artwork for every Kestrel app icon, drawn for Kestrel OS.
 2. The Dark icon style shows the new artwork on a deep version of each app's own colors.
