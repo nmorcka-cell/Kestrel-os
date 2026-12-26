@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (English text).
 //
 //  JITSettingsView.swift
 //  LiveContainerSwiftUI
@@ -58,15 +59,15 @@ struct JITSettingsView: View {
                 if builtInUsable {
                     Text("lc.settings.JitDesc".loc)
                 } else {
-                    Text("StikJIT 模块\(moduleDisabled ? "已禁用" : "不存在")，恢复后可选。\( "lc.settings.JitDesc".loc)")
+                    Text("The StikJIT module is \(moduleDisabled ? "Off" : "missing"). Restore it to choose it. \( "lc.settings.JitDesc".loc)")
                 }
             }
 
             if enabler == .BuiltIn || !builtInUsable {
                 Section {
-                    LabeledContent("模块", value: moduleAvailable ? "已安装（StikJIT）" : (moduleDisabled ? "已禁用" : "未安装"))
+                    LabeledContent("Module", value: moduleAvailable ? "Installed (StikJIT)" : (moduleDisabled ? "Off" : "Not installed"))
                     if moduleAvailable || moduleDisabled {
-                        Toggle("启用 StikJIT", isOn: Binding(
+                        Toggle("Turn On StikJIT", isOn: Binding(
                             get: { moduleAvailable },
                             set: { enabled in
                                 if ZCJITModule.setEnabled(enabled) {
@@ -76,7 +77,7 @@ struct JITSettingsView: View {
                         ))
                     }
                     if let declaration {
-                        LabeledContent("版本", value: updateVersion.map { "\(declaration.version) · 有新版本 \($0)" } ?? declaration.version)
+                        LabeledContent("Version", value: updateVersion.map { "\(declaration.version) · \($0) available" } ?? declaration.version)
                             .foregroundStyle(updateVersion == nil ? Color.primary : Color.orange)
                         if let updateVersion {
                             Button {
@@ -87,7 +88,7 @@ struct JITSettingsView: View {
                                         ProgressView()
                                             .controlSize(.small)
                                     }
-                                    Text(updating ? "更新中" : "更新到 \(updateVersion)")
+                                    Text(updating ? "Updating" : "Update to \(updateVersion)")
                                         .font(.system(.body).weight(.semibold))
                                 }
                                 .frame(maxWidth: .infinity)
@@ -98,24 +99,24 @@ struct JITSettingsView: View {
                         NavigationLink {
                             ModuleSettingsView(declaration: declaration, itemURL: ZCJITModule.isDisabled ? ZCJITModule.disabledURL : ZCJITModule.moduleURL)
                         } label: {
-                            Label("StikJIT 设置", systemImage: "gearshape")
+                            Label("StikJIT Settings", systemImage: "gearshape")
                         }
                     }
-                    LabeledContent("DDI 缓存", value: ZCJITModule.ddiCacheSummary)
-                    LabeledContent("配对文件", value: ZCJITModule.pairingSummary)
-                    Toggle("强制脚本", isOn: $forceScript)
+                    LabeledContent("Developer Files", value: ZCJITModule.ddiCacheSummary)
+                    LabeledContent("Pairing File", value: ZCJITModule.pairingSummary)
+                    Toggle("Force Script", isOn: $forceScript)
                         .onChange(of: forceScript) { _, newValue in
                             ZCJITModule.forceScript = newValue
                         }
-                    Button("恢复 StikJIT 模块") {
+                    Button("Restore StikJIT Module") {
                         if ZCJITModule.restore() {
                             refreshStatus()
                         }
                     }
-                    Button("导入配对文件") {
+                    Button("Import Pairing File") {
                         importingPairing = true
                     }
-                    Button("清除 DDI 缓存", role: .destructive) {
+                    Button("Clear Developer Files", role: .destructive) {
                         ZCJITModule.clearDDICache()
                         refreshStatus()
                     }
@@ -123,7 +124,7 @@ struct JITSettingsView: View {
                     Text("StikJIT")
                     .settingsSectionHeader()
                 } footer: {
-                    Text("StikJIT 是可移除的内置模块（StikJIT 2.0.1）。需要 iOS 17.4+、开发者模式、LocalDevVPN 回环与配对文件；首次使用会下载约 17MB 的 DDI 并缓存。禁用或删除模块后此处可恢复。载荷在打开 zContainer 时自动检查并更新，更新后下次附着生效。")
+                    Text("StikJIT is a removable built-in module (StikJIT 2.0.1). It needs iOS 17.4+, Developer Mode, the LocalDevVPN loopback and a pairing file; the first use downloads about 17 MB of developer files and keeps them. You can restore it here after turning it off or deleting it. It checks for updates when you open Kestrel OS, and an update takes effect the next time JIT turns on.")
                 }
 
                 // Built-in JIT's attach state (2.0.0.46,
@@ -190,56 +191,56 @@ struct JITSettingsView: View {
         .fileImporter(isPresented: $importingPairing, allowedContentTypes: [.data, .propertyList]) { result in
             switch result {
             case .success(let url):
-                pairingMessage = ZCJITModule.importPairingFile(from: url) ?? "配对文件已导入。"
+                pairingMessage = ZCJITModule.importPairingFile(from: url) ?? "Pairing file imported."
                 refreshStatus()
             case .failure(let error):
-                pairingMessage = "导入失败：\(error.localizedDescription)"
+                pairingMessage = "Import failed: \(error.localizedDescription)"
             }
         }
-        .alert("配对文件", isPresented: Binding(get: { pairingMessage != nil }, set: { if !$0 { pairingMessage = nil } })) {
-            Button("好", role: .cancel) {}
+        .alert("Pairing File", isPresented: Binding(get: { pairingMessage != nil }, set: { if !$0 { pairingMessage = nil } })) {
+            Button("OK", role: .cancel) {}
         } message: {
             Text(pairingMessage ?? "")
         }
         .alert(
-            "更新 StikJIT",
+            "Update StikJIT",
             isPresented: Binding(
                 get: { pendingUpdate != nil },
                 set: { if !$0 { pendingUpdate = nil } }
             )
         ) {
-            Button("更新") {
+            Button("Update") {
                 pendingUpdate = nil
                 Task { await performUpdate() }
             }
-            Button("取消", role: .cancel) { }
+            Button("Cancel", role: .cancel) { }
         } message: {
-            Text("当前版本 \(declaration?.version ?? "")，可更新到 \(pendingUpdate ?? "")。更新由 zContainer 下载并签名，替换后下次进入应用生效。")
+            Text("You have version \(declaration?.version ?? ""). Update to \(pendingUpdate ?? ""). The update is downloaded and signed for you and takes effect the next time you open the app.")
         }
         .alert(
-            "模块已更新",
+            "Module Updated",
             isPresented: Binding(
                 get: { restartPrompt != nil },
                 set: { if !$0 { restartPrompt = nil } }
             )
         ) {
-            Button("关闭运行中的应用", role: .destructive) {
+            Button("Close Running Apps", role: .destructive) {
                 if #available(iOS 16.0, *) {
                     MultitaskDockManager.shared.closeAllWindows()
                 }
             }
-            Button("稍后", role: .cancel) { }
+            Button("Later", role: .cancel) { }
         } message: {
-            Text("StikJIT 已更新到 \(restartPrompt ?? "")。正在运行的应用仍在使用旧模块，关闭后重新进入即可生效。")
+            Text("StikJIT was updated to \(restartPrompt ?? ""). Running apps still use the old module; close and reopen them to use the new one.")
         }
         .alert(
-            "模块更新",
+            "Module Update",
             isPresented: Binding(
                 get: { updateOutcome != nil },
                 set: { if !$0 { updateOutcome = nil } }
             )
         ) {
-            Button("好", role: .cancel) { }
+            Button("OK", role: .cancel) { }
         } message: {
             Text(updateOutcome ?? "")
         }
@@ -325,10 +326,10 @@ struct JITSettingsView: View {
             if MultitaskManager.isMultitasking() {
                 restartPrompt = version
             } else {
-                updateOutcome = "StikJIT 已更新到 \(version)，下次附着生效。"
+                updateOutcome = "StikJIT was updated to \(version). It takes effect the next time JIT turns on."
             }
         } else {
-            updateOutcome = ZCJITUpdateCenter.shared.statusText ?? "更新失败"
+            updateOutcome = ZCJITUpdateCenter.shared.statusText ?? "Update Failed"
         }
     }
 }

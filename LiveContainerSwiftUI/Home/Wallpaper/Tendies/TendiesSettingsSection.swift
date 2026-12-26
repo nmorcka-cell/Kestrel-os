@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (English text).
 //
 //  TendiesSettingsSection.swift
 //  LiveContainerSwiftUI
@@ -32,7 +33,7 @@ struct TendiesSettingsSection: View {
             Button {
                 isImporting = true
             } label: {
-                Text("导入 Tendies 文件")
+                Text("Import Tendies File")
                     .padding(.horizontal, 16)
                     .padding(.vertical, 8)
                     .background(Capsule().fill(Color(UIColor.tertiarySystemFill)))
@@ -51,10 +52,10 @@ struct TendiesSettingsSection: View {
             }
         } header: {
             HStack {
-                Text("Tendies 互动壁纸")
+                Text("Tendies Live Wallpapers")
                 Spacer()
                 if !packages.isEmpty {
-                    Button(isEditing ? "完成" : "编辑") {
+                    Button(isEditing ? "Done" : "Edit") {
                         withAnimation(.easeInOut(duration: 0.2)) {
                             isEditing.toggle()
                         }
@@ -64,7 +65,7 @@ struct TendiesSettingsSection: View {
                 }
             }
         } footer: {
-            Text("导入 .tendies 壁纸包，在桌面上播放它的分层动画。点按缩略图切换，编辑里删除。")
+            Text("Import a .tendies wallpaper pack to play its layered animation on the Home Screen. Tap a thumbnail to switch; delete them in Edit.")
         }
         .fileImporter(
             isPresented: $isImporting,
@@ -145,7 +146,7 @@ struct TendiesSettingsSection: View {
                 }
                 .buttonStyle(.plain)
                 .offset(x: -7, y: -7)
-                .accessibilityLabel("删除 \(package.displayName)")
+                .accessibilityLabel("Delete \(package.displayName)")
                 .transition(.scale.combined(with: .opacity))
             }
         }

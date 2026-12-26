@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (English text).
 //
 //  LCMultitaskSettingView.swift
 //  LiveContainer
@@ -71,7 +72,7 @@ struct LCMultitaskSettingView: View {
             
             Section {
                 Toggle(isOn: $shakeToHide) {
-                    Text("快捷栏摇一摇关闭")
+                    Text("Shake to Close the Quick Bar")
                 }
                 VStack(alignment: .leading, spacing: 12) {
                     HStack {

@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (English text).
 //
 //  DesktopUpdatePrompt.swift
 //  LiveContainerSwiftUI
@@ -200,7 +201,7 @@ final class DesktopUpdateCenter {
         }
         autoNoticeItems.append(AutoUpdateCenter.NoticeItem(
             id: "zc",
-            name: "zContainer（需手动更新）",
+            name: "Kestrel OS (update by hand)",
             version: zcUpdate.version,
             notes: zcUpdate.notes,
             failed: false
@@ -264,11 +265,11 @@ struct DesktopUpdateBanner: View {
                 appIcon
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text("有更新可用")
+                        Text("Update Available")
                             .font(.system(.subheadline).weight(.semibold))
                             .foregroundStyle(.primary)
                         Spacer(minLength: 0)
-                        Text("现在")
+                        Text("Now")
                             .font(.system(.footnote))
                             .foregroundStyle(.secondary)
                         Button {
@@ -282,7 +283,7 @@ struct DesktopUpdateBanner: View {
                                 .contentShape(.circle)
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("忽略本次更新提示")
+                        .accessibilityLabel("Ignore This Update")
                     }
                     Text(bodyText(center))
                         .font(.system(.subheadline))
@@ -344,7 +345,7 @@ struct DesktopUpdateBanner: View {
                     LCTweakFolderView(baseUrl: LCPath.tweakPath, isRoot: true)
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
-                                Button("完成") { showModules = false }
+                                Button("Done") { showModules = false }
                             }
                         }
                 }
@@ -354,7 +355,7 @@ struct DesktopUpdateBanner: View {
                     TranslatorSettingsView()
                         .toolbar {
                             ToolbarItem(placement: .confirmationAction) {
-                                Button("完成") { showTranslator = false }
+                                Button("Done") { showTranslator = false }
                             }
                         }
                 }
@@ -403,13 +404,13 @@ struct DesktopUpdateBanner: View {
     private func bodyText(_ center: DesktopUpdateCenter) -> String {
         var parts: [String] = []
         if let zcUpdate = center.zcUpdate {
-            parts.append("zContainer \(zcUpdate.version) 可用")
+            parts.append("Kestrel OS \(zcUpdate.version) is available")
         }
         if center.moduleUpdateCount > 0 {
-            parts.append("\(center.moduleUpdateCount) 个模块有更新")
+            parts.append("\(center.moduleUpdateCount) module updates")
         }
         if let tableVersion = center.tableUpdateVersion {
-            parts.append("汉化词表 \(tableVersion) 可用")
+            parts.append("Translation table \(tableVersion) is available")
         }
         return parts.joined(separator: " · ")
     }
@@ -434,11 +435,11 @@ struct AutoUpdateNoticeBanner: View {
             appIcon
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    Text(items.contains { $0.failed } ? "自动更新" : "已自动更新")
+                    Text(items.contains { $0.failed } ? "Auto Update" : "Updated automatically")
                         .font(.system(.subheadline).weight(.semibold))
                         .foregroundStyle(.primary)
                     Spacer(minLength: 0)
-                    Text("现在")
+                    Text("Now")
                         .font(.system(.footnote))
                         .foregroundStyle(.secondary)
                     Button {
@@ -452,7 +453,7 @@ struct AutoUpdateNoticeBanner: View {
                             .contentShape(.circle)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel("关闭更新通知")
+                    .accessibilityLabel("Turn Off Update Notices")
                 }
                 ForEach(items) { item in
                     itemView(item)
@@ -509,7 +510,7 @@ struct AutoUpdateNoticeBanner: View {
     private func itemView(_ item: AutoUpdateCenter.NoticeItem) -> some View {
         VStack(alignment: .leading, spacing: 1) {
             Text(item.failed
-                 ? "\(item.name) 更新失败，下次打开重试"
+                 ? "\(item.name) couldn't update. It will try again next time"
                  : "\(item.name) \(item.version ?? "")")
                 .font(.system(.subheadline).weight(.semibold))
                 .foregroundStyle(item.failed ? Color.orange : Color.primary)
@@ -534,7 +535,7 @@ struct AutoUpdateNoticeBanner: View {
         let lines = notes
             .split(separator: "\n", omittingEmptySubsequences: true)
             .map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty && !$0.hasPrefix("更新时间") && !$0.hasPrefix("文件大小") }
+            .filter { !$0.isEmpty && !$0.hasPrefix("Updated") && !$0.hasPrefix("Size") }
         guard !lines.isEmpty else {
             return nil
         }
@@ -576,11 +577,11 @@ struct AutoUpdateNotesSheet: View {
                     ForEach(items) { item in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(item.failed
-                                 ? "\(item.name) 更新失败"
+                                 ? "\(item.name) couldn't update"
                                  : "\(item.name) \(item.version ?? "")")
                                 .font(.system(.headline))
                             if item.failed {
-                                Text("这次没更新成，下次打开 zContainer 会再试。")
+                                Text("The update didn't finish this time. It will try again the next time you open Kestrel OS.")
                                     .font(.system(.subheadline))
                                     .foregroundStyle(.secondary)
                             } else if let notes = item.notes, !notes.isEmpty {
@@ -588,7 +589,7 @@ struct AutoUpdateNotesSheet: View {
                                     .font(.system(.subheadline))
                                     .frame(maxWidth: .infinity, alignment: .leading)
                             } else {
-                                Text("已更新到最新版本。")
+                                Text("Updated to the latest version.")
                                     .font(.system(.subheadline))
                                     .foregroundStyle(.secondary)
                             }
@@ -597,11 +598,11 @@ struct AutoUpdateNotesSheet: View {
                 }
                 .padding(20)
             }
-            .navigationTitle("更新说明")
+            .navigationTitle("What's New")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("完成") { dismiss() }
+                    Button("Done") { dismiss() }
                 }
             }
         }
@@ -674,7 +675,7 @@ struct ZCUpdateSheet: View {
                         VStack(alignment: .leading, spacing: 3) {
                             Text("zContainer \(update.version)")
                                 .font(.system(.headline))
-                            Text("当前版本 \(currentVersion)")
+                            Text("You have version \(currentVersion)")
                                 .font(.system(.subheadline))
                                 .foregroundStyle(.secondary)
                         }
@@ -696,24 +697,24 @@ struct ZCUpdateSheet: View {
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 footer
             }
-            .navigationTitle("zContainer 更新")
+            .navigationTitle("Kestrel OS Update")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("稍后") {
+                    Button("Later") {
                         DesktopUpdateCenter.shared.dismiss()
                         dismiss()
                     }
                 }
             }
             .alert(
-                "打不开所选商店",
+                "Couldn't open the chosen store",
                 isPresented: Binding(
                     get: { unavailableMessage != nil },
                     set: { if !$0 { unavailableMessage = nil } }
                 )
             ) {
-                Button("好") { }
+                Button("OK") { }
             } message: {
                 Text(unavailableMessage ?? "")
             }
@@ -827,12 +828,12 @@ struct ZCUpdateSheet: View {
             Button {
                 open(in: store)
             } label: {
-                Label("在 \(store.name) 中打开更新源", systemImage: "arrow.up.forward.app")
+                Label("Open the update source in \(store.name)", systemImage: "arrow.up.forward.app")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.borderedProminent)
             .controlSize(.large)
-            Picker("更新商店", selection: $store) {
+            Picker("Update Store", selection: $store) {
                 ForEach(ZCUpdateStore.allCases, id: \.self) { store in
                     Text(store.name).tag(store)
                 }
@@ -845,12 +846,12 @@ struct ZCUpdateSheet: View {
                 UIPasteboard.general.string = update.sourceURL.absoluteString
                 copied = true
             } label: {
-                Label(copied ? "已复制" : "复制更新源地址", systemImage: copied ? "checkmark" : "doc.on.doc")
+                Label(copied ? "Copied" : "Copy Update Source Address", systemImage: copied ? "checkmark" : "doc.on.doc")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.bordered)
             .controlSize(.large)
-            Text("更新通过所选商店覆盖安装，应用和数据都会保留。")
+            Text("The update installs over this copy through the store you pick. Your apps and data stay.")
                 .font(.system(.footnote))
                 .foregroundStyle(.secondary)
         }
@@ -936,7 +937,7 @@ struct ZCUpdateSheet: View {
         } else {
             UIApplication.shared.open(link, options: [:]) { opened in
                 if !opened {
-                    storeUnavailable("这台设备上没有 SideStore，更新源地址已复制，可在商店里手动添加。")
+                    storeUnavailable("SideStore isn't on this device. The update source address was copied so you can add it in a store yourself.")
                 }
             }
         }
@@ -955,7 +956,7 @@ struct ZCUpdateSheet: View {
         }
         UIApplication.shared.open(url, options: [:]) { opened in
             if !opened {
-                storeUnavailable("这台设备上没有 a-Shell（BariStore 在 a-Shell 中运行），更新源地址已复制，可手动添加。")
+                storeUnavailable("a-Shell isn't on this device (BariStore runs in a-Shell). The update source address was copied so you can add it yourself.")
             }
         }
     }

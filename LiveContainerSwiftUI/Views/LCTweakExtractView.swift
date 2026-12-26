@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (English text).
 //
 //  LCTweakExtractView.swift
 //  LiveContainerSwiftUI
@@ -138,7 +139,7 @@ enum LCTweakExtractor {
             do {
                 let progress = Progress(totalUnitCount: 1)
                 guard extract(ipaURL.path, workDirectory.path, progress) == 0 else {
-                    throw "IPA 解包失败"
+                    throw "Couldn't unpack the IPA"
                 }
                 let payloadURL = workDirectory.appendingPathComponent("Payload", isDirectory: true)
                 let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey]
@@ -154,7 +155,7 @@ enum LCTweakExtractor {
                           return values.isDirectory == true && values.isSymbolicLink != true
                       }),
                       isPath(appURL, inside: workDirectory) else {
-                    throw "IPA 里没找到应用"
+                    throw "No app found in the IPA"
                 }
                 return LCTweakIPAExtraction(workDirectory: workDirectory,
                                             appName: appURL.lastPathComponent,
@@ -317,13 +318,13 @@ private struct LCTweakIPAExtractView: View {
                 } else {
                     VStack(spacing: 12) {
                         ProgressView()
-                        Text("加载中")
+                        Text("Loading")
                             .foregroundColor(.secondary)
                     }
-                    .navigationTitle("从 IPA 文件提取")
+                    .navigationTitle("Extract from an IPA File")
                     .toolbar {
                         ToolbarItem(placement: .topBarLeading) {
-                            Button("取消") { dismiss() }
+                            Button("Cancel") { dismiss() }
                         }
                     }
                 }
@@ -353,8 +354,8 @@ private struct LCTweakIPAExtractView: View {
                 try? FileManager.default.removeItem(at: extraction.workDirectory)
             }
         }
-        .alert("出错", isPresented: $errorShow) {
-            Button("好") { dismiss() }
+        .alert("Error", isPresented: $errorShow) {
+            Button("OK") { dismiss() }
         } message: {
             Text(errorInfo)
         }
@@ -392,7 +393,7 @@ private struct LCTweakInstalledAppExtractView: View {
         NavigationView {
             Group {
                 if apps.isEmpty {
-                    Text("没有已安装的应用")
+                    Text("No installed apps")
                         .foregroundColor(.secondary)
                 } else {
                     List(apps, id: \.self) { app in
@@ -413,10 +414,10 @@ private struct LCTweakInstalledAppExtractView: View {
                     }
                 }
             }
-            .navigationTitle("从已安装应用提取")
+            .navigationTitle("Extract from an Installed App")
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("取消") { dismiss() }
+                    Button("Cancel") { dismiss() }
                 }
             }
         }
@@ -473,7 +474,7 @@ private struct LCTweakCandidateSelectionView: View {
         Group {
             if let candidates {
                 if candidates.isEmpty {
-                    Text("这个应用里没有可提取的模块")
+                    Text("This app has no modules to extract")
                         .foregroundColor(.secondary)
                         .padding()
                 } else {
@@ -504,11 +505,11 @@ private struct LCTweakCandidateSelectionView: View {
                             }
                         } header: {
                             HStack {
-                                Text("已选 \(selectedIDs.count) 个")
+                                Text("\(selectedIDs.count) selected")
                                 Spacer()
                                 Button(selectedIDs.count == candidates.count
-                                       ? "取消全选"
-                                       : "全选") {
+                                       ? "Deselect All"
+                                       : "Select All") {
                                     if selectedIDs.count == candidates.count {
                                         selectedIDs.removeAll()
                                     } else {
@@ -519,14 +520,14 @@ private struct LCTweakCandidateSelectionView: View {
                                 .textCase(nil)
                             }
                         } footer: {
-                            Text("选中的模块会复制到当前模块文件夹，下次进入应用生效。")
+                            Text("The selected modules are copied into the current module folder and take effect the next time you open the app.")
                         }
                     }
                 }
             } else {
                 VStack(spacing: 12) {
                     ProgressView()
-                    Text("加载中")
+                    Text("Loading")
                         .foregroundColor(.secondary)
                 }
             }
@@ -535,7 +536,7 @@ private struct LCTweakCandidateSelectionView: View {
         .toolbar {
             if showsCancel {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("取消") { dismiss() }
+                    Button("Cancel") { dismiss() }
                         .disabled(isImporting)
                 }
             }
@@ -543,7 +544,7 @@ private struct LCTweakCandidateSelectionView: View {
                 if isImporting {
                     ProgressView()
                 } else {
-                    Button("导入 (\(selectedIDs.count))") {
+                    Button("Import (\(selectedIDs.count))") {
                         startImport()
                     }
                     .disabled(selectedIDs.isEmpty)
@@ -559,24 +560,24 @@ private struct LCTweakCandidateSelectionView: View {
                 candidates = scanned
             }
         }
-        .alert("已有同名模块", isPresented: $conflictShow) {
-            Button("覆盖", role: .destructive) {
+        .alert("A module with this name exists", isPresented: $conflictShow) {
+            Button("Replace", role: .destructive) {
                 Task { await performImport(policy: .overwrite) }
             }
-            Button("跳过同名的") {
+            Button("Skip Duplicates") {
                 Task { await performImport(policy: .skip) }
             }
-            Button("取消", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         } message: {
-            Text("当前文件夹里已有：\n\(conflictNames.joined(separator: "\n"))")
+            Text("This folder already has:\n\(conflictNames.joined(separator: "\n"))")
         }
-        .alert("已跳过", isPresented: $skippedShow) {
-            Button("好") { dismiss() }
+        .alert("Skipped", isPresented: $skippedShow) {
+            Button("OK") { dismiss() }
         } message: {
-            Text("这些模块没有导入：\n\(skippedInfo)")
+            Text("These modules weren't imported:\n\(skippedInfo)")
         }
-        .alert("出错", isPresented: $errorShow) {
-            Button("好") {}
+        .alert("Error", isPresented: $errorShow) {
+            Button("OK") {}
         } message: {
             Text(errorInfo)
         }

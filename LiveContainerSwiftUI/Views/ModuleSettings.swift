@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (English text).
 //
 //  ModuleSettings.swift
 //  LiveContainerSwiftUI
@@ -61,7 +62,7 @@ enum ModuleSettingValue: Codable, Hashable {
 
     var displayText: String {
         switch self {
-        case .bool(let value): return value ? "开" : "关"
+        case .bool(let value): return value ? "On" : "Off"
         case .string(let value): return value
         case .number(let value): return value.truncatingRemainder(dividingBy: 1) == 0 ? String(Int(value)) : String(value)
         }
@@ -469,7 +470,7 @@ final class ModuleSettingsStore: ObservableObject {
                 defaults.removeObject(forKey: knownUpdateKey)
                 defaults.removeObject(forKey: knownUpdateShaKey)
                 if announce {
-                    statusMessage = "已是最新版本"
+                    statusMessage = "Up to date"
                 }
             }
         }
@@ -484,7 +485,7 @@ final class ModuleSettingsStore: ObservableObject {
         }
         await MainActor.run {
             isUpdating = true
-            statusMessage = "正在更新…"
+            statusMessage = "Updating…"
         }
         defer {
             Task { @MainActor in isUpdating = false }
@@ -494,11 +495,11 @@ final class ModuleSettingsStore: ObservableObject {
             let meta = try JSONDecoder().decode(ModuleUpdateMeta.self, from: metaData)
             if let sha = meta.sha256,
                UserDefaults.standard.string(forKey: installedShaKey) == sha.lowercased() {
-                await MainActor.run { statusMessage = "已是最新版本" }
+                await MainActor.run { statusMessage = "Up to date" }
                 return
             }
             guard ModuleVersion.compare(meta.version, localVersion) == .orderedDescending else {
-                await MainActor.run { statusMessage = "已是最新版本" }
+                await MainActor.run { statusMessage = "Up to date" }
                 return
             }
             let dylibURL = meta.downloadURL.flatMap(URL.init(string:))
@@ -535,7 +536,7 @@ final class ModuleSettingsStore: ObservableObject {
             }
             await MainActor.run {
                 updateVersion = nil
-                statusMessage = "已更新到 \(meta.version)，下次进入 SideStore 生效"
+                statusMessage = "Updated to \(meta.version). It takes effect the next time you open SideStore"
                 load()
                 // The badges outside module management clear with it.
                 ModuleUpdateCenter.shared.refreshKnown()
@@ -543,7 +544,7 @@ final class ModuleSettingsStore: ObservableObject {
             LCUtils.zcLog("module update: \(declaration.id) -> \(meta.version) installed host-side")
         } catch {
             await MainActor.run {
-                statusMessage = "更新失败：\(error.localizedDescription)"
+                statusMessage = "Update failed: \(error.localizedDescription)"
             }
             LCUtils.zcLog("module update: \(declaration.id) failed: \(error.localizedDescription)")
         }
@@ -565,8 +566,8 @@ enum ModuleUpdateError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .verificationFailed: return "下载校验失败"
-        case .signingFailed: return "签名失败"
+        case .verificationFailed: return "Download check failed"
+        case .signingFailed: return "Signing failed"
         }
     }
 }
@@ -601,21 +602,21 @@ struct ModuleSettingsView: View {
                     updateButton(updateVersion)
                 }
             }
-            Section("信息") {
+            Section("Info") {
                 ForEach(infoItems, id: \.key) { item in
                     row(for: item)
                 }
-                infoRow(title: "模块 ID", value: store.declaration.id, symbol: "number", color: .gray)
+                infoRow(title: "Module ID", value: store.declaration.id, symbol: "number", color: .gray)
             }
             if !controlItems.isEmpty {
-                Section("设置") {
+                Section("Settings") {
                     ForEach(controlItems, id: \.key) { item in
                         row(for: item)
                     }
                 }
             }
             if !actionItems.isEmpty {
-                Section("操作") {
+                Section("Actions") {
                     ForEach(actionItems, id: \.key) { item in
                         row(for: item)
                     }
@@ -636,18 +637,18 @@ struct ModuleSettingsView: View {
         .navigationTitle(store.declaration.name)
         .navigationBarTitleDisplayMode(.inline)
         .alert(
-            "发现新版本 \(store.updatePromptVersion ?? "")",
+            "New version \(store.updatePromptVersion ?? "")",
             isPresented: Binding(
                 get: { store.updatePromptVersion != nil },
                 set: { if !$0 { store.updatePromptVersion = nil } }
             )
         ) {
-            Button("更新") {
+            Button("Update") {
                 Task { await store.performUpdate() }
             }
-            Button("稍后", role: .cancel) { }
+            Button("Later", role: .cancel) { }
         } message: {
-            Text("当前版本 \(store.localVersion)，可更新到 \(store.updatePromptVersion ?? "")。更新由 zContainer 下载并签名，下次进入 SideStore 生效。")
+            Text("You have version \(store.localVersion). Update to \(store.updatePromptVersion ?? ""). The update is downloaded and signed for you and takes effect the next time you open SideStore.")
         }
         .refreshable {
             await store.checkForUpdate(force: true)
@@ -689,9 +690,9 @@ struct ModuleSettingsView: View {
     /// the button's spinner is the only in-flight signal.
     private var statusLine: String {
         if let updateVersion = store.updateVersion {
-            return "版本 \(store.localVersion) · 有新版本 \(updateVersion)"
+            return "Version \(store.localVersion) · \(updateVersion) available"
         }
-        return "版本 \(store.localVersion)"
+        return "Version \(store.localVersion)"
     }
 
     private func updateButton(_ updateVersion: String) -> some View {
@@ -701,7 +702,7 @@ struct ModuleSettingsView: View {
             HStack(spacing: 10) {
                 Image(systemName: "arrow.down.circle.fill")
                     .foregroundStyle(.tint)
-                Text("更新到 \(updateVersion)")
+                Text("Update to \(updateVersion)")
                     .foregroundStyle(.tint)
                 Spacer()
                 if store.isUpdating {
@@ -716,7 +717,7 @@ struct ModuleSettingsView: View {
         guard let status = store.statusMessage else {
             return "info.circle.fill"
         }
-        if status.contains("失败") {
+        if status.contains("Failed") {
             return "exclamationmark.triangle.fill"
         }
         return "checkmark.circle.fill"

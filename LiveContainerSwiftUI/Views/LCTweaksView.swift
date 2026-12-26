@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (English text).
 //
 //  LCTweaksView.swift
 //  LiveContainerSwiftUI
@@ -146,7 +147,7 @@ struct LCTweakFolderView : View {
                             }
                             .buttonStyle(.plain)
                             .fixedSize()
-                            .accessibilityLabel("模块设置")
+                            .accessibilityLabel("Module Settings")
                         }
                         if tweakItem.displayName != "TweakLoader.dylib" {
                             Toggle("", isOn: Binding(
@@ -181,7 +182,7 @@ struct LCTweakFolderView : View {
                             Button {
                                 moveItem = tweakItem
                             } label: {
-                                Label("移动到文件夹", systemImage: "folder")
+                                Label("Move to Folder", systemImage: "folder")
                             }
                         }
 
@@ -241,7 +242,7 @@ struct LCTweakFolderView : View {
                         Button {
                             extractSourceShow = true
                         } label: {
-                            Label("提取模块", systemImage: "archivebox")
+                            Label("Extract Modules", systemImage: "archivebox")
                         }
 
                         Button {
@@ -265,46 +266,46 @@ struct LCTweakFolderView : View {
             Text(errorInfo)
         }
         .alert(
-            "更新 \(pendingUpdate?.route.declaration.name ?? "")",
+            "Update \(pendingUpdate?.route.declaration.name ?? "")",
             isPresented: Binding(
                 get: { pendingUpdate != nil },
                 set: { if !$0 { pendingUpdate = nil } }
             )
         ) {
-            Button("更新") {
+            Button("Update") {
                 if let pending = pendingUpdate {
                     pendingUpdate = nil
                     Task { await performCapsuleUpdate(pending.route) }
                 }
             }
-            Button("取消", role: .cancel) { }
+            Button("Cancel", role: .cancel) { }
         } message: {
-            Text("当前版本 \(pendingUpdate?.route.declaration.version ?? "")，可更新到 \(pendingUpdate?.version ?? "")。更新由 zContainer 下载并签名，替换后下次进入应用生效。")
+            Text("You have version \(pendingUpdate?.route.declaration.version ?? ""). Update to \(pendingUpdate?.version ?? ""). The update is downloaded and signed for you and takes effect the next time you open the app.")
         }
         .alert(
-            "模块已更新",
+            "Module Updated",
             isPresented: Binding(
                 get: { restartPrompt != nil },
                 set: { if !$0 { restartPrompt = nil } }
             )
         ) {
-            Button("关闭运行中的应用", role: .destructive) {
+            Button("Close Running Apps", role: .destructive) {
                 if #available(iOS 16.0, *) {
                     MultitaskDockManager.shared.closeAllWindows()
                 }
             }
-            Button("稍后", role: .cancel) { }
+            Button("Later", role: .cancel) { }
         } message: {
-            Text("\(restartPrompt?.name ?? "") 已更新到 \(restartPrompt?.version ?? "")。正在运行的应用仍在使用旧模块，关闭后重新进入即可生效。")
+            Text("\(restartPrompt?.name ?? "") was updated to \(restartPrompt?.version ?? ""). Running apps still use the old module; close and reopen them to use the new one.")
         }
         .alert(
-            "模块更新",
+            "Module Update",
             isPresented: Binding(
                 get: { updateOutcome != nil },
                 set: { if !$0 { updateOutcome = nil } }
             )
         ) {
-            Button("好", role: .cancel) { }
+            Button("OK", role: .cancel) { }
         } message: {
             Text(updateOutcome ?? "")
         }
@@ -337,16 +338,16 @@ struct LCTweakFolderView : View {
         }, onDismiss: {
             choosingTweak = false
         })
-        .confirmationDialog("提取模块", isPresented: $extractSourceShow, titleVisibility: .visible) {
-            Button("从已安装应用提取") {
+        .confirmationDialog("Extract Modules", isPresented: $extractSourceShow, titleVisibility: .visible) {
+            Button("Extract from an Installed App") {
                 extractSession = LCTweakExtractSession(source: .installedApp, destination: baseUrl)
             }
-            Button("从 IPA 文件提取") {
+            Button("Extract from an IPA File") {
                 choosingIPA = true
             }
-            Button("取消", role: .cancel) {}
+            Button("Cancel", role: .cancel) {}
         } message: {
-            Text("把应用里的 .dylib / .framework 模块复制到当前模块文件夹。")
+            Text("Copies an app's .dylib / .framework modules into the current module folder.")
         }
         .betterFileImporter(isPresented: $choosingIPA, types: [.ipa, .tipa], multiple: false, callback: { fileUrls in
             if let fileUrl = fileUrls.first {
@@ -377,26 +378,26 @@ struct LCTweakFolderView : View {
             moveDestinationList
         }
         .alert(
-            "已有同名模块",
+            "A module with this name exists",
             isPresented: Binding(
                 get: { moveConflict != nil },
                 set: { if !$0 { moveConflict = nil } }
             )
         ) {
-            Button("覆盖", role: .destructive) {
+            Button("Replace", role: .destructive) {
                 if let conflict = moveConflict {
                     moveConflict = nil
                     performMove(conflict.item, to: conflict.destination, overwrite: true)
                 }
             }
-            Button("跳过") {
+            Button("Skip") {
                 moveConflict = nil
             }
-            Button("取消", role: .cancel) {
+            Button("Cancel", role: .cancel) {
                 moveConflict = nil
             }
         } message: {
-            Text("\(moveConflict?.label ?? "") 里已有 \(moveConflict?.item.displayName ?? "")，覆盖后原模块会被替换。")
+            Text("\(moveConflict?.label ?? "") already has \(moveConflict?.item.displayName ?? ""). Replacing it overwrites the existing module.")
         }
         // list once per view identity, before the first frame, so coming back
         // from a subfolder keeps the order of items added in this session.
@@ -469,7 +470,7 @@ struct LCTweakFolderView : View {
                     .lineLimit(1)
                     .truncationMode(.tail)
                 if let declaration {
-                    Text(updateVersion.map { "版本 \(declaration.version) · 有新版本 \($0)" } ?? "版本 \(declaration.version)")
+                    Text(updateVersion.map { "Version \(declaration.version) · \($0) available" } ?? "Version \(declaration.version)")
                         .font(.system(.caption))
                         .foregroundStyle(updateVersion == nil ? Color.secondary : Color.orange)
                         .lineLimit(1)
@@ -494,10 +495,10 @@ struct LCTweakFolderView : View {
                                 ProgressView()
                                     .controlSize(.small)
                                     .tint(.white)
-                                Text("更新中")
+                                Text("Updating")
                             }
                         } else {
-                            Text("更新")
+                            Text("Update")
                         }
                     }
                     .font(.system(.subheadline).weight(.semibold))
@@ -511,7 +512,7 @@ struct LCTweakFolderView : View {
                 .buttonStyle(.plain)
                 .fixedSize()
                 .disabled(updatingModule != nil)
-                .accessibilityLabel("更新到 \(updateVersion)")
+                .accessibilityLabel("Update to \(updateVersion)")
             }
             if tweakItem.isFolder && !tweakItem.isFramework {
                 Image(systemName: "chevron.forward")
@@ -577,15 +578,15 @@ struct LCTweakFolderView : View {
         loadDeclarations()
         await checkModuleUpdates()
         let status = store.statusMessage ?? ""
-        if status.contains("已更新到") {
+        if status.contains("Updated to") {
             let version = store.localVersion
             if MultitaskManager.isMultitasking() {
                 restartPrompt = (name: route.declaration.name, version: version)
             } else {
-                updateOutcome = "\(route.declaration.name) 已更新到 \(version)，下次进入应用生效。"
+                updateOutcome = "\(route.declaration.name) was updated to \(version). It takes effect the next time you open the app."
             }
         } else {
-            updateOutcome = status.isEmpty ? "更新失败" : status
+            updateOutcome = status.isEmpty ? "Update Failed" : status
         }
     }
 
@@ -820,8 +821,8 @@ struct LCTweakFolderView : View {
         let fm = FileManager.default
         var destinations: [(label: String, url: URL)] = []
         let roots: [(label: String, url: URL, suffix: String)] = [
-            ("全局（TweakLoader）", LCPath.tweakPath, ""),
-            ("全局（共享）", LCPath.lcGroupTweakPath, "（共享）"),
+            ("Global (TweakLoader)", LCPath.tweakPath, ""),
+            ("Global (shared)", LCPath.lcGroupTweakPath, " (shared)"),
         ]
         for root in roots {
             // The shared root is the global root itself on
@@ -872,11 +873,11 @@ struct LCTweakFolderView : View {
                     }
                 }
             }
-            .navigationTitle("移动到文件夹")
+            .navigationTitle("Move to Folder")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button("取消") { moveItem = nil }
+                    Button("Cancel") { moveItem = nil }
                 }
             }
         }

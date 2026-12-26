@@ -11,5 +11,7 @@ Kestrel OS 4.1: fixes from your testing, plus a big batch of power features.
 - 23 new original wallpapers in 8 styles (mesh, rings, waves, aurora, dots, stripes, horizon, glow), a wallpaper maker, pictures from Files, and your Kestrel wallpaper now goes on the Home Screen too.
 - Custom widgets: Edit > Add Kestrel Widget > Custom. Pick text, a font, the time, date, battery, a photo or colors, and up to four app shortcuts. Hold the widget and tap Edit Widget to change it.
 - Install .deb and .dylib tweaks straight from Files, in Perch (From Files tab) and Settings > Apps & Signing.
+- SourceBox and other app stores that send apps to zContainer or LiveContainer now find Kestrel OS and install into it.
+- Tweak, module, JIT, update and Tendies screens are in English now.
 
 KestrelOS-1AppID.ipa needs only one app ID (no extensions; apps open full screen instead of in windows). KestrelOS.ipa has the extensions (4 app IDs). Kestrel OS runs real .ipa apps with zContainer (https://github.com/Jonny-Zhou/zContainer) by Jonny, whose desktop comes from Zeus's zContainer, built on LiveContainer (https://github.com/LiveContainer/LiveContainer) by Duy Tran Khanh, hugeBlack and contributors. All under the GNU AGPL v3.0.
