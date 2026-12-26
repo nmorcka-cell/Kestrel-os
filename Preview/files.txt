@@ -25,3 +25,4 @@ Apps/SettingsApp.swift
 Studio/KTheme.swift
 Studio/KLiveWallpaper.swift
 Apps/KestrelSystemExtras.swift
+OS/KClearContainers.swift

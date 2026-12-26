@@ -46,7 +46,7 @@ enum DataManager { struct S { let model = FakeModel() }; static let shared = S()
         if m.library.isEmpty { m.library = ["Paper Lanterns","Night Drive","Tidewater","Slow Comet","Glass Garden"].enumerated().map { KTrack(file: "x\($0.offset)", title: $0.element, artist: "Kestrel Demo", album: "Unknown Album", duration: 180 + Double($0.offset)*17, pinned: $0.offset < 2) } }
         m.current = m.library.first; m.isPlaying = true; m.progress = 0.35
         if screen == "stopwatch" { KTimers.shared.toggleStopwatch() }
-        if screen == "timerrun" { KTimers.shared.startTimer(300) }
+        UserDefaults.standard.set(true, forKey: "x"); if screen == "timerrun" { KTimers.shared.startTimer(300) }
     }
     var body: some Scene { WindowGroup { root.environmentObject(os).preferredColorScheme(ProcessInfo.processInfo.environment["KDARK"] == nil ? .light : .dark) } }
     @ViewBuilder var root: some View {
@@ -56,8 +56,7 @@ enum DataManager { struct S { let model = FakeModel() }; static let shared = S()
                 if screen == "player" { KNowPlaying() }
                 else {
                     let raw = screen == "stopwatch" || screen == "timer" || screen == "timerrun" ? "clock" : screen
-                    let w = KWindow(app: AppID(rawValue: raw)!, payload: screen == "stopwatch" ? "stopwatch" : screen.hasPrefix("timer") ? "timer" : ProcessInfo.processInfo.environment["KPAYLOAD"], frame: CGRect(x: 0, y: 0, width: geo.size.width - 80, height: geo.size.height - 60))
-                    KWindowView(window: w, isFront: true, slot: nil, layer: geo.size).frame(width: geo.size.width - (geo.size.width > 600 ? 80 : 0), height: geo.size.height - (geo.size.width > 600 ? 60 : 0))
+                    KHost(app: AppID(rawValue: raw)!, payload: screen == "stopwatch" ? "stopwatch" : screen.hasPrefix("timer") ? "timer" : ProcessInfo.processInfo.environment["KPAYLOAD"], size: geo.size, top: geo.safeAreaInsets.top)
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
         }
@@ -68,3 +67,20 @@ struct KExitButtonSection: View { var body: some View { EmptyView() } }
 @MainActor final class KControlCenterStore { static let shared = KControlCenterStore(); func reset() {} }
 struct KSE: Identifiable { let id = 0; let name = "Web" }
 enum KBrowserSearch { static let engines: [(name: String, url: String)] = [("Web", "")] }
+
+@available(iOS 26.0, *) struct KHost: View {
+    let app: AppID; let payload: String?; let size: CGSize; let top: Double
+    @EnvironmentObject var os: OSState
+    @State var window: KWindow?
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.clear
+            if let window { KWindowView(window: window, isFront: true, slot: nil, layer: size) }
+        }
+        .onAppear {
+            os.screenFrame = CGRect(origin: .zero, size: size); os.safeTop = top
+            os.desktopFrame = CGRect(x: 10, y: 10, width: size.width - 20, height: size.height - 40)
+            window = KWindow(app: app, payload: payload, frame: CGRect(x: 26, y: 26, width: size.width - 52, height: size.height - 80))
+        }
+    }
+}
