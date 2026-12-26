@@ -92,6 +92,12 @@ struct OSRootView: View {
                 .zIndex(9)
             }
 
+            if !os.isBooting && !os.isLocked {
+                KestrelIslandView()
+                    .padding(.top, showsMenuBar ? 34 : 0)
+                    .zIndex(8.5)
+            }
+
             if os.isBooting {
                 BootView()
                     .transition(.opacity)

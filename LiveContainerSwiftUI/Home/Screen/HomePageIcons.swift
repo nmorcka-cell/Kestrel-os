@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (page-turn effects).
 //
 //  HomePageIcons.swift
 //  LiveContainerSwiftUI
@@ -20,6 +21,8 @@ struct HomePageIcons: View {
     @Environment(HomeScreenModel.self) private var model
     @Environment(AppLaunchCoordinator.self) private var coordinator
     @Environment(\.prefersDarkAppIcons) private var darkModeIcon
+    /// Kestrel OS: the page-turn effect picked in Kestrel Studio.
+    @AppStorage(KPageEffect.key) private var pageEffect = 0
 
     var body: some View {
         let currentPage = model.page ?? 0
@@ -51,6 +54,7 @@ struct HomePageIcons: View {
                         darkModeIcon: darkModeIcon,
                         zoomNamespace: zoomNamespace
                     )
+                    .modifier(pageEffectModifier(for: placement.slot, in: shown))
                     .position(position(of: placement.slot, in: shown))
                 }
             }
@@ -132,6 +136,22 @@ struct HomePageIcons: View {
     private func iconPosition(of slot: HomeSlot, in shown: HomeLayout) -> CGPoint {
         let cell = position(of: slot, in: shown)
         return CGPoint(x: cell.x, y: cell.y - (metrics.cellHeight - metrics.iconSize) / 2)
+    }
+
+    /// Kestrel OS: turns pages with the Studio's page effect while you swipe.
+    /// Off in edit mode, where icons are being dragged.
+    private func pageEffectModifier(for slot: HomeSlot, in shown: HomeLayout) -> KPageEffectModifier {
+        let effect = model.isEditing ? KPageEffect.none : (KPageEffect(rawValue: pageEffect) ?? .none)
+        guard case .page(let page, let index) = slot else {
+            return KPageEffectModifier(effect: .none, pageWidth: 0, inPageX: 0, inPageY: 0, pageHeight: 0, index: 0)
+        }
+        let point = position(of: slot, in: shown)
+        return KPageEffectModifier(effect: effect,
+                                   pageWidth: metrics.size.width,
+                                   inPageX: point.x - Double(page) * metrics.size.width,
+                                   inPageY: point.y,
+                                   pageHeight: metrics.size.height,
+                                   index: index)
     }
 
     private func app(for item: HomeItem) -> LCAppModel? {

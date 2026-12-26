@@ -6,27 +6,38 @@ struct StatusBar: View {
     @AppStorage(SettingsKey.use24h) private var use24h = false
     @EnvironmentObject private var os: OSState
     @ObservedObject private var battery = KBattery.shared
+    @AppStorage("tinker.statusText") private var statusText = ""
+    @AppStorage("tinker.showSeconds") private var showSeconds = false
+    @AppStorage("tinker.hideBatteryText") private var hideBatteryText = false
+    @AppStorage("tinker.hideSignal") private var hideSignal = false
+    @AppStorage("tinker.showDate") private var showDate = false
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
             HStack(spacing: 6) {
-                Text(TimeText.time(context.date, use24h: use24h))
+                Text(TimeText.time(context.date, use24h: use24h, seconds: showSeconds))
                     .font(.system(size: 15, weight: .semibold, design: .rounded))
                     .monospacedDigit()
+                if showDate {
+                    Text(context.date, format: .dateTime.weekday(.abbreviated).month(.abbreviated).day())
+                }
                 if let focus = os.focus {
                     Image(systemName: focus.symbol)
                         .transition(.scale.combined(with: .opacity))
                 }
                 Spacer()
+                if !statusText.isEmpty {
+                    Text(statusText).lineLimit(1)
+                }
                 if os.airplaneOn {
                     Image(systemName: "airplane")
-                } else {
+                } else if !hideSignal {
                     Image(systemName: "antenna.radiowaves.left.and.right")
                 }
                 if os.wifiOn {
                     Image(systemName: "wifi")
                 }
-                BatteryView(level: battery.level, color: foreground, charging: battery.isCharging)
+                BatteryView(level: battery.level, color: foreground, charging: battery.isCharging, showsPercent: !hideBatteryText)
             }
             .font(.system(size: 13, weight: .semibold))
             .foregroundStyle(foreground)
@@ -41,12 +52,15 @@ struct BatteryView: View {
     let level: Double
     let color: Color
     var charging = false
+    var showsPercent = true
 
     var body: some View {
         HStack(spacing: 3) {
-            Text("\(Int(level * 100))%")
-                .font(.system(size: 12, weight: .semibold, design: .rounded))
-                .monospacedDigit()
+            if showsPercent {
+                Text("\(Int(level * 100))%")
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+            }
             HStack(spacing: 1) {
                 ZStack(alignment: .leading) {
                     RoundedRectangle(cornerRadius: 3.5, style: .continuous)

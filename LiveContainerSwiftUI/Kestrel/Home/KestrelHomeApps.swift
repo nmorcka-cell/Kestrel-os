@@ -17,7 +17,7 @@ enum KestrelHomeApps {
         "perch", "settings", "files", "photos", "camera", "music", "browser",
         "notes", "reminders", "calendar", "clock", "weather", "calculator",
         "maps", "translate", "assistant", "studio", "journal", "memos",
-        "preview", "toolbox", "credits"
+        "preview", "toolbox", "tinker", "credits"
     ]
 
     /// Widget kinds Kestrel adds to the Home Screen. A widget item's id is

@@ -43,6 +43,7 @@ extension AppID {
         case .studio: KStudioApp()
         case .preview: KPreviewApp()
         case .toolbox: KToolboxApp()
+        case .tinker: KTinkerApp()
         }
     }
 }

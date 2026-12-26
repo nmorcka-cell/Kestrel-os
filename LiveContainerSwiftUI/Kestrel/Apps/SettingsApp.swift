@@ -10,6 +10,15 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
 
     var id: String { rawValue }
 
+    /// The sidebar's groups, in order.
+    static let groups: [[KSettingsPage]] = [
+        [.general, .update, .accessibility, .search],
+        [.display, .wallpaper, .homeScreen, .lockScreen, .controlCenter, .theming],
+        [.notifications, .focus, .screenTime, .sounds, .battery],
+        [.multitasking, .apps, .appManager, .jit, .container],
+        [.privacy]
+    ]
+
     var title: String {
         switch self {
         case .general: return "General"
@@ -30,7 +39,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .appManager: return "App Manager"
         case .jit: return "JIT"
         case .theming: return "Kestrel Studio (Themes)"
-        case .container: return "Container & Advanced"
+        case .container: return "Apps Engine"
         case .update: return "Software Update"
         case .privacy: return "Privacy & Security"
         case .about: return "About"
@@ -106,23 +115,29 @@ struct SettingsApp: View {
                         KestrelLogo(size: 54)
                         VStack(alignment: .leading) {
                             Text(deviceName).font(.title3.weight(.semibold))
-                            Text("Kestrel OS 4.3").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Kestrel OS 4.4").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .tag(KSettingsPage.about)
                 }
-                Section {
-                    ForEach(pages) { item in
-                        Label {
-                            Text(item.title)
-                        } icon: {
-                            Image(systemName: item.symbol)
-                                .font(.system(size: 13, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .frame(width: 28, height: 28)
-                                .background(item.color, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                // Kestrel OS 4.4: pages in groups, like a real Settings app.
+                ForEach(KSettingsPage.groups, id: \.self) { group in
+                    let items = group.filter { pages.contains($0) }
+                    if !items.isEmpty {
+                        Section {
+                            ForEach(items) { item in
+                                Label {
+                                    Text(item.title)
+                                } icon: {
+                                    Image(systemName: item.symbol)
+                                        .font(.system(size: 13, weight: .semibold))
+                                        .foregroundStyle(.white)
+                                        .frame(width: 28, height: 28)
+                                        .background(item.color, in: RoundedRectangle(cornerRadius: 7, style: .continuous))
+                                }
+                                .tag(item)
+                            }
                         }
-                        .tag(item)
                     }
                 }
             }
@@ -216,13 +231,15 @@ struct KSettingsDetail: View {
             case .update: KSoftwareUpdatePage()
             case .container:
                 Section {
-                    NavigationLink {
-                        SettingsView()
-                    } label: {
-                        Label("Container Settings", systemImage: "gearshape.2")
-                    }
+                    containerLink("General", "gearshape", .general)
+                    containerLink("Appearance", "paintbrush", .appearance)
+                    containerLink("Home Screen Wallpaper & Tendies", "photo.stack", .wallpaper)
+                    containerLink("Animations", "wand.and.stars", .animation)
+                    containerLink("Apps", "square.grid.2x2", .apps)
+                    containerLink("Advanced", "wrench.and.screwdriver", .advanced)
+                    containerLink("Zeus", "bolt.horizontal", .zeus)
                 } footer: {
-                    Text("Signing, multitasking, tweaks, data folders and the other options from zContainer, the engine that runs your apps.")
+                    Text("Signing, multitasking, tweaks, data folders and the other options of zContainer, the engine that runs your apps, now live here in Settings.")
                 }
             case .privacy: privacy
             }
@@ -232,10 +249,20 @@ struct KSettingsDetail: View {
 
     // MARK: Pages
 
+    private func containerLink(_ title: String, _ symbol: String, _ page: SettingsPage) -> some View {
+        NavigationLink {
+            SettingsPageView(page: page)
+                .environmentObject(DataManager.shared.model)
+                .navigationTitle(title)
+        } label: {
+            Label(title, systemImage: symbol)
+        }
+    }
+
     @ViewBuilder private var about: some View {
         Section {
             HStack { Text("Name"); Spacer(); TextField("Name", text: $deviceName).multilineTextAlignment(.trailing) }
-            row("Software", "Kestrel OS 4.3")
+            row("Software", "Kestrel OS 4.4")
             row("Runs on", "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
             row("Model", UIDevice.current.model)
             row("Battery", "\(battery.percent)%")

@@ -2,7 +2,35 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
-## 4.3.1 (new in this release)
+## 4.4 (new in this release)
+
+1. Kestrel Island inside Kestrel OS: a black island at the top that shows music, charging and new notifications.
+2. Tap Kestrel Island to open it; music gets play, pause, next and previous controls.
+3. Hold Kestrel Island to open Control Center.
+4. Tinker app: Kestrel's own tweak app.
+5. Status bar custom text.
+6. Status bar seconds.
+7. Status bar date.
+8. Hide battery percentage.
+9. Hide the signal icon.
+10. Island on or off in Kestrel and in apps, from Tinker.
+11. Back up Kestrel settings to a file.
+12. Restore Kestrel settings from a backup file.
+13. .tendies wallpaper import reachable from Tinker.
+14. Page-turn effects on the Home Screen: Cube.
+15. Fade.
+16. Shrink.
+17. Spin.
+18. Tilt.
+19. Wave.
+20. Scatter.
+21. Flip.
+22. Zoom Out.
+23. Card Stack.
+24. zContainer's settings pages now live inside Kestrel Settings (Apps Engine), not in a separate screen.
+25. Settings sidebar grouped into sections.
+
+## 4.3.1
 
 1. Weekly automatic update build that brings in zContainer's newest code and releases only if the build works.
 2. Software Update in Settings: check for the newest version.
@@ -215,4 +243,4 @@ Every line is a real, separate feature you can see or use. Small variations of o
 157. Credits and licenses.
 158. One-app-ID build (KestrelOS-1AppID.ipa).
 
-Total so far: 197 features (158 through 4.2, 34 new in 4.3 and 5 in 4.3.1; line 5 of 4.3 introduces the Toolbox and isn't counted on its own).
+Total so far: 222 features (158 through 4.2, 34 in 4.3, 5 in 4.3.1 and 25 in 4.4; line 5 of 4.3 introduces the Toolbox and isn't counted on its own).
