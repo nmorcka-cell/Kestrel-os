@@ -33,6 +33,7 @@ enum IconStyle: Int, CaseIterable, Identifiable {
     case outline = 4
     case mono = 5
     case classic = 6
+    case flat = 7
 
     var id: Int { rawValue }
 
@@ -45,6 +46,7 @@ enum IconStyle: Int, CaseIterable, Identifiable {
         case .outline: return "Light"
         case .mono: return "Mono"
         case .classic: return "Gradient"
+        case .flat: return "Flat"
         }
     }
 }

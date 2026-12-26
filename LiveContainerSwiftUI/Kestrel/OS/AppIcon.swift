@@ -1,9 +1,28 @@
 import SwiftUI
 
-/// A Kestrel app's icon, in the icon style picked in Settings.
+/// Kestrel's own icon artwork, drawn for Kestrel OS by `Scripts/icons/draw.py`.
+/// Each app has a full picture and one with a clear background.
+@available(iOS 26.0, *)
+@MainActor
+enum KIconArt {
+    private final class Marker {}
+    private static var cache: [String: UIImage] = [:]
+
+    static func full(_ app: AppID) -> UIImage? { load("KArt-\(app.rawValue)") }
+    static func foreground(_ app: AppID) -> UIImage? { load("KArt-\(app.rawValue)-fg") }
+
+    private static func load(_ name: String) -> UIImage? {
+        if let hit = cache[name] { return hit }
+        guard let path = Bundle(for: Marker.self).path(forResource: name, ofType: "png"),
+              let image = UIImage(contentsOfFile: path) else { return nil }
+        cache[name] = image
+        return image
+    }
+}
+
 /// A Kestrel app's icon, in the icon style picked in Settings. The default
-/// is flat: one solid color, a white glyph, no gloss or glow. An icon pack
-/// from Kestrel Studio replaces the drawing with the pack's picture.
+/// is Kestrel's own artwork; Dark shows it on a deep version of the app's
+/// colors. An icon pack from Kestrel Studio replaces both with its picture.
 @available(iOS 26.0, *)
 struct AppIcon: View {
     let app: AppID
@@ -32,13 +51,25 @@ struct AppIcon: View {
             } else {
                 switch style {
                 case .standard:
-                    shape
-                        .fill(flat)
-                        .overlay(glyph.foregroundStyle(.white))
+                    if let art = KIconArt.full(app) {
+                        picture(art)
+                            .clipShape(shape)
+                    } else {
+                        flatIcon
+                    }
                 case .dark:
                     shape
-                        .fill(Color(white: 0.11))
-                        .overlay(glyph.foregroundStyle(flat))
+                        .fill(LinearGradient(colors: app.colors.map { $0.mix(with: .black, by: 0.78) }, startPoint: .top, endPoint: .bottom))
+                        .overlay {
+                            if let art = KIconArt.foreground(app) {
+                                picture(art)
+                                    .clipShape(shape)
+                            } else {
+                                glyph.foregroundStyle(flat)
+                            }
+                        }
+                case .flat:
+                    flatIcon
                 case .clear:
                     glyph
                         .foregroundStyle(.white)
@@ -65,6 +96,21 @@ struct AppIcon: View {
             }
         }
         .frame(width: size, height: size)
+    }
+
+    /// One solid color with a white glyph, the default look before 4.6.
+    private var flatIcon: some View {
+        shape
+            .fill(flat)
+            .overlay(glyph.foregroundStyle(.white))
+    }
+
+    private func picture(_ image: UIImage) -> some View {
+        Image(uiImage: image)
+            .resizable()
+            .interpolation(.high)
+            .scaledToFill()
+            .frame(width: size, height: size)
     }
 
     private var glyph: some View {

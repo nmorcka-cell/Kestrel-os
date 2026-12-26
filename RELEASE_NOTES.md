@@ -1,3 +1,10 @@
+Kestrel OS 4.6: new icons for every Kestrel app and for Kestrel OS itself.
+
+- **App icons:** all of Kestrel's own apps have new, original artwork instead of plain symbols on one color.
+- **Dark icons:** the Dark icon style now shows the same artwork on a deep version of each app's colors.
+- **Kestrel OS icon:** a hovering kestrel, with dark and tinted versions for the iPad and iPhone Home Screen.
+- **Flat style:** pick Flat as the icon style to get the old look back.
+
 Kestrel OS 4.5: Kestrel Store, a richer look for every Kestrel app, SourceBox installs fixed and backup import in Settings.
 
 - **Kestrel Store:** browse app sources, add your own (the SideStore and AltStore format), and tap GET to install onto the Home Screen. The built-in source is AltStore's official one.
@@ -13,6 +20,6 @@ Kestrel OS 4.4: Kestrel Island in Kestrel OS, the Tinker tweak app, page-turn ef
 - **One Settings:** zContainer's own settings pages now sit inside Kestrel Settings under Apps Engine, and the Settings sidebar is grouped into sections.
 - **What can't be done in an app:** tools that change iPadOS itself (the system status bar, the system Dynamic Island on other devices, SpringBoard and Lock Screen settings) restore a modified backup from a computer over USB. No app can do that on the iPad, so Tinker explains it instead of pretending.
 
-The numbered list is in docs/CHANGELOG.md: 25 new in 4.4, 222 in all.
+The numbered list is in docs/CHANGELOG.md: 4 new in 4.6, 238 in all.
 
 KestrelOS-1AppID.ipa needs only one app ID. KestrelOS.ipa has the extensions (4 app IDs). Kestrel OS runs real .ipa apps with zContainer (https://github.com/Jonny-Zhou/zContainer) by Jonny, whose desktop comes from Zeus's zContainer, built on LiveContainer (https://github.com/LiveContainer/LiveContainer) by Duy Tran Khanh, hugeBlack and contributors. All under the GNU AGPL v3.0. Built-in JIT uses StikJIT (MPL-2.0).

@@ -2,7 +2,14 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
-## 4.5 (new in this release)
+## 4.6 (new in this release)
+
+1. New artwork for every Kestrel app icon, drawn for Kestrel OS.
+2. The Dark icon style shows the new artwork on a deep version of each app's own colors.
+3. New Kestrel OS icon for the iPad and iPhone Home Screen: a hovering kestrel, with dark and tinted versions.
+4. Flat icon style, which keeps the look icons had before 4.6.
+
+## 4.5
 
 1. Back up and import Kestrel settings from Settings > General, not only from Tinker.
 2. Apps SourceBox installs from inside Kestrel now go straight back to the Home Screen and install, without a restart prompt.

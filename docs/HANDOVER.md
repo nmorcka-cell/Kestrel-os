@@ -28,7 +28,7 @@ like iOS 26.
   - `KestrelOS.ipa`: with share and launch extensions, needs 4 app IDs.
 - The release title comes from a `--title "Kestrel OS X.Y (build ..."` string in
   `build.yml`. Update it, plus the version strings in
-  `LiveContainerSwiftUI/Kestrel/Apps/SettingsApp.swift` (search for `"Kestrel OS 4.5"`),
+  `LiveContainerSwiftUI/Kestrel/Apps/SettingsApp.swift` (search for `"Kestrel OS 4.6"`),
   `RELEASE_NOTES.md` and `docs/CHANGELOG.md`, for every new version.
 - `build.yml` also accepts `workflow_call` with `ref` and `release` inputs, and writes a
   `KestrelBuild` number into `Info.plist`.
@@ -62,6 +62,8 @@ like iOS 26.
     Settings, Credits) and the Settings pages (`SettingsApp.swift`,
     `KestrelPowerSettings.swift`, `KestrelSigningSettings.swift`,
     `KestrelSoftwareUpdate.swift`, `KestrelStudio.swift`, `KestrelSystemExtras.swift`).
+  - `Icons/`: icon artwork (`KArt-<app id>.png` and `-fg.png` with a clear background), made
+    by `Scripts/icons/draw.py`. A new Kestrel app needs both files.
   - `Home/`: Kestrel items on zContainer's Home Screen (`KestrelHomeApps.swift` lists which
     Kestrel apps appear), custom widgets, page-turn effects.
   - `Perch/`: the Sileo-style tweak store and its Terminal.
@@ -79,9 +81,9 @@ like iOS 26.
 - Settings are mostly `UserDefaults` keys with prefixes `os.`, `tinker.`, `studio.`,
   `display.`, `tool.`, `app.`, `kestrel.`, `store.`. Tinker's backup/restore exports these.
 
-## Main features as of 4.5
+## Main features as of 4.6
 
-234 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
+238 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
 
 - Kestrel desktop on zContainer's Home Screen: folders, jiggle editing, dock, App Library,
   Kestrel widgets and a custom widget maker, page-turn effects (10, Cylinder-style).

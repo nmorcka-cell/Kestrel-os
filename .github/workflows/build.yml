@@ -100,6 +100,7 @@ jobs:
         run: |
           unzip -l KestrelOS.ipa | grep -E "Payload/LiveContainer.app/(Info.plist|LiveContainer)$"
           unzip -l KestrelOS.ipa | grep -q "Frameworks/LiveContainerSwiftUI.framework/LiveContainerSwiftUI$"
+          test "$(unzip -l KestrelOS-1AppID.ipa | grep -c 'LiveContainerSwiftUI.framework/KArt-')" -eq 50
           /usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" Payload/LiveContainer.app/Info.plist
           codesign -d --entitlements - Payload/LiveContainer.app 2>/dev/null | grep -c "app.reiko.zcontainer.shared" || true
           echo "Layout OK"
@@ -122,6 +123,6 @@ jobs:
           gh release create "$TAG" KestrelOS.ipa KestrelOS-1AppID.ipa \
             --repo "${{ github.repository }}" \
             --target "$(git rev-parse HEAD)" \
-            --title "Kestrel OS 4.5 (build ${{ github.run_number }})" \
+            --title "Kestrel OS 4.6 (build ${{ github.run_number }})" \
             --notes-file RELEASE_NOTES.md \
             --latest
