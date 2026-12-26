@@ -268,6 +268,8 @@ final class OSState: ObservableObject {
 
     // Overlays
     @Published var showControlCenter = false
+    /// Opens Control Center ready to edit, from Settings.
+    var editControlCenter = false
     @Published var showNotificationCenter = false
     @Published var showSearch = false
     @Published var showAppLibrary = false

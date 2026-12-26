@@ -187,8 +187,6 @@ struct KSettingsDetail: View {
     @AppStorage(SettingsKey.menuBar) private var menuBar = true
     @AppStorage(SettingsKey.searchEngine) private var engine = 0
     @AppStorage("os.lockAtLaunch") private var lockAtLaunch = true
-    @State private var controls = KControlCenterLayout.load()
-    @State private var editingControls = false
     @State private var confirmReset = false
     @State private var hiddenIcons = KestrelHomeApps.hidden
 
@@ -373,15 +371,13 @@ struct KSettingsDetail: View {
 
     @ViewBuilder private var controlCenter: some View {
         Section {
-            ForEach(controls) { control in
-                Label(control.name, systemImage: control.symbol)
+            Button("Edit Control Center", systemImage: "slider.horizontal.3") {
+                os.editControlCenter = true
+                os.toggleControlCenter(true)
             }
-            Button("Edit Controls") { editingControls = true }
+            Button("Reset Control Center", systemImage: "arrow.counterclockwise") { KControlCenterStore.shared.reset() }
         } footer: {
-            Text("Swipe down from the top right corner to open Control Center.")
-        }
-        .sheet(isPresented: $editingControls, onDismiss: { controls = KControlCenterLayout.load() }) {
-            KControlEditor(controls: $controls)
+            Text("Swipe down from the top right corner to open Control Center. Press and hold a control there to move, resize, add or remove controls, and swipe sideways for more pages.")
         }
     }
 
