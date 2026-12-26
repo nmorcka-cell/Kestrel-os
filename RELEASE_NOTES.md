@@ -1,3 +1,11 @@
+Kestrel OS 4.3.2: bug fixes.
+
+- With the home bar line or Off picked, the round button no longer pops back every time you touch the screen. A three-finger tap still brings it back.
+- The home bar line now only takes touches in the thin strip at the very bottom, so tab bars and buttons near the bottom of apps work again.
+- Opening Toolbox no longer asks to paste every time. Clipboard History saves only when you tap Save.
+- The Focus Timer counts down steadily instead of speeding up after you change a setting.
+- A damaged custom widget setting can no longer crash the widget editor.
+
 Kestrel OS 4.3.1: Software Update and weekly automatic updates, plus everything in 4.3.
 
 **Software Update (new in 4.3.1).** Every Monday GitHub checks zContainer for new code, builds Kestrel OS with it and posts a new version only if the build works. In Settings > Software Update, paste a read-only GitHub token once (the steps are on that page), then check, download and install new versions with SideStore.

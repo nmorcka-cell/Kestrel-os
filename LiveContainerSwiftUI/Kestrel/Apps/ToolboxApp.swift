@@ -92,7 +92,6 @@ struct KToolboxApp: View {
         }
         .onAppear {
             if let payload, let match = KTool(rawValue: payload) { tool = match }
-            KClipboardWatcher.shared.capture()
         }
     }
 }
@@ -370,7 +369,7 @@ struct KFocusTimer: View {
     @State private var remaining = 25 * 60
     @State private var running = false
     @State private var onBreak = false
-    private let tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    @State private var tick = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     var body: some View {
         VStack(spacing: 20) {
@@ -679,7 +678,7 @@ struct KClipboardTool: View {
                 Button("Save What's on the Clipboard") { watcher.capture() }
                 if !watcher.items.isEmpty { Button("Clear History", role: .destructive) { watcher.clear() } }
             } footer: {
-                Text("Kestrel saves text you copied when you open Toolbox or tap Save. Your iPad may ask to allow pasting. Up to 50 items stay on this iPad.")
+                Text("Tap Save to keep what you copied. Your iPad may ask to allow pasting. Up to 50 items stay on this iPad.")
             }
             Section("History") {
                 ForEach(watcher.items, id: \.self) { item in

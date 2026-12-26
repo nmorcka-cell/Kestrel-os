@@ -176,8 +176,11 @@ struct KCustomWidgetEditor: View {
         self.id = id
         let c = KCustomWidgetConfig.load(id)
         _config = State(initialValue: c)
-        _a = State(initialValue: Color(red: c.colorA[0], green: c.colorA[1], blue: c.colorA[2]))
-        _b = State(initialValue: Color(red: c.colorB[0], green: c.colorB[1], blue: c.colorB[2]))
+        func color(_ v: [Double], _ fallback: Color) -> Color {
+            v.count == 3 ? Color(red: v[0], green: v[1], blue: v[2]) : fallback
+        }
+        _a = State(initialValue: color(c.colorA, .blue))
+        _b = State(initialValue: color(c.colorB, .pink))
         _photo = State(initialValue: UIImage(contentsOfFile: KCustomWidgetConfig.photoURL(id).path))
     }
 

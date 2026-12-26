@@ -18,6 +18,8 @@ NS_ASSUME_NONNULL_BEGIN
 // background when neither loads), as it closes to go back to zContainer,
 // and calls `completion` once the screen is covered.
 - (void)showButton;
+// Kestrel OS: brings the round button back even when the picked style hides it.
+- (void)forceShowButton;
 - (void)fadeOutWithCompletion:(void (^)(void))completion;
 
 // Takes the black cover away again, when zContainer didn't open after all.

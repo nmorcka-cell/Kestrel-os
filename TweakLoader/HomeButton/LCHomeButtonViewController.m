@@ -72,6 +72,8 @@ static const CGFloat LCHomeButtonFlingCarry = 0.12;
 @property (nonatomic) NSUInteger barGeneration;
 // Kestrel OS 4.3: Kestrel Island, a pill at the top of the app.
 @property (nonatomic, nullable) UIView *island;
+// The picked style hides the round button until a three-finger tap.
+@property (nonatomic) BOOL buttonSuppressed;
 @end
 
 @implementation LCHomeButtonViewController
@@ -104,9 +106,11 @@ static const CGFloat LCHomeButtonFlingCarry = 0.12;
     if (LCKestrelHomeBarStyle() == 2) {
         // Off: nothing shows until a three-finger tap brings the button.
         button.hidden = YES;
+        self.buttonSuppressed = YES;
     }
     if (LCKestrelHomeBarStyle() == 0) {
         button.hidden = YES;
+        self.buttonSuppressed = YES;
         button.userInteractionEnabled = NO;
         UIView *strip = [[UIView alloc] initWithFrame:CGRectZero];
         strip.backgroundColor = UIColor.clearColor;
@@ -201,11 +205,13 @@ static NSInteger LCKestrelHomeBarStyle(void) {
         return;
     }
     CGRect bounds = self.view.bounds;
-    CGFloat width = MIN(260, bounds.size.width * 0.5);
-    CGFloat height = 30;
+    // Kestrel OS 4.3.2: only the very bottom strip (where the system's own
+    // home indicator sits) takes touches, so tab bars above it stay tappable.
+    CGFloat width = MIN(220, bounds.size.width * 0.4);
+    CGFloat height = 20;
     self.barStrip.frame = CGRectMake((bounds.size.width - width) / 2, bounds.size.height - height, width, height);
-    CGFloat lineWidth = MIN(150, width * 0.7);
-    self.barLine.frame = CGRectMake((width - lineWidth) / 2, height - 12, lineWidth, 5);
+    CGFloat lineWidth = MIN(140, width * 0.7);
+    self.barLine.frame = CGRectMake((width - lineWidth) / 2, height - 10, lineWidth, 5);
 }
 
 - (void)barDragged:(UIPanGestureRecognizer *)pan {
@@ -458,13 +464,21 @@ static NSInteger LCKestrelHomeBarStyle(void) {
 // Brings the button back after it hid itself, and starts its hide
 // countdown again. Called when a touch lands anywhere on screen.
 - (void)showButton {
-    if (self.cover) {
+    if (self.cover || self.buttonSuppressed) {
+        // Kestrel OS 4.3.2: an ordinary touch no longer brings back a
+        // button that the home bar line or Off style hides.
         return;
     }
     self.button.hidden = NO;
     self.button.userInteractionEnabled = YES;
     [self brighten];
     [self dimSoon];
+}
+
+// The three-finger tap: always brings the round button back.
+- (void)forceShowButton {
+    self.buttonSuppressed = NO;
+    [self showButton];
 }
 
 #pragma mark Going back to zContainer

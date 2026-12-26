@@ -141,7 +141,7 @@ static void LCHomeButtonSendEvent(UIApplication *app, SEL cmd, UIEvent *event) {
             [self showInScene:target];
         }
     }
-    [self.buttonController showButton];
+    [self.buttonController forceShowButton];
 }
 
 static void LCHomeButtonCloseAllAck(CFNotificationCenterRef center, void *observer,
