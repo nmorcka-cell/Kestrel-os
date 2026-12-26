@@ -6,7 +6,7 @@ import Charts
 enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
     case general, display, wallpaper, homeScreen, lockScreen, controlCenter
     case notifications, focus, screenTime, battery, sounds, multitasking
-    case accessibility, search, apps, appManager, jit, privacy, about
+    case accessibility, search, apps, appManager, jit, theming, container, privacy, about
 
     var id: String { rawValue }
 
@@ -29,6 +29,8 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .apps: return "Apps & Signing"
         case .appManager: return "App Manager"
         case .jit: return "JIT"
+        case .theming: return "Kestrel Studio (Themes)"
+        case .container: return "Container & Advanced"
         case .privacy: return "Privacy & Security"
         case .about: return "About"
         }
@@ -53,6 +55,8 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .apps: return "signature"
         case .appManager: return "square.stack.3d.up.fill"
         case .jit: return "bolt.fill"
+        case .theming: return "paintpalette.fill"
+        case .container: return "shippingbox.fill"
         case .privacy: return "hand.raised.fill"
         case .about: return "info.circle"
         }
@@ -74,6 +78,8 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .apps: return .purple
         case .appManager: return .teal
         case .jit: return .yellow
+        case .theming: return .pink
+        case .container: return .brown
         }
     }
 }
@@ -97,7 +103,7 @@ struct SettingsApp: View {
                         KestrelLogo(size: 54)
                         VStack(alignment: .leading) {
                             Text(deviceName).font(.title3.weight(.semibold))
-                            Text("Kestrel OS 4.1").font(.subheadline).foregroundStyle(.secondary)
+                            Text("Kestrel OS 4.2").font(.subheadline).foregroundStyle(.secondary)
                         }
                     }
                     .tag(KSettingsPage.about)
@@ -133,6 +139,8 @@ struct SettingsApp: View {
             case "focus": page = .focus
             case "jit": page = .jit
             case "apps": page = .appManager
+            case "themes": page = .theming
+            case "container": page = .container
             case "exit": page = .multitasking
             default: break
             }
@@ -196,6 +204,17 @@ struct KSettingsDetail: View {
                 }
             case .appManager: KAppManagerPage()
             case .jit: KJITPage()
+            case .theming: KStudioPage()
+            case .container:
+                Section {
+                    NavigationLink {
+                        SettingsView()
+                    } label: {
+                        Label("Container Settings", systemImage: "gearshape.2")
+                    }
+                } footer: {
+                    Text("Signing, multitasking, tweaks, data folders and the other options from zContainer, the engine that runs your apps.")
+                }
             case .privacy: privacy
             }
         }
@@ -207,7 +226,7 @@ struct KSettingsDetail: View {
     @ViewBuilder private var about: some View {
         Section {
             HStack { Text("Name"); Spacer(); TextField("Name", text: $deviceName).multilineTextAlignment(.trailing) }
-            row("Software", "Kestrel OS 4.1")
+            row("Software", "Kestrel OS 4.2")
             row("Runs on", "\(UIDevice.current.systemName) \(UIDevice.current.systemVersion)")
             row("Model", UIDevice.current.model)
             row("Battery", "\(battery.percent)%")

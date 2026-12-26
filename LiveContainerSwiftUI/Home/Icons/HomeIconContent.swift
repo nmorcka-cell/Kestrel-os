@@ -42,6 +42,12 @@ struct HomeIconContent: View {
             case .app:
                 if let app {
                     HomeAppIcon(app: app, metrics: metrics, showsLabel: showsLabel, darkModeIcon: darkModeIcon, zoomSource: zoomSource)
+                        .overlay(alignment: .top) {
+                            // Kestrel Studio: an icon pack's picture for this app.
+                            if #available(iOS 26.0, *) {
+                                KStudioGuestIcon(bundleID: app.appInfo.bundleIdentifier() ?? "", size: metrics.iconSize)
+                            }
+                        }
                 }
             case .folder(let id):
                 HomeFolderIcon(folder: model.displayedLayout.folders[id], metrics: metrics, showsLabel: showsLabel, darkModeIcon: darkModeIcon)

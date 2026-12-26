@@ -2,6 +2,9 @@
 #import "LCHomeButtonViewController.h"
 #import "LCHomeButtonPlacement.h"
 #import "LCHomeButtonView.h"
+#import "../../LiveContainer/utils.h"
+
+static NSInteger LCKestrelHomeBarStyle(void);
 #import <objc/message.h>
 #include <fcntl.h>
 #include <stdlib.h>
@@ -61,6 +64,11 @@ static const CGFloat LCHomeButtonFlingCarry = 0.12;
 @property (nonatomic) CGPoint dragOffset;
 // Counts touches, so a dimming planned before the last touch doesn't happen.
 @property (nonatomic) NSUInteger dimmingGeneration;
+// Kestrel OS: the home bar line that replaces the floating button.
+@property (nonatomic, nullable) UIView *barStrip;
+@property (nonatomic, nullable) UIView *barLine;
+@property (nonatomic) BOOL barHeld;
+@property (nonatomic) NSUInteger barGeneration;
 @end
 
 @implementation LCHomeButtonViewController
@@ -85,6 +93,97 @@ static const CGFloat LCHomeButtonFlingCarry = 0.12;
     [button addGestureRecognizer:longPress];
     [self.view addSubview:button];
     self.button = button;
+
+    // Kestrel OS: by default a home bar line at the bottom takes the
+    // button's place. Swipe up on it to go home, swipe up and hold for
+    // the app switcher. Settings can bring the round button back or turn
+    // both off (a three-finger tap still brings them back).
+    if (LCKestrelHomeBarStyle() == 2) {
+        // Off: nothing shows until a three-finger tap brings the button.
+        button.hidden = YES;
+    }
+    if (LCKestrelHomeBarStyle() == 0) {
+        button.hidden = YES;
+        button.userInteractionEnabled = NO;
+        UIView *strip = [[UIView alloc] initWithFrame:CGRectZero];
+        strip.backgroundColor = UIColor.clearColor;
+        UIView *line = [[UIView alloc] initWithFrame:CGRectZero];
+        line.backgroundColor = [UIColor colorWithWhite:1 alpha:0.85];
+        line.layer.cornerRadius = 2.5;
+        line.layer.shadowColor = UIColor.blackColor.CGColor;
+        line.layer.shadowOpacity = 0.35;
+        line.layer.shadowRadius = 2;
+        line.layer.shadowOffset = CGSizeZero;
+        line.userInteractionEnabled = NO;
+        [strip addSubview:line];
+        [strip addGestureRecognizer:[[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(barDragged:)]];
+        [self.view addSubview:strip];
+        self.barStrip = strip;
+        self.barLine = line;
+    }
+}
+
+static NSInteger LCKestrelHomeBarStyle(void) {
+    id value = [NSUserDefaults.lcSharedDefaults objectForKey:@"KestrelHomeBarStyle"];
+    return value ? [value integerValue] : 0;
+}
+
+- (void)layoutBar {
+    if (!self.barStrip) {
+        return;
+    }
+    CGRect bounds = self.view.bounds;
+    CGFloat width = MIN(260, bounds.size.width * 0.5);
+    CGFloat height = 30;
+    self.barStrip.frame = CGRectMake((bounds.size.width - width) / 2, bounds.size.height - height, width, height);
+    CGFloat lineWidth = MIN(150, width * 0.7);
+    self.barLine.frame = CGRectMake((width - lineWidth) / 2, height - 12, lineWidth, 5);
+}
+
+- (void)barDragged:(UIPanGestureRecognizer *)pan {
+    CGPoint move = [pan translationInView:self.view];
+    CGFloat up = MAX(0, -move.y);
+    switch (pan.state) {
+        case UIGestureRecognizerStateBegan: {
+            self.barHeld = NO;
+            NSUInteger generation = ++self.barGeneration;
+            __weak __typeof__(self) weakSelf = self;
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.55 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                __typeof__(self) controller = weakSelf;
+                if (!controller || controller.barGeneration != generation) return;
+                UIPanGestureRecognizer *still = pan;
+                if (still.state == UIGestureRecognizerStateChanged && -[still translationInView:controller.view].y > 40) {
+                    controller.barHeld = YES;
+                    [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium] impactOccurred];
+                }
+            });
+            break;
+        }
+        case UIGestureRecognizerStateChanged:
+            self.barLine.transform = CGAffineTransformMakeTranslation(0, -MIN(up, 60) * 0.5);
+            break;
+        case UIGestureRecognizerStateEnded: {
+            self.barGeneration += 1;
+            CGFloat speed = -[pan velocityInView:self.view].y;
+            [UIView animateWithDuration:0.25 animations:^{ self.barLine.transform = CGAffineTransformIdentity; }];
+            if (self.barHeld && up > 40) {
+                if (self.doublePressHandler) self.doublePressHandler();
+            } else if (up > 70 || (up > 25 && speed > 600)) {
+                [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
+                if (self.pressHandler) self.pressHandler();
+            }
+            self.barHeld = NO;
+            break;
+        }
+        case UIGestureRecognizerStateCancelled:
+        case UIGestureRecognizerStateFailed:
+            self.barGeneration += 1;
+            self.barHeld = NO;
+            [UIView animateWithDuration:0.25 animations:^{ self.barLine.transform = CGAffineTransformIdentity; }];
+            break;
+        default:
+            break;
+    }
 }
 
 - (void)viewDidAppear:(BOOL)animated {
@@ -107,6 +206,7 @@ static const CGFloat LCHomeButtonFlingCarry = 0.12;
     if (!self.isDragging) {
         self.button.center = [self.currentPlacement centerInArea:self.restingArea];
     }
+    [self layoutBar];
 }
 
 // Turning an iPad all the way round keeps the view's size, so it isn't laid
@@ -291,6 +391,7 @@ static const CGFloat LCHomeButtonFlingCarry = 0.12;
         return;
     }
     self.button.hidden = NO;
+    self.button.userInteractionEnabled = YES;
     [self brighten];
     [self dimSoon];
 }

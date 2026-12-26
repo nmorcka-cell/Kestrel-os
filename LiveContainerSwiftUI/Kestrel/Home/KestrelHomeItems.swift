@@ -104,7 +104,7 @@ struct KestrelHomeIcon: View {
                     KestrelIconBadge(id: id)
                         .offset(x: 9, y: -9)
                 }
-            if showsLabel {
+            if showsLabel && !UserDefaults.standard.bool(forKey: KStudio.labelsKey) {
                 HomeIconLabel(title: KestrelHomeApps.title(id))
             }
         }

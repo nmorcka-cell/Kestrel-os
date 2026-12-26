@@ -631,7 +631,10 @@ struct HomeLayout: Codable, Equatable, Sendable {
             switch item {
             case .app(let key):
                 shown.contains(key) && placed.insert(item).inserted
-            case .settings, .sourcebox:
+            case .settings:
+                // Kestrel OS: one Settings app; zContainer's options live inside it.
+                !KestrelHomeApps.isEnabled && placed.insert(item).inserted
+            case .sourcebox:
                 placed.insert(item).inserted
             case .sidestore:
                 ZCSideStoreSupport.isAvailable && placed.insert(item).inserted
@@ -645,7 +648,9 @@ struct HomeLayout: Codable, Equatable, Sendable {
             switch item {
             case .app(let key):
                 return shown.contains(key) && placed.insert(item).inserted
-            case .settings, .sourcebox:
+            case .settings:
+                return !KestrelHomeApps.isEnabled && placed.insert(item).inserted
+            case .sourcebox:
                 return placed.insert(item).inserted
             case .sidestore:
                 return ZCSideStoreSupport.isAvailable && placed.insert(item).inserted
@@ -706,7 +711,7 @@ struct HomeLayout: Codable, Equatable, Sendable {
         }
 
         removeEmptyPages()
-        if !placed.contains(.settings) {
+        if !placed.contains(.settings) && !KestrelHomeApps.isEnabled {
             if dock.count < Self.dockCapacity {
                 dock.append(.settings)
             } else {

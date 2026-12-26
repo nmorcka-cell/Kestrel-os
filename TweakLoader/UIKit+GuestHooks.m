@@ -657,7 +657,14 @@ static LCControlAppURLHandling LCHandleControlAppURL(NSURL *url, NSString** modi
     }
 
     if([urlHost isEqualToString:@"install"]) {
-        LCShowAlert(@"lc.guestTweak.restartToInstall".loc);
+        // Kestrel OS: a store running inside Kestrel (like SourceBox) asked
+        // to install an app. Leave the link for Kestrel's Home Screen and go
+        // back to it, so the install runs there and the app shows up.
+        [NSUserDefaults.lcSharedDefaults setObject:url.absoluteString forKey:@"KestrelPendingInstallURL"];
+        [NSUserDefaults.lcSharedDefaults synchronize];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [LCSharedUtils relaunchHostProcess];
+        });
         return LCControlAppURLHandlingStop;
     }
 

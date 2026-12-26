@@ -19,6 +19,15 @@ enum KExitButton {
         }
     }
 
+    /// 0 home bar line, 1 round button, 2 off. TweakLoader reads it.
+    static var style: Int {
+        get { (LCUtils.appGroupUserDefault.object(forKey: "KestrelHomeBarStyle") as? Int) ?? 0 }
+        set {
+            LCUtils.appGroupUserDefault.set(newValue, forKey: "KestrelHomeBarStyle")
+            isOn = true
+        }
+    }
+
     /// Turns the button back on for every app that had it hidden.
     static func showInEveryApp() {
         let model = DataManager.shared.model
@@ -30,26 +39,29 @@ enum KExitButton {
 
 @available(iOS 26.0, *)
 struct KExitButtonSection: View {
-    @State private var isOn = KExitButton.isOn
+    @State private var style = KExitButton.style
     @State private var restored = false
 
     var body: some View {
         Section {
-            Toggle("Exit Button in Apps", isOn: Binding(get: { isOn }, set: { on in
-                isOn = on
-                KExitButton.isOn = on
-            }))
+            Picker("In Running Apps", selection: Binding(get: { style }, set: { value in
+                style = value
+                KExitButton.style = value
+            })) {
+                Text("Home Bar Line").tag(0)
+                Text("Round Button").tag(1)
+                Text("Off").tag(2)
+            }
             Button {
                 KExitButton.isOn = true
-                isOn = true
                 restored = true
             } label: {
-                Label(restored ? "Exit button is back in every app" : "Show the Exit Button in Every App", systemImage: "circle.circle")
+                Label(restored ? "Turned on in every app" : "Turn On in Every App", systemImage: "rectangle.bottomhalf.inset.filled")
             }
         } header: {
-            Text("Exit Button")
+            Text("Going Home")
         } footer: {
-            Text("The exit button floats over apps you open. Tap it to go home, hold it to close every app, double-tap it to switch apps. It fades when you leave it alone and never disappears. If you turned it off or can't see it, tap the screen with three fingers at once inside the app and it comes back. You can also turn it on from Control Center.")
+            Text("Home Bar Line: swipe up on the line at the bottom of an app to go home, or swipe up and hold to switch apps. Round Button: tap to go home, hold to close every app, double-tap to switch apps. Off: nothing shows. Whatever you pick, a three-finger tap inside an app brings the round button back, and Control Center has an Exit Button control. Reopen an app after changing this.")
         }
     }
 }
@@ -307,7 +319,11 @@ struct KJITPage: View {
                     if !ZCJITModule.isAvailable { _ = ZCJITModule.restore() }
                     if ZCJITModule.isDisabled { _ = ZCJITModule.setEnabled(true) }
                     available = ZCJITModule.isAvailable
-                    if available { enabler = .BuiltIn } else { message = "The built-in JIT module couldn't be turned on. Try restarting Kestrel OS." }
+                    if available {
+                        enabler = .BuiltIn
+                    } else {
+                        message = "Built-in JIT couldn't turn on. Step that failed: installing the JIT module. " + (ZCJITModule.lastError ?? "The module file wasn't found after restoring it.")
+                    }
                 } else {
                     enabler = .Zeus
                 }
@@ -375,7 +391,7 @@ struct KJITPage: View {
         case .downloadingDDI: return "Downloading developer files"
         case .attaching: return "Turning on JIT…"
         case .attached: return "JIT is on"
-        case .failed: return "Didn't work"
+        case .failed(let reason, _): return "Didn't work: \(reason)"
         }
     }
 

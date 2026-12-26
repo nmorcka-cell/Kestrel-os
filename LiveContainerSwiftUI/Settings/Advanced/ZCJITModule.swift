@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (find the bundled JIT module, report errors).
 //
 //  ZCJITModule.swift
 //  LiveContainerSwiftUI
@@ -65,6 +66,8 @@ final class ZCJITStatus: ObservableObject {
 
 enum ZCJITModule {
     static let seededKey = "ZCJITModuleSeeded"
+    /// Kestrel OS: why the last restore or toggle failed, for the JIT page.
+    nonisolated(unsafe) static var lastError: String?
 
     static var moduleURL: URL {
         LCPath.stikJITPath.appendingPathComponent("ZCJIT.framework")
@@ -295,6 +298,7 @@ enum ZCJITModule {
             return true
         } catch {
             LCUtils.zcLog("[ZC] JITBuiltin toggle failed: \(error.localizedDescription)")
+            lastError = "Switching the JIT module failed: \(error.localizedDescription)"
             return false
         }
     }
@@ -315,6 +319,7 @@ enum ZCJITModule {
                 return true
             } catch {
                 LCUtils.zcLog("[ZC] JITBuiltin restore failed: \(error.localizedDescription)")
+                lastError = "Turning the JIT module back on failed: \(error.localizedDescription)"
                 return false
             }
         }
@@ -370,9 +375,14 @@ enum ZCJITModule {
         // Frameworks/, not the bundle root (2.0.0.21): install
         // signing gives the bundled copy the host team there,
         // which is what the spawner's fallback loads.
-        let bundled = Bundle.main.bundleURL.appendingPathComponent("Frameworks/ZCJIT.framework")
+        // Kestrel OS: the build puts the seed at the bundle root.
+        var bundled = Bundle.main.bundleURL.appendingPathComponent("Frameworks/ZCJIT.framework")
+        if !fm.fileExists(atPath: bundled.path) {
+            bundled = Bundle.main.bundleURL.appendingPathComponent("ZCJIT.framework")
+        }
         guard fm.fileExists(atPath: bundled.path) else {
             LCUtils.zcLog("[ZC] JITBuiltin seed: bundled module missing, skipped")
+            lastError = "This copy of Kestrel OS has no built-in JIT module inside it."
             return false
         }
         do {
@@ -386,6 +396,7 @@ enum ZCJITModule {
             return true
         } catch {
             LCUtils.zcLog("[ZC] JITBuiltin seed failed: \(error.localizedDescription)")
+            lastError = "Copying the JIT module failed: \(error.localizedDescription)"
             return false
         }
     }

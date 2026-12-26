@@ -30,6 +30,9 @@ enum IconStyle: Int, CaseIterable, Identifiable {
     case dark = 1
     case clear = 2
     case tinted = 3
+    case outline = 4
+    case mono = 5
+    case classic = 6
 
     var id: Int { rawValue }
 
@@ -39,6 +42,9 @@ enum IconStyle: Int, CaseIterable, Identifiable {
         case .dark: return "Dark"
         case .clear: return "Clear"
         case .tinted: return "Tinted"
+        case .outline: return "Light"
+        case .mono: return "Mono"
+        case .classic: return "Gradient"
         }
     }
 }

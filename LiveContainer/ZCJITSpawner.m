@@ -1,3 +1,4 @@
+//  Modified for Kestrel OS on 2026-12-26 (find the bundled JIT module at the bundle root).
 //
 //  ZCJITSpawner.m
 //  LiveContainer
@@ -91,7 +92,13 @@ static NSString *ZCJITBundledModulePath(void) {
     if ([bundlePath hasSuffix:@".appex"]) {
         bundlePath = bundlePath.stringByDeletingLastPathComponent.stringByDeletingLastPathComponent;
     }
-    return [bundlePath stringByAppendingPathComponent:@"Frameworks/ZCJIT.framework"];
+    // Kestrel OS: the build copies the seed to the bundle root, so look
+    // there when Frameworks/ has no copy.
+    NSString *inFrameworks = [bundlePath stringByAppendingPathComponent:@"Frameworks/ZCJIT.framework"];
+    if ([NSFileManager.defaultManager fileExistsAtPath:inFrameworks]) {
+        return inFrameworks;
+    }
+    return [bundlePath stringByAppendingPathComponent:@"ZCJIT.framework"];
 }
 
 // The signing team of a Mach-O file, for the payload log.

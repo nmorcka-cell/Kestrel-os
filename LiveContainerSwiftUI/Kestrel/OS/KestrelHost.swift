@@ -149,15 +149,30 @@ enum KestrelLaunchGuard {
 /// zContainer's Home Screen with Kestrel OS's layer on top.
 @available(iOS 26.0, *)
 struct KestrelDesktopHost: View {
+    /// Installs a link a store left while it ran inside Kestrel.
+    private func runPendingInstall() {
+        let defaults = LCUtils.appGroupUserDefault
+        guard let text = defaults.string(forKey: "KestrelPendingInstallURL") else { return }
+        defaults.removeObject(forKey: "KestrelPendingInstallURL")
+        guard let url = URL(string: text), let link = AppLink(url: url) else { return }
+        let coordinator = launcher
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            coordinator.handle(link)
+        }
+    }
+
     @ObservedObject private var bridge = KestrelBridge.shared
     @Environment(HomeScreenModel.self) private var home
     @Environment(WallpaperStore.self) private var wallpaperStore
+    @Environment(AppLaunchCoordinator.self) private var launcher
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
             AppRootView()
                 .accessibilityHidden(!bridge.showContainer)
             OSRootView()
+                .modifier(KStudioFont())
         }
         .sheet(item: $bridge.editingCustomWidget) { item in
             KCustomWidgetEditor(id: item.id)
@@ -183,6 +198,11 @@ struct KestrelDesktopHost: View {
             }
             HostHomeButtonController.shared.refreshSurface()
             KAudio.configure()
+            KStudio.registerAll()
+            runPendingInstall()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { runPendingInstall() }
         }
     }
 }
