@@ -49,16 +49,15 @@ struct KSignDashboard: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                    hero
-                    if !queue.pending.isEmpty { KSignQueueCard() }
-                    tiles
-                    if !issues.isEmpty { issueCard }
-                    if !queue.history.isEmpty { recent }
-                }
-                .frame(maxWidth: 900)
-                .padding(20)
-                .frame(maxWidth: .infinity)
+                hero
+                if !queue.pending.isEmpty { KSignQueueCard() }
+                tiles
+                if !issues.isEmpty { issueCard }
+                if !queue.history.isEmpty { recent }
             }
+            .frame(maxWidth: 900)
+            .padding(20)
+            .frame(maxWidth: .infinity)
         }
         .navigationTitle("Kestrel Sign")
         .task(id: "\(library.items.count)-\(shared.apps.count)") { storage = await KSignStorage.measure() }
