@@ -178,7 +178,9 @@ struct KSettingsDetail: View {
             case .focus: focus
             case .screenTime: screenTime
             case .battery: batteryPage
-            case .sounds: Section { Toggle("Haptic taps", isOn: $haptics) } footer: { Text("Light taps when you press buttons, change controls and get banners.") }
+            case .sounds:
+                KSoundSection()
+                Section { Toggle("Haptic taps", isOn: $haptics) } footer: { Text("Light taps when you press buttons, change controls and get banners.") }
             case .multitasking: multitasking
             case .accessibility: accessibility
             case .search: searchPage

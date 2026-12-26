@@ -182,6 +182,7 @@ struct KestrelDesktopHost: View {
                 }
             }
             HostHomeButtonController.shared.refreshSurface()
+            KAudio.configure()
         }
     }
 }

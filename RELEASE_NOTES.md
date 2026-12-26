@@ -13,5 +13,6 @@ Kestrel OS 4.1: fixes from your testing, plus a big batch of power features.
 - Install .deb and .dylib tweaks straight from Files, in Perch (From Files tab) and Settings > Apps & Signing.
 - SourceBox and other app stores that send apps to zContainer or LiveContainer now find Kestrel OS and install into it.
 - Tweak, module, JIT, update and Tendies screens are in English now.
+- Sound works in Silent Mode: apps and games that went quiet when your iPad was set to Silent now play sound, and so do videos and web pages in Kestrel. Turn it off in Settings > Sounds & Haptics if you want Silent Mode to mute them.
 
 KestrelOS-1AppID.ipa needs only one app ID (no extensions; apps open full screen instead of in windows). KestrelOS.ipa has the extensions (4 app IDs). Kestrel OS runs real .ipa apps with zContainer (https://github.com/Jonny-Zhou/zContainer) by Jonny, whose desktop comes from Zeus's zContainer, built on LiveContainer (https://github.com/LiveContainer/LiveContainer) by Duy Tran Khanh, hugeBlack and contributors. All under the GNU AGPL v3.0.

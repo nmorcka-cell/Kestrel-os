@@ -1,4 +1,6 @@
+//  Modified for Kestrel OS on 2026-12-26 (sound plays in Silent Mode).
 @import UIKit;
+@import AVFAudio;
 #import "LCSharedUtils.h"
 #import "UIKitPrivate.h"
 #import "../LiveContainer/utils.h"
@@ -24,9 +26,63 @@ static void LCPostWindowTouched(void) {
     notify_post(name);
 }
 
+// Kestrel OS: apps that use the "ambient" sound categories go quiet when the
+// iPad is in Silent Mode, which reads as "no sound at all". Unless the person
+// turns it off in Kestrel Settings > Sounds, those categories play as
+// Playback (mixing with others where the app asked to mix).
+static BOOL KestrelAudioIgnoresSilent(void) {
+    id value = [NSUserDefaults.lcSharedDefaults objectForKey:@"KestrelAudioIgnoresSilent"];
+    return value ? [value boolValue] : YES;
+}
+
+static AVAudioSessionCategoryOptions KestrelAudioOptions(AVAudioSessionCategory category, AVAudioSessionCategoryOptions options) {
+    if ([category isEqualToString:AVAudioSessionCategoryAmbient]) {
+        return options | AVAudioSessionCategoryOptionMixWithOthers;
+    }
+    return options;
+}
+
+static AVAudioSessionCategory KestrelAudioCategory(AVAudioSessionCategory category) {
+    if (KestrelAudioIgnoresSilent() &&
+        ([category isEqualToString:AVAudioSessionCategoryAmbient] || [category isEqualToString:AVAudioSessionCategorySoloAmbient])) {
+        return AVAudioSessionCategoryPlayback;
+    }
+    return category;
+}
+
+@implementation AVAudioSession (KestrelAudio)
+- (BOOL)kestrel_setCategory:(AVAudioSessionCategory)category error:(NSError **)outError {
+    if (KestrelAudioIgnoresSilent() && ![KestrelAudioCategory(category) isEqualToString:category]) {
+        return [self kestrel_setCategory:AVAudioSessionCategoryPlayback withOptions:KestrelAudioOptions(category, 0) error:outError];
+    }
+    return [self kestrel_setCategory:category error:outError];
+}
+- (BOOL)kestrel_setCategory:(AVAudioSessionCategory)category withOptions:(AVAudioSessionCategoryOptions)options error:(NSError **)outError {
+    AVAudioSessionCategory mapped = KestrelAudioCategory(category);
+    AVAudioSessionCategoryOptions mappedOptions = [mapped isEqualToString:category] ? options : KestrelAudioOptions(category, options);
+    return [self kestrel_setCategory:mapped withOptions:mappedOptions error:outError];
+}
+- (BOOL)kestrel_setCategory:(AVAudioSessionCategory)category mode:(AVAudioSessionMode)mode options:(AVAudioSessionCategoryOptions)options error:(NSError **)outError {
+    AVAudioSessionCategory mapped = KestrelAudioCategory(category);
+    AVAudioSessionCategoryOptions mappedOptions = [mapped isEqualToString:category] ? options : KestrelAudioOptions(category, options);
+    return [self kestrel_setCategory:mapped mode:mode options:mappedOptions error:outError];
+}
+@end
+
+static void KestrelAudioInit(void) {
+    swizzle(AVAudioSession.class, @selector(setCategory:withOptions:error:), @selector(kestrel_setCategory:withOptions:error:));
+    swizzle(AVAudioSession.class, @selector(setCategory:mode:options:error:), @selector(kestrel_setCategory:mode:options:error:));
+    swizzle(AVAudioSession.class, @selector(setCategory:error:), @selector(kestrel_setCategory:error:));
+    if (KestrelAudioIgnoresSilent()) {
+        // The default category (Solo Ambient) is silenced by Silent Mode.
+        [AVAudioSession.sharedInstance setCategory:AVAudioSessionCategoryPlayback withOptions:AVAudioSessionCategoryOptionMixWithOthers error:nil];
+    }
+}
+
 __attribute__((constructor))
 static void UIKitGuestHooksInit() {
     if(!NSUserDefaults.lcGuestAppId) return;
+    KestrelAudioInit();
     swizzle(UIApplication.class, @selector(_applicationOpenURLAction:payload:origin:), @selector(hook__applicationOpenURLAction:payload:origin:));
     swizzle(UIApplication.class, @selector(_connectUISceneFromFBSScene:transitionContext:), @selector(hook__connectUISceneFromFBSScene:transitionContext:));
     swizzle(UIApplication.class, @selector(openURL:options:completionHandler:), @selector(hook_openURL:options:completionHandler:));

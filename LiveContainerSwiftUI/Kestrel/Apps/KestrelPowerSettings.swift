@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import AVFAudio
 
 // MARK: - Exit button
 
@@ -405,6 +406,52 @@ struct KJITPage: View {
             downloading = false
             refresh()
             if !ddiReady { message = "The download didn't finish. Check your internet connection and try again." }
+        }
+    }
+}
+
+// MARK: - Sound
+
+/// Sound in Kestrel OS and in apps it runs. The ambient sound categories go
+/// quiet in Silent Mode, so by default Kestrel plays them as Playback.
+enum KAudio {
+    static let key = "KestrelAudioIgnoresSilent"
+
+    static var ignoresSilentMode: Bool {
+        get { (LCUtils.appGroupUserDefault.object(forKey: key) as? Bool) ?? true }
+        set {
+            LCUtils.appGroupUserDefault.set(newValue, forKey: key)
+            configure()
+        }
+    }
+
+    /// Sets Kestrel's own sound session so web pages, videos and Kestrel apps
+    /// can be heard.
+    static func configure() {
+        let session = AVAudioSession.sharedInstance()
+        if ignoresSilentMode {
+            try? session.setCategory(.playback, mode: .default, options: [.mixWithOthers])
+        } else {
+            try? session.setCategory(.ambient)
+        }
+        try? session.setActive(true)
+    }
+}
+
+@available(iOS 26.0, *)
+struct KSoundSection: View {
+    @State private var ignoresSilent = KAudio.ignoresSilentMode
+
+    var body: some View {
+        Section {
+            Toggle("Play Sound in Silent Mode", isOn: Binding(get: { ignoresSilent }, set: { on in
+                ignoresSilent = on
+                KAudio.ignoresSilentMode = on
+            }))
+        } header: {
+            Text("Sound")
+        } footer: {
+            Text("Many apps and games go quiet when your iPad is in Silent Mode. With this on, Kestrel OS and the apps it runs play sound anyway. Reopen an app after changing this. If you still hear nothing, check the volume buttons and that Silent Mode is off in your iPad's Control Center.")
         }
     }
 }
