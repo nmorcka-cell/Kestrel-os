@@ -62,6 +62,14 @@ New apps and tools
 
 Also changed, not counted: all of Kestrel's app icons are redrawn, and there are five for new apps. The home screen no longer has zContainer's newer push-in effect, particle animations or update banner.
 
+## 5.2
+
+1. An Entitlements page for each .ipa: what it asks for, and what Apple allows your account.
+2. Switches to leave out what an app asks for.
+3. Add Game Center or push notifications, for paid developer accounts.
+4. Let an app play audio, follow your location or fetch in the background.
+5. Apple's list of what only paid accounts get.
+
 ## 5.1.1
 
 No new features. Fixes for 5.1: the signer no longer lists Kestrel OS itself, because refreshing it there reported success without doing it, and only the chosen anisette server is tested when the list opens.
