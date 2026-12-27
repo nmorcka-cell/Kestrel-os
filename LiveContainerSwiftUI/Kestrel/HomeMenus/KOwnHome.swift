@@ -48,28 +48,29 @@ final class KOwnHomeStore: ObservableObject {
         // Dropped on something further along, it goes after it, as it looks.
         let place = (ids.firstIndex(of: target) ?? to) + ((from ?? .max) < to ? 1 : 0)
         ids.insert(id, at: min(place, ids.count))
-        change { $0.order = ids; $0.dock.removeAll { $0 == id } }
+        change { saved in saved.order = ids; saved.dock.removeAll { $0 == id } }
     }
 
     func dock(_ id: String, before target: String? = nil) {
-        change {
-            $0.dock.removeAll { $0 == id }
-            let place = target.flatMap { $0 == id ? nil : $0 }.flatMap { target in $0.dock.firstIndex(of: target) } ?? $0.dock.count
-            $0.dock.insert(id, at: place)
+        change { saved in
+            saved.dock.removeAll { $0 == id }
+            var place = saved.dock.count
+            if let target, let found = saved.dock.firstIndex(of: target) { place = found }
+            saved.dock.insert(id, at: place)
             // As many as fit across.
-            if $0.dock.count > 10 { $0.dock.removeLast() }
+            if saved.dock.count > 10 { saved.dock.removeLast() }
         }
     }
 
-    func undock(_ id: String) { change { $0.dock.removeAll { $0 == id } } }
-    func hide(_ id: String) { change { $0.hidden.append(id); $0.dock.removeAll { $0 == id } } }
+    func undock(_ id: String) { change { saved in saved.dock.removeAll { $0 == id } } }
+    func hide(_ id: String) { change { saved in saved.hidden.append(id); saved.dock.removeAll { $0 == id } } }
     func showAll() { change { $0.hidden = [] } }
     func sortByName() { change { $0.order = [] } }
 
     func setWidget(_ kind: String, on: Bool) {
-        change {
-            $0.widgets.removeAll { $0 == kind }
-            if on { $0.widgets.append(kind) }
+        change { saved in
+            saved.widgets.removeAll { $0 == kind }
+            if on { saved.widgets.append(kind) }
         }
     }
 }
