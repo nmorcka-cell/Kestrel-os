@@ -1,236 +1,346 @@
-"""Draws Kestrel OS's original app icons (SVG) and renders them to PNG with Chrome."""
-import math, sys, os, io
-from PIL import Image
-from playwright.sync_api import sync_playwright
+"""Draws Kestrel OS's own app icons and saves them as PNG.
 
-defs=[]
-def lg(id,*stops,x1=0,y1=0,x2=0,y2=1):
-    n=len(stops)-1
-    s=''.join(f'<stop offset="{i/n}" stop-color="{c}"/>' for i,c in enumerate(stops))
-    return f'<linearGradient id="{id}" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}">{s}</linearGradient>'
-COMMON='''<filter id="ds" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="20" stdDeviation="22" flood-color="#000" flood-opacity=".30"/></filter>
-<filter id="ss" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="9" stdDeviation="9" flood-color="#000" flood-opacity=".26"/></filter>
-<radialGradient id="lit" cx=".5" cy="-.05" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-'''+lg('white','#ffffff','#e3e9f4')+lg('cream','#fffaf0','#f3dfc0')
-def R(x,y,w,h,r,f,x2=''): return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{f}" {x2}/>'
-def C(x,y,r,f,x2=''): return f'<circle cx="{x}" cy="{y}" r="{r}" fill="{f}" {x2}/>'
-def P(d,f,x2=''): return f'<path d="{d}" fill="{f}" {x2}/>'
-def L(d,c,w,x2=''): return f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{w}" stroke-linecap="round" stroke-linejoin="round" {x2}/>'
-def G(s,x2='filter="url(#ds)"'): return f'<g {x2}>{s}</g>'
-def star(cx,cy,r,k=.16):
-    a=r*k
+The look since 5.2 is "stained glass": solid, colorful shapes behind a pane of
+frosted glass that blurs what it covers, on a deep background with soft light.
+Every picture is an original drawing made for Kestrel OS from simple shapes.
+
+usage: python3 Scripts/icons/draw.py <output folder>
+Needs: pip install resvg-py pillow. Writes KArt-<app>.png and
+KArt-<app>-fg.png (the same art on a clear background, for the Dark style).
+"""
+import io, math, os, sys
+from PIL import Image, ImageDraw
+import resvg_py
+
+SIZE = 360  # pixels of the saved pictures
+
+# ---- shapes ---------------------------------------------------------------
+def rect(x, y, w, h, r): return f'M{x+r} {y}H{x+w-r}A{r} {r} 0 0 1 {x+w} {y+r}V{y+h-r}A{r} {r} 0 0 1 {x+w-r} {y+h}H{x+r}A{r} {r} 0 0 1 {x} {y+h-r}V{y+r}A{r} {r} 0 0 1 {x+r} {y}Z'
+def circle(x, y, r): return f'M{x-r} {y}A{r} {r} 0 1 0 {x+r} {y}A{r} {r} 0 1 0 {x-r} {y}Z'
+def star(cx, cy, r, k=.17):
+    a = r*k
     return f'M{cx} {cy-r}Q{cx+a} {cy-a} {cx+r} {cy}Q{cx+a} {cy+a} {cx} {cy+r}Q{cx-a} {cy+a} {cx-r} {cy}Q{cx-a} {cy-a} {cx} {cy-r}Z'
+def poly(cx, cy, r, n, start=-90):
+    return 'M' + 'L'.join(f'{cx+r*math.cos(math.radians(start+i*360/n)):.1f} {cy+r*math.sin(math.radians(start+i*360/n)):.1f}' for i in range(n)) + 'Z'
+def gear(cx, cy, outer, inner, teeth, width=.5):
+    p = []; step = 360/teeth
+    for i in range(teeth):
+        a = i*step-90
+        for off, r in ((-step*width/2*1.18, inner), (-step*width/2*.82, outer), (step*width/2*.82, outer), (step*width/2*1.18, inner)):
+            t = math.radians(a+off); p.append(f'{cx+r*math.cos(t):.1f} {cy+r*math.sin(t):.1f}')
+    return 'M' + 'L'.join(p) + 'Z'
 
-I={}   # id: (background stops, extra defs, art)
+class Icon:
+    """Collects a picture's layers. `n` makes ids unique."""
+    def __init__(self, *background): self.bg, self.defs, self.solid, self.top, self.panes, self.n = background, [], [], [], [], 0
+    def _id(self): self.n += 1; return f'i{self.n}'
+    def grad(self, a, b, angle=90):
+        i = self._id(); t = math.radians(angle); x, y = math.cos(t)/2, math.sin(t)/2
+        self.defs.append(f'<linearGradient id="{i}" x1="{.5-x:.3f}" y1="{.5-y:.3f}" x2="{.5+x:.3f}" y2="{.5+y:.3f}"><stop offset="0" stop-color="{a}"/><stop offset="1" stop-color="{b}"/></linearGradient>')
+        return f'url(#{i})'
+    def _shape(self, d, colors, angle, extra):
+        fill = self.grad(*colors, angle) if isinstance(colors, tuple) else colors
+        rim = self.grad('rgba(255,255,255,.75)', 'rgba(255,255,255,0)')
+        return f'<g {extra}><path d="{d}" fill="{fill}" fill-rule="evenodd"/><path d="{d}" fill="none" stroke="{rim}" stroke-width="5" opacity=".7"/></g>'
+    def back(self, d, colors, angle=90, extra=''):
+        """A solid shape behind the glass."""
+        self.solid.append(self._shape(d, colors, angle, extra)); return self
+    def line(self, d, color, width, layer='top', extra=''):
+        c = self.grad(*color) if isinstance(color, tuple) else color
+        (self.top if layer == 'top' else self.solid).append(f'<path d="{d}" fill="none" stroke="{c}" stroke-width="{width}" stroke-linecap="round" stroke-linejoin="round" {extra}/>'); return self
+    def pane(self, d, tint=.30, extra='', color='#ffffff', blur=34):
+        """A pane of frosted glass over everything solid so far."""
+        c, r, f = self._id(), self.grad('rgba(255,255,255,.95)', 'rgba(255,255,255,.18)', 60), self.grad(f'rgba(255,255,255,{tint+.22:.2f})', f'rgba(255,255,255,{tint-.06:.2f})', 70)
+        self.defs.append(f'<clipPath id="{c}"><path d="{d}" clip-rule="evenodd" {extra}/></clipPath>')
+        self.panes.append((c, blur, f'<path d="{d}" fill="{f}" fill-rule="evenodd" {extra}/>', f'<path d="{d}" fill="none" stroke="{r}" stroke-width="7" {extra}/>', d, extra)); return self
+    def front(self, d, colors='#ffffff', angle=90, extra=''):
+        """A solid shape on the glass."""
+        fill = self.grad(*colors, angle) if isinstance(colors, tuple) else colors
+        self.top.append(f'<path d="{d}" fill="{fill}" fill-rule="evenodd" {extra}/>'); return self
+    def svg(self, full):
+        b = self.bg
+        light = '<radialGradient id="g1" cx=".18" cy=".04" r=".85"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="g2" cx=".95" cy="1.02" r=".8"><stop offset="0" stop-color="%s" stop-opacity=".95"/><stop offset="1" stop-color="%s" stop-opacity="0"/></radialGradient>' % (b[2], b[2])
+        base = f'<linearGradient id="bg" x1="0" y1="0" x2=".55" y2="1"><stop offset="0" stop-color="{b[0]}"/><stop offset="1" stop-color="{b[1]}"/></linearGradient>'
+        shadows = '<filter id="sh" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="22" stdDeviation="24" flood-color="#000" flood-opacity=".30"/></filter><filter id="sm" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#000" flood-opacity=".24"/></filter>'
+        ground = '<rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" fill="url(#g2)"/><rect width="1024" height="1024" fill="url(#g1)"/>' if full else ''
+        solid = f'<g filter="url(#sh)">{"".join(self.solid)}</g>'
+        glass = ''
+        for clip, blur, fill, rim, d, extra in self.panes:
+            self.defs.append(f'<filter id="b{clip}" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="{blur}"/><feColorMatrix type="saturate" values="1.35"/></filter>')
+            behind = ground + ''.join(self.solid)
+            glass += f'<path d="{d}" fill="#000" fill-opacity=".20" fill-rule="evenodd" {extra} filter="url(#sh)" clip-path="none"/>' if full else ''
+            glass += f'<g clip-path="url(#{clip})"><g filter="url(#b{clip})">{behind}</g></g>{fill}{rim}'
+        top = f'<g filter="url(#sm)">{"".join(self.top)}</g>'
+        return f'<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024"><defs>{base}{light}{shadows}{"".join(self.defs)}</defs>{ground}{solid}{glass}{top}</svg>'
 
-# --- apps: a fanned stack of tiles
-I['apps']=(['#33d6e8','#2440d8'],lg('a','#ffd166','#ff9f1c')+lg('b','#ff7a8a','#e63967'),
-'<g transform="translate(512 520) scale(1.16) translate(-512 -516)">'+G(R(330,214,364,364,92,'url(#b)','transform="rotate(-12 512 396)"'))+G(R(290,300,444,444,110,'url(#a)','transform="rotate(-4 512 522)"'))+
- G(R(252,392,520,420,116,'url(#white)'))+''.join(C(x,y,46,c) for x,y,c in[(392,520,'#2f6bf0'),(512,520,'#22b8cf'),(632,520,'#ff8a3d'),(392,676,'#e63967'),(512,676,'#7a5af8'),(632,676,'#2fbf71')])+'</g>')
+W, INK = '#ffffff', '#1c2440'
+SUN, SEA, ROSE, LEAF, SKY, PLUM = ('#ffe07a', '#ff9a1f'), ('#7df0e0', '#12a6c4'), ('#ff9bb0', '#ee2f63'), ('#a8f59a', '#1fae6a'), ('#9fd8ff', '#2b7cf6'), ('#d0a8ff', '#7a3df0')
+I = {}
 
-# --- perch: a kestrel sitting on a branch
-I['perch']=(['#ffb35c','#7a2fd0'],lg('a','#d9713c','#a8431f')+lg('b','#6f86a6','#43587a')+lg('w','#8a5a3c','#5d3724'),
- G(L('M150 742C340 704 640 716 884 672','url(#w)',54)+L('M690 700C740 640 790 616 836 604','url(#w)',30)+P('M836 604c10-62 58-92 116-90c-2 62-50 100-116 90Z','#7ed957')) +
- G(P('M566 726L676 902L606 930L486 742Z','url(#b)')+P('M630 829L676 902L606 930L560 858Z','#26344d')+
-   P('M372 250C486 196 604 262 632 384C662 510 654 640 596 738C520 780 420 756 372 676C322 592 330 520 336 452C302 440 282 420 270 396C292 318 322 274 372 250Z','url(#cream)')+
-   P('M470 362C590 372 664 520 634 738C612 762 590 772 566 768C470 690 430 500 470 362Z','url(#a)')+
-   ''.join(C(x,y,13,'#5b2412') for x,y in[(520,470),(572,530),(520,570),(584,620),(544,668)])+
-   P('M372 250C486 196 604 262 632 384C560 404 520 372 452 372C410 372 380 350 352 356C330 340 318 330 312 322C326 288 344 264 372 250Z','url(#b)')+
-   P('M312 322C296 344 280 368 270 396C246 392 226 410 224 446C254 442 288 440 316 442C340 416 346 380 336 340Z','#f7b52c')+P('M224 446C224 418 236 400 256 394C262 412 256 432 224 446Z','#33405a')+
-   L('M392 372C396 412 390 442 376 470','#33405a',26)+C(396,338,30,'#1b2335')+C(405,328,9,'#fff'))+
- L('M430 744v36M480 750v34','#f7b52c',22))
+# ---- the apps -------------------------------------------------------------
+def apps():
+    i = Icon('#2fd3ee', '#2b3fe0', '#1a1470')
+    i.back(rect(210, 170, 400, 400, 120), SUN, extra='transform="rotate(-10 410 370)"').back(rect(470, 330, 360, 360, 110), ROSE, extra='transform="rotate(12 650 510)"')
+    i.pane(rect(236, 330, 520, 500, 130))
+    for n, (x, y) in enumerate(((380, 490), (612, 490), (380, 680), (612, 680))): i.front(rect(x-66, y-60, 132, 120, 42), W if n != 3 else SUN)
+    return i
+def perch():
+    i = Icon('#ffb24d', '#c2399a', '#3b1a8c')
+    i.line('M130 742C330 700 650 716 900 660', ('#a96a42', '#5d3320'), 60, 'solid').back('M690 700C726 610 800 566 890 566C882 652 806 718 690 700Z', LEAF)
+    i.back('M560 690L690 900L600 930L470 720Z', ('#6f8fc4', '#2c4173'))
+    i.back('M352 236C486 176 628 244 660 388C694 548 676 672 604 756C510 806 388 772 338 676C294 588 308 512 318 440C280 428 262 404 254 380C278 300 304 262 352 236Z', ('#fff6e4', '#f0cf9f'))
+    i.pane('M452 356C590 366 676 520 646 746C560 800 500 700 470 610C446 530 440 440 452 356Z', .22, blur=26)
+    i.front('M352 236C486 176 628 244 660 388C560 414 500 366 420 356C372 350 330 330 292 306C306 274 324 250 352 236Z', ('#7e9ac9', '#3a5384'))
+    for x, y in ((520, 480), (580, 540), (540, 590), (600, 640), (560, 690)): i.front(circle(x, y, 14), '#8c3d1c')
+    i.front('M292 306C274 330 262 354 254 380C222 376 196 398 196 440C234 436 280 436 314 430C340 402 342 352 318 326Z', SUN)
+    i.front(circle(394, 322, 34), INK).front(circle(405, 311, 11))
+    return i
+def settings():
+    i = Icon('#8fa2c8', '#3a4666', '#141b33')
+    i.back(gear(512, 512, 392, 312, 10), ('#dbe4f7', '#8fa0c4'))
+    i.pane(circle(512, 512, 252), .30)
+    i.front(circle(512, 512, 112), SUN).front(circle(512, 512, 44), ('#7a4a10', '#4a2b07'))
+    return i
+def heart(cx, cy, s): return f'M{cx} {cy+.95*s}C{cx-1.5*s} {cy+.1*s} {cx-1.15*s} {cy-.95*s} {cx-.52*s} {cy-.9*s}C{cx-.22*s} {cy-.88*s} {cx-.06*s} {cy-.7*s} {cx} {cy-.5*s}C{cx+.06*s} {cy-.7*s} {cx+.22*s} {cy-.88*s} {cx+.52*s} {cy-.9*s}C{cx+1.15*s} {cy-.95*s} {cx+1.5*s} {cy+.1*s} {cx} {cy+.95*s}Z'
+def credits():
+    i = Icon('#ff8d8d', '#c9184f', '#5a0a45')
+    i.back(heart(640, 420, 268), SUN, extra='transform="rotate(12 640 420)"')
+    i.pane(heart(450, 560, 330), .34, 'transform="rotate(-8 450 560)"')
+    i.line('M276 520C276 444 320 402 380 396', W, 34)
+    return i
+def files():
+    i = Icon('#5cc0ff', '#1b55e2', '#0d1f7a')
+    i.back('M176 316a70 70 0 0 1 70-70h180c34 0 52 14 68 40l24 38h260a70 70 0 0 1 70 70v330H176Z', ('#ffd36b', '#ff9414'))
+    i.back(rect(300, 296, 430, 330, 34), ('#ffffff', '#dfe9ff'), extra='transform="rotate(-5 515 460)"')
+    i.pane('M150 520c-6-44 24-78 68-78h588c44 0 74 34 68 78l-34 236c-6 42-36 68-78 68H262c-42 0-72-26-78-68Z', .30)
+    i.front(rect(412, 690, 200, 40, 20))
+    return i
+def photos():
+    i = Icon('#ffb457', '#ec3f86', '#5d1a86')
+    i.back(rect(330, 176, 480, 480, 90), PLUM, extra='transform="rotate(12 570 416)"')
+    i.pane(rect(190, 280, 600, 552, 110), .34)
+    i.front(circle(628, 440, 62), SUN)
+    i.front('M230 744L412 500C428 478 456 478 472 500L600 676L650 612C666 592 690 592 706 612L752 676V722A68 68 0 0 1 684 792H300C262 792 236 774 230 744Z')
+    return i
+def camera():
+    i = Icon('#9aa9c9', '#39435f', '#10162b')
+    i.back(rect(372, 206, 280, 190, 64), ('#ffffff', '#cdd8ee')).back(rect(150, 300, 724, 500, 130), ('#ff8d5c', '#e8432f'))
+    i.pane(circle(512, 556, 236), .34)
+    i.front(circle(512, 556, 150), ('#33427a', '#0c1230')).front(circle(512, 556, 84), ('#5f7dff', '#241c78')).front(circle(462, 506, 34)).front(circle(778, 396, 30), SUN)
+    return i
+def music():
+    i = Icon('#ff7a59', '#d01561', '#4b0a63')
+    i.back(circle(440, 560, 318), ('#3a2456', '#140b26'))
+    for r in (262, 214, 168): i.line(circle(440, 560, r), 'rgba(255,255,255,.18)', 7, 'solid')
+    i.back(circle(440, 560, 112), SUN)
+    i.pane('M596 214c0-34 24-52 56-44l158 40c28 8 42 26 42 54v62c0 30-22 46-52 38l-112-30v344c0 76-60 128-140 128s-138-46-138-112 58-116 138-116c18 0 34 2 48 8Z', .42, blur=26)
+    return i
+def browser():
+    i = Icon('#4fd0ff', '#1b5cf0', '#150f78')
+    i.back(circle(470, 560, 300), SEA)
+    i.line('M170 560H770M470 260C330 420 330 700 470 860M470 260C610 420 610 700 470 860', 'rgba(255,255,255,.55)', 16, 'solid')
+    i.pane('M872 176C888 160 872 142 850 150L214 408C176 424 178 474 216 486L470 558L556 812C568 850 618 852 634 814Z', .46, blur=22)
+    i.front('M872 176L470 558L556 812C568 850 618 852 634 814L880 168Z', ('rgba(255,255,255,.95)', 'rgba(205,226,255,.85)'))
+    return i
+def notes():
+    i = Icon('#ffe56e', '#ff9f1c', '#d1490f')
+    i.back(rect(214, 176, 560, 640, 92), ('#ffffff', '#fff0cf'))
+    for y, w in ((372, 360), (476, 400), (580, 300)): i.back(rect(300, y, w, 38, 19), '#f1b04a')
+    i.pane('M768 380l96 96c22 22 22 48 2 68L572 838c-10 10-20 14-32 18l-132 34c-24 6-42-12-36-36l34-132c4-12 8-22 18-32l276-310c20-22 46-22 68 0Z', .42, blur=20)
+    i.front('M768 380l96 96c22 22 22 48 2 68L572 838c-6 6-10 9-16 14L424 712c4-6 6-8 10-12l276-310c20-22 46-22 68 0Z', ('rgba(90,170,255,.80)', 'rgba(44,96,240,.90)'))
+    i.front('M424 712l132 132c-6 4-10 6-16 8l-132 34c-24 6-42-12-36-36l34-122c4-6 10-10 18-16Z', ('#ff8a5c', '#e8432f'))
+    return i
+def tick(x, y, s): return f'M{x-s} {y}l{s*.75} {s*.75}l{s*1.3} {-s*1.5}'
+def reminders():
+    i = Icon('#74b6ff', '#4a45ea', '#22106e')
+    i.back(circle(316, 330, 128), LEAF).back(circle(316, 690, 128), ROSE)
+    i.pane(rect(236, 196, 600, 632, 120), .30)
+    for y, w in ((340, 300), (512, 340), (684, 240)): i.front(rect(456, y-23, w, 46, 23))
+    i.line(tick(346, 344, 42), W, 40).line(tick(346, 516, 42), W, 40).line(circle(346, 684, 40), W, 24)
+    return i
+def calendar():
+    i = Icon('#ff8a70', '#e2264f', '#6b0c4c')
+    i.back(rect(196, 210, 632, 330, 120), ('#ffffff', '#ffd9d2'))
+    i.back(rect(330, 146, 60, 170, 30), SUN).back(rect(634, 146, 60, 170, 30), SUN)
+    i.pane(rect(196, 366, 632, 466, 120), .34)
+    for r in range(2):
+        for c in range(4): i.front(rect(268+c*130, 460+r*150, 96, 96, 34), SUN if (r, c) == (1, 2) else W)
+    return i
+def clock():
+    i = Icon('#5f78e8', '#232a70', '#0a0c33')
+    i.back(circle(512, 512, 360), ('#ffffff', '#c8d3f7'))
+    i.pane(circle(512, 512, 286), .10, color='#000')
+    i.front(circle(512, 512, 276), ('rgba(28,36,84,.82)', 'rgba(10,14,46,.92)'))
+    for k in range(12): i.front(rect(500, 262, 24, 60 if k % 3 == 0 else 32, 12), W if k % 3 == 0 else 'rgba(255,255,255,.55)', extra=f'transform="rotate({k*30} 512 512)"')
+    i.line('M512 512L400 404', W, 44).line('M512 512L664 392', W, 30).line('M512 560V700', '#ff8a3d', 18).front(circle(512, 512, 36), SUN)
+    return i
+def weather():
+    i = Icon('#4cbcff', '#2563e8', '#1a1a86')
+    i.back(circle(620, 388, 184), ('#fff09a', '#ffa21a'))
+    for k in range(8): i.line('M620 152V124', '#ffd257', 40, 'solid', f'transform="rotate({k*45} 620 388)"')
+    i.pane('M316 800a176 176 0 0 1-18-351a232 232 0 0 1 444-40a200 200 0 0 1 38 391Z', .46)
+    return i
+def calculator():
+    i = Icon('#ffbf5a', '#f0581c', '#8c1a2c')
+    i.back(rect(224, 142, 576, 740, 140), ('#4a5a92', '#1b2247'))
+    i.pane(rect(286, 206, 452, 190, 66), .30)
+    i.front(rect(560, 270, 120, 62, 24))
+    for n, (o, c) in enumerate((('+', SUN), ('-', W), ('x', W), ('=', LEAF))):
+        x, y = 286+(n % 2)*240, 438+(n//2)*204; cx, cy = x+106, y+90; k = INK if c == W else W
+        i.front(rect(x, y, 212, 180, 64), c)
+        i.line({'+': f'M{cx-42} {cy}h84M{cx} {cy-42}v84', '-': f'M{cx-42} {cy}h84', 'x': f'M{cx-32} {cy-32}l64 64M{cx+32} {cy-32}l-64 64', '=': f'M{cx-42} {cy-22}h84M{cx-42} {cy+22}h84'}[o], k, 28)
+    return i
+def maps():
+    i = Icon('#86ecaa', '#0f9a9c', '#0b3a78')
+    i.back('M156 330L390 246L634 330L868 246V716L634 800L390 716L156 800Z', ('#f7fbe8', '#bfe9c4')).back('M156 590C320 500 420 640 560 600S780 470 868 520V716L634 800L390 716L156 800Z', SKY)
+    i.line('M156 450C330 380 400 520 540 440S760 350 868 400', '#ffc02e', 44, 'solid')
+    i.pane('M620 716C536 592 444 510 444 386a176 176 0 0 1 352 0C796 510 704 592 620 716Z', .30, blur=20)
+    i.front('M620 716C536 592 444 510 444 386a176 176 0 0 1 352 0C796 510 704 592 620 716Z', ('rgba(255,96,120,.88)', 'rgba(224,28,84,.92)')).front(circle(620, 384, 74))
+    return i
+def translate():
+    i = Icon('#4aa8ff', '#3a36c8', '#1b0c66')
+    i.back('M516 396H770a110 110 0 0 1 110 110v200a110 110 0 0 1-110 110l24 96L650 816H516a110 110 0 0 1-110-110V506a110 110 0 0 1 110-110Z', SUN)
+    i.pane('M254 160H560a120 120 0 0 1 120 120v220a120 120 0 0 1-120 120H430L268 730L286 620H254A120 120 0 0 1 134 500V280A120 120 0 0 1 254 160Z', .36)
+    i.line('M300 500L407 262L514 500M336 420H478', W, 50)
+    i.line('M716 552v28M620 600h196M780 604C760 684 712 730 636 760M664 612C690 688 740 734 806 760', INK, 28)
+    return i
+def assistant():
+    i = Icon('#6d8bff', '#b13fe0', '#4a0f8c')
+    i.back(circle(420, 600, 250), SEA).back(circle(640, 420, 200), ROSE)
+    i.pane(star(480, 540, 384), .50, blur=30)
+    i.front(star(780, 262, 156), SUN)
+    return i
+def studio():
+    i = Icon('#ff9d5c', '#8c3df0', '#2c0f86')
+    i.back(circle(350, 380, 180), ROSE).back(circle(590, 330, 150), SUN).back(circle(330, 640, 160), SEA)
+    i.pane('M478 176C262 176 134 332 134 530S282 870 478 870C590 870 594 794 566 728C536 662 578 612 654 612H738C834 612 886 546 870 458C846 288 690 176 478 176Z', .34, blur=26)
+    for x, y, r, c in ((306, 470, 58, ROSE), (432, 336, 58, SUN), (600, 336, 58, LEAF), (306, 644, 58, SKY), (730, 440, 50, PLUM)): i.front(circle(x, y, r), c)
+    return i
+def journal():
+    i = Icon('#c78dff', '#d8399a', '#4b1289')
+    i.back(rect(250, 156, 580, 700, 90), ('#ffffff', '#ead8ff'))
+    i.back('M206 250a92 92 0 0 1 92-92h380a92 92 0 0 1 92 92v522a92 92 0 0 1-92 92H298a92 92 0 0 1-92-92Z', ('#7a52e8', '#35208c'))
+    i.pane(rect(356, 280, 330, 210, 60), .30)
+    i.front(rect(410, 340, 222, 32, 16)).front(rect(410, 404, 150, 32, 16), 'rgba(255,255,255,.7)')
+    i.front('M560 620h112v290l-56-52l-56 52Z', SUN).front(rect(270, 158, 28, 706, 0), 'rgba(0,0,0,.25)')
+    return i
+def memos():
+    i = Icon('#ff7d63', '#c01246', '#3f0634')
+    i.line('M300 456v56a212 212 0 0 0 424 0v-56M512 728v100M390 850h244', ('#ffd36b', '#ff9414'), 56, 'solid')
+    i.pane(rect(380, 138, 264, 500, 132), .46)
+    for y in (270, 346, 422): i.front(rect(446, y, 132, 34, 17))
+    return i
+def preview():
+    i = Icon('#9be2ff', '#3f7fe0', '#1c2f8c')
+    i.back('M244 146h340l200 200v420a92 92 0 0 1-92 92H244a92 92 0 0 1-92-92V238a92 92 0 0 1 92-92Z', ('#ffffff', '#d6e7ff')).back('M584 146l200 200H660a76 76 0 0 1-76-76Z', SKY)
+    for y, w in ((330, 250), (424, 380), (518, 250)): i.back(rect(244, y, w, 40, 20), '#a9c4ea')
+    i.line('M760 788L862 890', ('#ff9a5c', '#e8432f'), 90, 'solid')
+    i.pane(circle(610, 636, 210), .36, blur=20)
+    i.line('M492 610C500 556 540 516 594 508', W, 30)
+    return i
+def toolbox():
+    i = Icon('#ffc14d', '#ec5a1c', '#83183a')
+    i.line('M356 330v-46a80 80 0 0 1 80-80h152a80 80 0 0 1 80 80v46', ('#50608f', '#262f58'), 62, 'solid')
+    i.back(rect(146, 318, 732, 500, 120), ('#ff6d5e', '#c61d43'))
+    i.pane(rect(146, 318, 732, 220, 110), .34)
+    i.front(rect(286, 470, 96, 140, 40)).front(rect(642, 470, 96, 140, 40)).front(rect(432, 668, 160, 40, 20), 'rgba(255,255,255,.75)')
+    return i
+def tinker():
+    i = Icon('#7a6cff', '#3a1fb0', '#120a4a')
+    for y, x, c in ((310, 650, SUN), (512, 370, ROSE), (714, 590, SEA)):
+        i.line(f'M196 {y}H828', 'rgba(255,255,255,.28)', 52, 'solid').line(f'M196 {y}H{x}', c, 52, 'solid')
+    for y, x in ((310, 650), (512, 370), (714, 590)): i.pane(circle(x, y, 98), .50, blur=18)
+    for y, x in ((310, 650), (512, 370), (714, 590)): i.front(circle(x, y, 40))
+    return i
+def store():
+    i = Icon('#3cc6ff', '#1a4be8', '#160c70')
+    i.line('M350 420V330a162 162 0 0 1 324 0v90', ('#ffffff', '#cfe2ff'), 56, 'solid')
+    i.back(circle(660, 700, 190), SUN).back(circle(330, 560, 150), ROSE)
+    i.pane('M252 364H772c42 0 72 26 78 68l46 340c8 62-32 104-92 104H220c-60 0-100-42-92-104l46-340c6-42 36-68 78-68Z', .32)
+    i.line('M512 480V706M404 610L512 718L620 610', W, 58)
+    return i
+def library():
+    i = Icon('#5fe3c4', '#168a9c', '#0b2f66')
+    i.pane(rect(156, 156, 712, 712, 190), .26)
+    cs = [ROSE, SUN, LEAF, SKY, PLUM, ('#ffb27a', '#f0641c'), SEA, ('#ff9bdc', '#d42fa0'), ('#ffffff', '#cfdcf5')]
+    for n, c in enumerate(cs): i.front(rect(226+(n % 3)*200, 226+(n//3)*200, 172, 172, 60), c)
+    return i
+def sign():
+    i = Icon('#4fe0a0', '#0f8a72', '#06385c')
+    i.back('M356 610L270 912L416 856L512 960L560 700Z', ROSE).back('M668 610L754 912L608 856L512 960L464 700Z', ('#ffb08a', '#e8432f'))
+    i.back(gear(512, 440, 344, 306, 18, .6), ('#ffffff', '#c4f0dc'))
+    i.pane(circle(512, 440, 236), .30, blur=20)
+    i.front(circle(512, 440, 226), ('rgba(18,120,96,.80)', 'rgba(8,66,84,.88)'))
+    i.line('M364 480C404 360 456 330 452 400C448 470 410 540 452 520C500 496 520 380 548 400C572 420 520 510 560 508C596 506 600 440 664 444', W, 34)
+    return i
+def arcade():
+    i = Icon('#a77dff', '#e0409a', '#4a1090')
+    i.line('M512 420V300C512 240 560 220 610 236', ('#ffffff', '#cdbcff'), 34, 'solid')
+    i.back(circle(640, 236, 84), SUN)
+    i.pane('M322 392H702c124 0 196 96 214 238c14 116-26 196-104 196c-62 0-96-34-132-88c-16-24-30-32-58-32H402c-28 0-42 8-58 32c-36 54-70 88-132 88c-78 0-118-80-104-196c18-142 90-238 214-238Z', .40)
+    i.line('M326 480v144M254 552h144', W, 54)
+    i.front(circle(694, 484, 40), ROSE).front(circle(774, 560, 40), SUN).front(circle(694, 636, 40), LEAF).front(circle(614, 560, 40), SKY)
+    return i
+def terminal():
+    i = Icon('#2fd08c', '#0c5a63', '#071a33')
+    i.back(circle(320, 330, 190), LEAF).back(circle(740, 700, 180), SEA)
+    i.pane(rect(130, 196, 764, 632, 130), .14)
+    i.front(rect(137, 203, 750, 618, 124), ('rgba(9,22,40,.72)', 'rgba(5,12,28,.86)'))
+    for x, c in ((236, '#ff6d6d'), (302, '#ffc84a'), (368, '#4fe08a')): i.front(circle(x, 292, 22), c)
+    i.line('M262 440L398 556L262 672', ('#a8ffcf', '#3be08f'), 62).line('M480 676H700', W, 58)
+    return i
+def code():
+    i = Icon('#6f9bff', '#4a2fe0', '#1c0a66')
+    i.back(rect(420, 156, 420, 420, 110), ROSE, extra='transform="rotate(10 630 366)"').back(rect(180, 480, 340, 340, 100), SUN, extra='transform="rotate(-8 350 650)"')
+    i.pane(rect(156, 236, 712, 560, 130), .30)
+    i.line('M388 398L262 516L388 634M636 398L762 516L636 634', W, 58).line('M556 366L468 666', ('#ffe07a', '#ffb02e'), 50)
+    return i
+def drop():
+    i = Icon('#4fe0f0', '#1f6cf0', '#141a80')
+    i.line('M184 440C366 262 658 262 840 440', ('#ffffff', '#cdeeff'), 64, 'solid').line('M300 566C420 450 604 450 724 566', ('#ffffff', '#cdeeff'), 64, 'solid')
+    i.back(circle(512, 640, 150), SUN)
+    i.pane(rect(296, 560, 432, 320, 110), .40, blur=24)
+    i.line('M512 640V792M438 724L512 800L586 724', W, 48)
+    return i
+def keys():
+    i = Icon('#ffd25c', '#ee7a1c', '#8a2438')
+    i.back('M700 470H900V600H840V700H740V600H640Z', ('#fff3c9', '#ffcf5a'))
+    i.back(circle(400, 512, 282), ('#fff3c9', '#ffb52e'))
+    i.pane(circle(400, 512, 206), .30, blur=22)
+    i.front('M400 372c52 0 92 40 92 92c0 36-18 64-46 80l22 104c4 22-10 36-30 36h-76c-20 0-34-14-30-36l22-104c-28-16-46-44-46-80c0-52 40-92 92-92Z')
+    return i
+def pulse():
+    i = Icon('#ff7c8e', '#a8246f', '#330a52')
+    for x, h, c in ((236, 300, SUN), (396, 460, ROSE), (556, 380, PLUM), (716, 560, SEA)): i.back(rect(x-60, 842-h, 120, h, 60), c)
+    i.pane(rect(130, 300, 764, 440, 130), .34)
+    i.line('M196 540H346L418 404L520 650L604 480L646 540H828', W, 50)
+    return i
 
-# --- settings: a soft cog with an amber hub
-cog=''.join(R(462,176,100,672,50,'url(#white)',f'transform="rotate({i*45} 512 512)"') for i in range(4))
-I['settings']=(['#5b6b86','#232c3f'],lg('a','#ffc75a','#ff8a2b'),
- G(cog+C(512,512,266,'url(#white)'))+C(512,512,172,'#2c374e')+G(C(512,512,112,'url(#a)'),'filter="url(#ss)"')+C(512,512,42,'#2c374e'))
+for f in (apps, perch, settings, credits, files, photos, camera, music, browser, notes, reminders, calendar, clock, weather, calculator, maps, translate,
+          assistant, studio, journal, memos, preview, toolbox, tinker, store, library, sign, arcade, terminal, code, drop, keys, pulse):
+    I[f.__name__] = f
 
-# --- credits: two overlapping hearts
-def heart(cx,cy,s): return f'M{cx} {cy+.95*s}C{cx-1.5*s} {cy+.1*s} {cx-1.15*s} {cy-.95*s} {cx-.52*s} {cy-.9*s}C{cx-.22*s} {cy-.88*s} {cx-.06*s} {cy-.7*s} {cx} {cy-.5*s}C{cx+.06*s} {cy-.7*s} {cx+.22*s} {cy-.88*s} {cx+.52*s} {cy-.9*s}C{cx+1.15*s} {cy-.95*s} {cx+1.5*s} {cy+.1*s} {cx} {cy+.95*s}Z'
-I['credits']=(['#ff7f8f','#c01748'],lg('a','#ffd4c2','#ff9d8a'),
- G(P(heart(640,420,220),'url(#a)','transform="rotate(14 640 420)"'))+G(P(heart(460,560,300),'url(#white)','transform="rotate(-8 460 560)"'))+L('M300 512C300 454 330 424 372 420','#ff8fa3',34,'opacity=".75"'))
+def sheet(folder, path, dark=False):
+    ids = list(I); cols, s = 7, 200
+    page = Image.new('RGB', (cols*s+20, (len(ids)+cols-1)//cols*s+20), (120, 140, 170) if dark else (38, 60, 96))
+    mask = Image.new('L', (720, 720), 0); ImageDraw.Draw(mask).rounded_rectangle((0, 0, 719, 719), 172, fill=255); mask = mask.resize((180, 180), Image.LANCZOS)
+    for n, k in enumerate(ids):
+        art = Image.open(f'{folder}/KArt-{k}.png').convert('RGB')
+        if dark:
+            a, b = ([int(v*.24) for v in art.getpixel(p)] for p in ((SIZE//2, 6), (SIZE//2, SIZE-7)))
+            g = Image.new('RGB', (1, 2)); g.putpixel((0, 0), tuple(a)); g.putpixel((0, 1), tuple(b)); art = g.resize((SIZE, SIZE), Image.BILINEAR).convert('RGBA')
+            art.alpha_composite(Image.open(f'{folder}/KArt-{k}-fg.png').convert('RGBA')); art = art.convert('RGB')
+        page.paste(art.resize((180, 180), Image.LANCZOS), (20+n % cols*s, 20+n//cols*s), mask)
+    page.save(path)
 
-# --- files: a folder with papers peeking out
-I['files']=(['#7cc7ff','#1a56d6'],lg('a','#ffd98a','#ffb02e')+lg('b','#f59a1c','#dd7a0c'),
- G(P('M190 330a62 62 0 0 1 62-62h160c26 0 44 12 58 34l22 34h280a62 62 0 0 1 62 62v330a62 62 0 0 1-62 62H252a62 62 0 0 1-62-62Z','url(#b)'))+
- G(R(286,300,420,360,36,'#ffffff','transform="rotate(-5 496 480)"')+R(330,326,420,360,36,'#dfeaff','transform="rotate(3 540 506)"'),'filter="url(#ss)"')+
- G(P('M206 464h612c42 0 70 36 60 76l-52 210c-8 32-32 50-64 50H254c-34 0-60-22-66-56L146 536c-6-40 20-72 60-72Z','url(#a)'))+R(420,690,184,30,15,'#d98306','opacity=".55"'))
+def shot(svg): return Image.open(io.BytesIO(bytes(resvg_py.svg_to_bytes(svg_string=svg)))).convert('RGBA')
+def save(job):
+    k, out = job
+    shot(I[k]().svg(True)).convert('RGB').resize((SIZE, SIZE), Image.LANCZOS).save(f'{out}/KArt-{k}.png', optimize=True)
+    shot(I[k]().svg(False)).resize((SIZE, SIZE), Image.LANCZOS).save(f'{out}/KArt-{k}-fg.png', optimize=True)
 
-# --- photos: tilted prints with a landscape
-I['photos']=(['#ffc36b','#e8417f'],lg('a','#8fd8ff','#e7f7ff')+'<clipPath id="k"><rect x="300" y="346" width="424" height="324" rx="26"/></clipPath>',
- G(R(286,250,480,500,54,'#ffe3ee','transform="rotate(13 526 500)"'))+
- G(R(256,302,512,520,58,'url(#white)')+f'<g clip-path="url(#k)">{R(300,346,424,324,0,"url(#a)")}{C(614,440,48,"#ffc531")}{P("M270 690L446 456L640 690Z","#2f9e78")}{P("M470 690L610 530L770 690Z","#1f7a63")}{P("M446 456L396 522L436 546L468 520L500 522Z","#fff")}</g>','filter="url(#ds)" transform="rotate(-5 512 562)"'))
-
-# --- camera
-I['camera']=(['#8fa3c0','#28324a'],lg('a','#ff9a62','#e5522d')+lg('l','#5a6fe0','#1a1f4a')+lg('b','#ffffff','#d5dcea'),
- G(R(396,236,232,150,48,'#e9edf6')+R(168,316,688,472,104,'url(#b)')+P('M168 470h688v66H168Z','url(#a)')+R(236,280,104,60,24,'#ff8752'))+
- G(C(512,556,196,'#2a3247'))+C(512,556,160,'url(#white)')+C(512,556,134,'url(#l)')+C(512,556,72,'#0f1230')+C(466,506,34,'#fff','opacity=".85"')+C(560,610,16,'#9fb4ff','opacity=".8"')+C(772,404,26,'#ffc531'))
-
-# --- music: a record with a note
-I['music']=(['#ff7a6b','#a3145f'],lg('a','#ffd166','#ff9f1c'),
- G(C(476,540,304,'#1d1530'))+''.join(f'<circle cx="476" cy="540" r="{r}" fill="none" stroke="#fff" stroke-opacity=".13" stroke-width="7"/>' for r in(262,224,186))+
- P('M476 540L290 318A290 290 0 0 1 420 256Z','#fff','opacity=".13"')+P('M476 540L662 762A290 290 0 0 1 532 824Z','#fff','opacity=".10"')+C(476,540,116,'url(#a)')+C(476,540,24,'#1d1530')+
- G(L('M664 590V262','#fff',46)+P('M641 262c0-24 18-36 38-28c86 34 150 72 158 176c2 24-24 28-34 10c-24-44-66-66-116-74Z','#fff')+f'<ellipse cx="606" cy="606" rx="92" ry="70" fill="url(#white)" transform="rotate(-18 606 606)"/>'))
-
-# --- browser "Glide": a paper glider over a horizon
-I['browser']=(['#56d3ff','#1650d8'],lg('a','#ffffff','#dcecff')+lg('b','#bcd6ff','#86aef5'),
- L('M170 772C320 690 380 640 420 560','#fff',22,'stroke-dasharray="2 52" opacity=".85"')+
- G(P('M860 196L470 640L560 800C572 822 600 820 610 796Z','url(#b)')+P('M860 196L156 452C132 462 132 492 156 502L400 596Z','url(#a)')+P('M860 196L400 596L434 780C438 802 462 806 476 790L548 690Z','#5f8ce8')+P('M860 196L470 640L600 720C612 726 624 720 628 708Z','url(#white)')))
-
-# --- notes: pad and pencil
-I['notes']=(['#ffe27a','#f59b14'],lg('a','#ff8f5a','#e8542f'),
- G(R(222,206,520,620,72,'url(#white)')+P('M222 278a72 72 0 0 1 72-72h376a72 72 0 0 1 72 72v62H222Z','#5a4632'))+''.join(C(x,272,17,'#ffe27a') for x in(312,412,512,612,662+0) if x!=662)+
- ''.join(R(292,y,w,30,15,'#cfc6b8') for y,w in((430,372),(514,372),(598,250),(682,170)))+
- G(f'<g transform="rotate(38 660 640)">{R(612,330,96,390,0,"url(#a)")}{R(644,330,32,390,0,"#ffb287")}{R(612,262,96,78,30,"#f47fa2")}{R(612,322,96,34,0,"#d8dfea")}{P("M612 720L660 834L708 720Z","#ffe3bd")}{P("M643 794L660 834L677 794Z","#3a2d22")}</g>'))
-
-# --- reminders: a card with ticks
-def tick(x,y,s,c,w): return L(f'M{x-s} {y}l{s*.75} {s*.75}l{s*1.3} {-s*1.5}',c,w)
-rows=''
-for i,(y,c) in enumerate(((374,'#2fbf71'),(530,'#ff8a3d'),(686,'#c5cede'))):
-    rows+= (C(322,y,56,c)+tick(320,y+2,25,'#fff',20) if i<2 else f'<circle cx="322" cy="{y}" r="46" fill="none" stroke="{c}" stroke-width="20"/>')+R(420,y-19,[330,250,300][i],38,19,'#b9c5da' if i<2 else '#5b6b8c')
-I['reminders']=(['#7cb8ff','#4a3fe0'],'',G(R(190,232,650,600,96,'url(#white)'))+rows)
-
-# --- calendar: page with rings
-dots=''.join(R(286+c*120,480+r*112,76,76,24,'#ff5a4f' if (r,c)==(1,2) else '#d3dbe9') for r in range(3) for c in range(4) if not(r==2 and c==3))
-I['calendar']=(['#ff8d6b','#c91f3d'],lg('a','#3d4a68','#29334d'),
- G(R(222,232,580,604,88,'url(#white)')+P('M222 320a88 88 0 0 1 88-88h404a88 88 0 0 1 88 88v90H222Z','url(#a)'))+G(''.join(R(x,176,46,130,23,'#ffd166') for x in(358,620)),'filter="url(#ss)"')+dots)
-
-# --- clock
-I['clock']=(['#3f5bb5','#101735'],lg('a','#ff9d52','#f0532d'),
- G(C(512,512,318,'url(#cream)'))+''.join(R(500,232,24,h,12,'#28345c',f'transform="rotate({i*30} 512 512)"') for i in range(12) for h in[62 if i%3==0 else 30])+
- G(L('M512 512L406 400','#28345c',46)+L('M512 512L670 372','#28345c',30)+L('M470 588L590 372','url(#a)',0)+L('M512 560V700','#f0532d',16)+C(512,512,40,'url(#a)'),'filter="url(#ss)"'))
-
-# --- weather
-I['weather']=(['#5fc3ff','#2458cf'],lg('a','#ffe27a','#ffab1a')+lg('d','#8fe0ff','#4aa9f5'),
- G(''.join(R(614,150,40,84,20,'#ffd25a',f'transform="rotate({i*45} 634 392)"') for i in range(8))+C(634,392,150,'url(#a)'))+
- G(P('M330 716a134 134 0 0 1-14-267a176 176 0 0 1 336-34a152 152 0 0 1 36 301Z','url(#white)','transform="translate(-10 0)"'))+
- G(''.join(P(f'M{x} {y}c26 36 38 54 38 74a38 38 0 0 1-76 0c0-20 12-38 38-74Z','url(#d)') for x,y in((372,752),(512,782),(652,752))),'filter="url(#ss)"'))
-
-# --- calculator
-keys=[('#ff8a3d','+'),('#eef2f9','-'),('#eef2f9','x'),('#2fbf71','=')]
-ks=''
-for i,(c,o) in enumerate(keys):
-    x=300+(i%2)*218;y=452+(i//2)*188;cx,cy=x+103,y+78;k='#fff' if i in(0,3) else '#34405c'
-    ks+=R(x,y,206,164,46,c)
-    ks+={'+':L(f'M{cx-38} {cy}h76M{cx} {cy-38}v76',k,24),'-':L(f'M{cx-38} {cy}h76',k,24),'x':L(f'M{cx-28} {cy-28}l56 56M{cx+28} {cy-28}l-56 56',k,24),'=':L(f'M{cx-38} {cy-20}h76M{cx-38} {cy+22}h76',k,24)}[o]
-I['calculator']=(['#ffb14a','#d9481c'],lg('a','#4a5878','#2a344d'),G(R(248,174,528,676,104,'url(#a)'))+R(300,232,424,168,46,'#b9f0d3')+R(590,284,86,64,16,'#2a6b52')+R(478,284,86,64,16,'#2a6b52','opacity=".55"')+ks)
-
-# --- maps: folded map with a pin
-I['maps']=(['#7be0a0','#0f7f8f'],lg('a','#ff7a6b','#d92b4b')+'<clipPath id="k"><path d="M170 344L392 270L632 344L854 270V716L632 790L392 716L170 790Z"/></clipPath>',
- G(f'<g clip-path="url(#k)">{R(170,250,684,560,0,"#f4f8ec")}{P("M170 560C330 500 420 640 560 600S760 500 860 560V810H170Z","#8fd6ff")}{L("M150 470C320 400 380 520 520 450S760 380 880 420","#ffc84a",40)}{P("M392 250h240v560H392Z","#0b3b46","opacity=\'.10\'")}{P("M632 250h1v560h-1Z","#0b3b46")}</g>')+
- G(P('M596 690C520 566 444 494 444 382a152 152 0 0 1 304 0C748 494 672 566 596 690Z','url(#a)')+C(596,382,62,'#fff')))
-
-# --- translate: two bubbles
-def bub(x,y,w,h,f,tail): return R(x,y,w,h,100,f)+P(tail,f)
-I['translate']=(['#58b4ff','#2b2f9e'],lg('a','#ffc75a','#ff8a2b'),
- G(bub(400,396,440,370,'url(#a)','M700 740L776 862L590 760Z')+L('M620 462v26M510 512h220M684 520C660 610 600 660 516 694M556 520C584 606 640 660 726 694','#4b2a08',30))+
- G(bub(180,200,430,370,'url(#white)','M300 540L238 672L430 560Z')+L('M312 478L395 284L478 478M342 414h106','#2b45b8',42)))
-
-# --- assistant: sparks
-I['assistant']=(['#5b7bff','#d64fc0'],lg('a','#ffffff','#ffe9c9')+lg('b','#ffe27a','#ffab1a'),
- C(462,546,300,'#fff','opacity=".10"')+G(P(star(462,546,316),'url(#a)'))+G(P(star(748,300,146),'url(#b)'))+G(P(star(744,740,84),'#ffffff'),'filter="url(#ss)"'))
-
-# --- studio: palette and brush
-I['studio']=(['#ff9b62','#6a35d9'],lg('a','#ffe27a','#ffab1a')+lg('w','#8a5a3c','#5d3724'),
- G(P('M478 226C286 226 158 360 158 530S290 826 470 826C560 826 566 760 540 706C512 648 548 596 616 596H690C774 596 818 540 806 462C784 320 654 226 478 226Z','url(#cream)'))+
- ''.join(C(x,y,r,c) for x,y,r,c in((304,470,54,'#ff5a4f'),(414,350,54,'#ffb020'),(566,346,54,'#2fbf71'),(300,626,54,'#2f7bf5'),(690,446,46,'#7a5af8')))+
- G(f'<g transform="rotate(40 660 610)">{R(632,300,56,330,28,"url(#w)")}{R(624,590,72,86,10,"#d8dfea")}{P("M624 676h72c22 74-6 124-36 176c-30-52-58-102-36-176Z","#ff5a4f")}</g>'))
-
-# --- journal: book with ribbon
-I['journal']=(['#c08bff','#e0508f'],lg('a','#5a3fb8','#36227d')+lg('r','#ffc75a','#ff8a2b'),
- G(R(262,196,520,636,64,'#e9ddff')+R(282,212,500,604,40,'#ffffff')+P('M238 250a64 64 0 0 1 64-64h396a60 60 0 0 1 60 60v510a60 60 0 0 1-60 60H302a64 64 0 0 1-64-64Z','url(#a)'))+
- R(238,186,84,630,40,'#2a1a66')+R(396,300,276,150,34,'#efe6ff')+R(436,346,196,20,10,'#8d74d6')+R(436,386,130,20,10,'#b7a4ea')+G(P('M588 640h92v232l-46-42l-46 42Z','url(#r)'),'filter="url(#ss)"'))
-
-# --- memos: microphone
-I['memos']=(['#ff6f61','#6b1033'],lg('a','#ffffff','#dfe5f2'),
- ''.join(R(x,512-h/2-20,34,h,17,'#ffffff','opacity=".5"') for x,h in((176,120),(242,230),(748,230),(814,120)))+
- G(L('M352 470v40a160 160 0 0 0 320 0v-40','#ffd166',42)+L('M512 690v110M412 812h200','#ffd166',42)+R(404,184,216,408,108,'url(#a)'))+''.join(R(448,y,136,24,12,'#c9d1e2') for y in(300,356,412))+C(512,500,26,'#f0433a'))
-
-# --- preview: page and magnifier
-I['preview']=(['#9adcff','#3a6fc4'],lg('a','#ff9a62','#e5522d')+lg('g','#e8f8ff','#a9dcff'),
- G(P('M230 262a72 72 0 0 1 72-72h284l148 148v424a72 72 0 0 1-72 72H302a72 72 0 0 1-72-72Z','url(#white)')+P('M586 190l148 148H626a40 40 0 0 1-40-40Z','#c2d0e6'))+
- R(300,300,200,34,17,'#5f7fb8')+''.join(R(300,y,w,26,13,'#cdd7e8') for y,w in((392,360),(452,300),(692,200)))+
- G(L('M712 706L826 820','url(#a)',74)+C(604,590,166,'#33405c')+C(604,590,126,'url(#g)'))+L('M530 566C540 526 570 506 604 504','#fff',24))
-
-# --- toolbox
-I['toolbox']=(['#ffcb5c','#c8501a'],lg('a','#ef4f3f','#b3202f')+lg('b','#ff7a62','#dc3c39'),
- G(L('M392 372v-60a60 60 0 0 1 60-60h120a60 60 0 0 1 60 60v60','#33405c',48)+R(164,360,696,430,76,'url(#a)')+P('M164 436a76 76 0 0 1 76-76h544a76 76 0 0 1 76 76v112H164Z','url(#b)'))+
- R(164,534,696,28,0,'#7f1424')+G(R(276,492,96,124,28,'url(#white)')+R(652,492,96,124,28,'url(#white)'),'filter="url(#ss)"')+R(442,640,140,30,15,'#fff','opacity=".35"'))
-
-# --- tinker: three sliders
-sl=''
-for y,x,c in((330,646,'#ffc531'),(512,376,'#ff6f61'),(694,582,'#4fe0b0')):
-    sl+=R(196,y-22,632,44,22,'#ffffff','opacity=".28"')+R(196,y-22,x-196,44,22,c)+G(C(x,y,80,'url(#white)')+C(x,y,32,c),'filter="url(#ss)"')
-I['tinker']=(['#6a5cf5','#1e1457'],'',sl)
-
-# --- store: a bag with a download arrow
-I['store']=(['#4fd1ff','#0b3fae'],lg('a','#ff9a4a','#ee5a24'),
- G(L('M380 420V330a132 132 0 0 1 264 0v90','#ffffff',44))+G(P('M262 366h500c30 0 52 20 55 50l34 344c5 48-28 86-76 86H249c-48 0-81-38-76-86l34-344c3-30 25-50 55-50Z','url(#white)'))+
- L('M512 474v204M416 590l96 96l96-96','url(#a)',0)+L('M512 476V690M420 600L512 692L604 600','#ee5a24',56)+L('M392 768h240','#ee5a24',44)+C(380,436,20,'#a9bbd8')+C(644,436,20,'#a9bbd8'))
-
-# --- library: a shelf of small tiles
-_t=[('#ff6f61','#ffc531','#2fbf71'),('#2f7bf5','#7a5af8','#ff8a3d'),('#22b8cf','#e63967','#5a6fe0')]
-I['library']=(['#63e0c8','#125a86'],'',G(R(206,206,612,612,128,'url(#white)'))+''.join(R(282+c*164,282+r*164,132,132,40,_t[r][c]) for r in range(3) for c in range(3)))
-
-# --- sign: a seal with a pen stroke
-_pts=' '.join(f"{'M' if i==0 else 'L'}{512+(286 if i%2 else 326)*math.sin(i*math.pi/16):.1f} {472-(286 if i%2 else 326)*math.cos(i*math.pi/16):.1f}" for i in range(32))+'Z'
-I['sign']=(['#49d6a0','#0d4a6b'],lg('r','#ff8a5c','#d9402f')+lg('s','#ffffff','#dfe9f2'),
- G(P('M392 640L300 880L420 838L486 930L560 690Z','url(#r)')+P('M632 640L724 880L604 838L538 930L464 690Z','url(#r)'))+
- G(P(_pts,'url(#s)','stroke="#ffffff" stroke-width="26" stroke-linejoin="round"'))+C(512,472,222,'#e3f6ee')+
- L('M392 520C420 430 470 380 486 410C504 446 430 540 462 556C500 574 530 470 556 486C576 500 548 548 580 552C606 554 622 532 640 510','#0f7a5c',34))
-
-# --- arcade: a game pad
-I['arcade']=(['#a06bff','#e8447f'],lg('a','#ffffff','#dfe5f5'),
- G(P('M330 356H694C800 356 862 440 878 560C894 684 868 760 800 760C736 760 716 700 672 650H352C308 700 288 760 224 760C156 760 130 684 146 560C162 440 224 356 330 356Z','url(#a)'))+
- L('M338 444V572M274 508H402','#4b3a8f',46)+C(690,452,34,'#ff5d73')+C(690,564,34,'#2fbf71')+C(634,508,34,'#2f7bf5')+C(746,508,34,'#ffb52e'))
-
-def svg(bg,ex,art,mode):
-    b=''
-    if mode=='full': b=f'<rect width="1024" height="1024" fill="url(#bg)"/><rect width="1024" height="1024" fill="url(#lit)"/>'
-    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs>{COMMON}{lg("bg",*bg,x1=.15,x2=.85)}{ex}</defs>{b}{art}</svg>'
-
-# --- Kestrel OS itself: a hovering kestrel, wings spread, tail fanned
-wing='M520 402C560 330 640 262 740 262C826 264 900 330 946 446C880 414 834 412 790 430C800 452 800 470 794 486C752 468 716 470 684 488C690 510 686 526 678 540C640 530 610 538 584 560C560 580 540 590 520 592Z'
-half=P(wing,'url(#rust)')+P('M740 262C826 264 900 330 946 446C880 414 834 412 790 430C770 380 730 330 660 288C686 270 712 262 740 262Z','url(#slate)')+''.join(C(x,y,12,'#6d2812') for x,y in((620,390),(664,440),(604,470),(706,392)))
-tail='M462 610L396 832C392 850 404 862 420 862H604C620 862 632 850 628 832L562 610Z'
-KDEF=lg('rust','#ff9f5a','#d2552a')+lg('slate','#46587f','#26324f')+lg('tail','#9db4d6','#6c84ae')+'<clipPath id="t"><path d="'+tail+'"/></clipPath>'
-def kestrel(): return G(f'<g clip-path="url(#t)">{P(tail,"url(#tail)")}{R(380,784,264,44,0,"#1d2740")}{R(380,828,264,40,0,"#ffffff")}{L("M512 640V880M468 640L446 880M556 640L578 880","#1d2740",7,"opacity=\'.35\'")}</g>'+half+f'<g transform="matrix(-1 0 0 1 1024 0)">{half}</g>'+
-  P('M512 236C574 236 604 288 600 350C596 460 590 610 512 690C434 610 428 460 424 350C420 288 450 236 512 236Z','url(#cream)')+
-  P('M512 236C574 236 604 288 600 344C570 330 556 320 540 330L512 350L484 330C468 320 454 330 424 344C420 288 450 236 512 236Z','url(#tail)')+
-  ''.join(f'<path d="M{x} {y}v26" stroke="#8a4a2a" stroke-width="15" stroke-linecap="round"/>' for x,y in((480,450),(544,450),(512,490),(484,532),(540,532),(512,580)))+
-  C(470,316,21,'#141b2e')+C(554,316,21,'#141b2e')+C(476,309,6,'#fff')+C(560,309,6,'#fff')+L('M462 344L456 386M562 344L568 386','#26324f',16)+P('M488 336C496 324 528 324 536 336C534 366 524 384 512 400C500 384 490 366 488 336Z','#ffc22e')+P('M500 372C504 384 508 392 512 400C516 392 520 384 524 372Z','#26324f'))
-
-if __name__=='__main__':
-    out=sys.argv[1]; os.makedirs(out,exist_ok=True)
-    with sync_playwright() as p:
-        b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']); pg=b.new_page(viewport={'width':1024,'height':1024})
-        def shot(s,transparent=True):
-            pg.set_content(f'<style>body{{margin:0}}svg{{display:block}}</style>{s}'); return Image.open(io.BytesIO(pg.screenshot(omit_background=transparent)))
-        for k,(bg,ex,art) in I.items():
-            shot(svg(bg,ex,art,'full')).convert('RGB').resize((360,360),Image.LANCZOS).save(f'{out}/KArt-{k}.png')
-            shot(svg(bg,ex,art,'fg')).resize((360,360),Image.LANCZOS).save(f'{out}/KArt-{k}-fg.png')
-        art=G(kestrel(),'transform="translate(512 512) scale(1.0) translate(-512 -548)"')
-        ap=out+'/app'; os.makedirs(ap,exist_ok=True)
-        sun=C(512,470,330,'#fff','opacity=".12"')+C(512,470,236,'#fff','opacity=".12"')
-        shot(svg(['#1f6fe0','#3fb4f0','#a5ecf5'],KDEF,sun+art,'full')).convert('RGB').save(ap+'/AppIcon1024.png')
-        shot(svg(['#1a2442','#0a0e1c'],KDEF.replace('#46587f','#8aa3d6').replace('#26324f"/></linearGradient><linearGradient id="tail"','#5a72a8"/></linearGradient><linearGradient id="tail"'),sun+art,'full')).convert('RGB').save(ap+'/AppIconDark1024.png')
-        g=shot(svg(['#000','#000'],KDEF.replace('#46587f','#a9b8d8').replace('#26324f','#8193b8'),art,'fg')); bk=Image.new('RGBA',g.size,(0,0,0,255)); bk.alpha_composite(g); bk.convert('L').convert('RGB').save(ap+'/AppIconTinted1024.png')
-        b.close()
-    # contact sheet
-    from PIL import ImageDraw
-    ids=list(I); W=6; S=190; sh=Image.new('RGB',(W*S+20,((len(ids)+W-1)//W)*S*1+20+0),(38,60,96))
-    m=Image.new('L',(720,720),0); ImageDraw.Draw(m).rounded_rectangle((0,0,719,719),172,fill=255); m=m.resize((160,160))
-    for i,k in enumerate(ids):
-        sh.paste(Image.open(f'{out}/KArt-{k}.png').resize((160,160),Image.LANCZOS),(20+i%W*S,20+i//W*S),m)
-    sh.save('/tmp/sheet.png')
-    s2=Image.new('RGB',(1560,520),(200,205,215))
-    m2=m.resize((480,480))
-    for i,n in enumerate(('AppIcon1024','AppIconDark1024','AppIconTinted1024')): s2.paste(Image.open(f'{ap}/{n}.png').resize((480,480)),(20+i*520,20),m2)
-    c=(38,60,96)
-    d=Image.new('RGB',(W*S+20,((len(ids)+W-1)//W)*S+20),(120,140,170))
-    for i,k in enumerate(ids):
-        f=Image.open(f'{out}/KArt-{k}.png').convert('RGB'); t=[int(v*.24) for v in f.getpixel((180,5))]; u=[int(v*.24) for v in f.getpixel((180,355))]
-        g=Image.new('RGB',(1,2)); g.putpixel((0,0),tuple(t)); g.putpixel((0,1),tuple(u)); g=g.resize((160,160),Image.BILINEAR).convert('RGBA')
-        g.alpha_composite(Image.open(f'{out}/KArt-{k}-fg.png').resize((160,160),Image.LANCZOS)); d.paste(g.convert('RGB'),(20+i%W*S,20+i//W*S),m)
-    d.save('/tmp/dark.png')
-    s2.save('/tmp/main.png')
+if __name__ == '__main__':
+    out = sys.argv[1]; os.makedirs(out, exist_ok=True)
+    from concurrent.futures import ProcessPoolExecutor
+    with ProcessPoolExecutor() as pool: list(pool.map(save, [(k, out) for k in I]))
+    sheet(out, '/tmp/sheet.png'); sheet(out, '/tmp/dark.png', True)
