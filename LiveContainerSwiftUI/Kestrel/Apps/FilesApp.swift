@@ -11,7 +11,9 @@ enum KFileKind {
     static func isAudio(_ url: URL) -> Bool { type(url)?.conforms(to: .audio) ?? false }
     static func isMovie(_ url: URL) -> Bool { type(url)?.conforms(to: .movie) ?? false }
     static func isPDF(_ url: URL) -> Bool { type(url)?.conforms(to: .pdf) ?? false }
-    static func isText(_ url: URL) -> Bool { (type(url)?.conforms(to: .text) ?? false) || url.pathExtension.lowercased() == "md" }
+    static func isText(_ url: URL) -> Bool { (type(url)?.conforms(to: .text) ?? false) || url.pathExtension.lowercased() == "md" || codeEndings.contains(url.pathExtension.lowercased()) }
+    /// Text files that iPadOS doesn't know as text.
+    private static let codeEndings: Set<String> = ["lua", "luau", "toml", "ini", "conf", "cfg", "log", "env", "rs", "go", "kt", "ts", "tsx", "jsx", "yml", "yaml", "css", "scss", "sql", "vue", "svelte", "gradle", "ps1", "bat", "diff", "patch"]
     static func isWeb(_ url: URL) -> Bool { type(url)?.conforms(to: .html) ?? false }
 
     static func symbol(for url: URL) -> String {
@@ -34,7 +36,7 @@ enum KFileKind {
         if isPDF(url) { apps.append(.preview) }
         if isAudio(url) { apps.append(.music) }
         if isMovie(url) { apps.append(.photos) }
-        if isText(url) { apps.append(.notes) }
+        if isText(url) { apps += [.code, .notes] }
         if isWeb(url) { apps.append(.browser) }
         return apps
     }
@@ -131,6 +133,8 @@ struct KFilesApp: View {
     @State private var renaming: URL?
     @State private var newName = ""
     @State private var styling: URL?
+    @State private var working: String?
+    @State private var problem: String?
     @State private var search = ""
     @State private var target: URL = KStore.folder("Files")
 
@@ -181,6 +185,17 @@ struct KFilesApp: View {
                 reload()
             }
             .quickLookPreview($preview)
+            .overlay(alignment: .bottom) {
+                if let working {
+                    HStack(spacing: 10) { ProgressView(); Text(working) }
+                        .padding(.horizontal, 18).padding(.vertical, 12)
+                        .glassEffect(.regular, in: .capsule)
+                        .padding(.bottom, 20)
+                }
+            }
+            .alert(problem ?? "", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
+                Button("OK", role: .cancel) {}
+            }
             .alert("Rename", isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } })) {
                 TextField("Name", text: $newName)
                 Button("Rename") { rename() }
@@ -191,6 +206,24 @@ struct KFilesApp: View {
                     .presentationDetents([.medium])
             }
         }
+    }
+
+    private func archive(_ title: String, _ work: @escaping () async throws -> URL) {
+        guard working == nil else { return }
+        working = title
+        Task {
+            do { _ = try await work() }
+            catch { problem = error.localizedDescription }
+            working = nil
+            reload()
+        }
+    }
+
+    private func openTerminal(_ folder: URL) {
+        let base = root.standardizedFileURL.path
+        let path = KLinux.sharePath + folder.standardizedFileURL.path.dropFirst(base.count)
+        _ = KTerminals.shared.open(folder.lastPathComponent, folder: path)
+        os.open(.terminal)
     }
 
     private func row(_ item: KFileItem) -> some View {
@@ -244,6 +277,17 @@ struct KFilesApp: View {
                 Button("New Folder Inside", systemImage: "folder.badge.plus") { newFolder(in: item.url) }
                 Button("Import Here", systemImage: "square.and.arrow.down") { target = item.url; importing = true }
                 Button("Color & Emoji", systemImage: "paintpalette") { styling = item.url }
+            }
+            if KArchives.canOpen(item.url) {
+                Button("Uncompress", systemImage: "arrow.up.bin") {
+                    archive("Uncompressing…") { try await KArchives.open(item.url) }
+                }
+            }
+            Button("Compress", systemImage: "doc.zipper") {
+                archive("Compressing…") { try await KArchives.zip(item.url) }
+            }
+            if item.isFolder {
+                Button("Open in Terminal", systemImage: "terminal") { openTerminal(item.url) }
             }
             Button("Rename", systemImage: "pencil") { newName = item.url.lastPathComponent; renaming = item.url }
             Button("Duplicate", systemImage: "plus.square.on.square") {
