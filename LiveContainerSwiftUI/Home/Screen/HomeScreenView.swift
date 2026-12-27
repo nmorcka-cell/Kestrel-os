@@ -111,6 +111,8 @@ struct HomeScreenView: View {
             // as on iOS. A reader that covers the whole screen reads its safe
             // area as empty, so the outer reader stays in the safe area and
             // the insets are where the whole screen sits around it.
+            // Kestrel OS: or the home menu picked in Settings, in its place.
+            KHomeMenuHost {
             GeometryReader { safeArea in
                 GeometryReader { screen in
                     HomeSpringboard(
@@ -125,6 +127,7 @@ struct HomeScreenView: View {
                 .ignoresSafeArea()
             }
             .coordinateSpace(.named(Self.safeAreaSpace))
+            }
             // iOS parallax, guest windows only
             // (2.0.0.114): the desktop layer shrinks
             // to 0.985 — barely a breath, where 0.97
