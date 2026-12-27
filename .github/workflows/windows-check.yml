@@ -35,17 +35,3 @@ jobs:
       - run: bash WindowsEngine/build/build-app.sh
         env: { CHECK_ONLY: '1' }
 
-  wine:
-    runs-on: macos-26
-    timeout-minutes: 90
-    env: { HOMEBREW_NO_AUTO_UPDATE: '1', HOMEBREW_NO_INSTALL_CLEANUP: '1' }
-    steps:
-      - uses: actions/checkout@v6
-        with: { persist-credentials: false }
-      - run: |
-          bash WindowsEngine/build/get-madeira.sh wine dxmt
-          bash WindowsEngine/build/build-wine-parts.sh
-      - if: failure()
-        run: find madeira/build \( -name '*.err' -o -name 'err-*.txt' \) -size +0 -print0 | xargs -0 grep -l 'error:' | head -5 | while read -r f; do echo "== $f"; grep -m5 -A3 'error:' "$f"; done
-      - uses: actions/upload-artifact@v4
-        with: { name: wine-parts, path: wine-parts, retention-days: 3, if-no-files-found: error }
