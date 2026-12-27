@@ -175,6 +175,23 @@ like iOS 26.
   built-in JIT can't run either (`ZCJITSpawner` needs the same extension).
 - Never test with a real Apple Account, and never ask the owner for the password or a code.
 
+## Casement: Windows programs
+
+- Casement runs real `.exe` and `.msi` files with Wine. The engine is Madeira 0.3.23 (GPL v3), built
+  from source with our own screens. Everything about it is on the branch `kestrel-windows`:
+  `WindowsEngine/README.md` says what is changed, what is left out and how it is built.
+- It is a guest app (`org.kestrelos.casement`), downloaded in Kestrel from a release file, so the
+  Kestrel `.ipa` stays small. The Kestrel side is `Kestrel/Windows/`: `KWindowsApp.swift` (download,
+  JIT settings for the guest, setup steps) and `KDriveC.swift` (drive C: in Kestrel Files).
+- It can't run without JIT. Built-in JIT needs `LiveProcess.appex`, so there are two downloads: the
+  1 App ID `.ipa` as before, and `KestrelOs-JIT(<version>).ipa` with that extension and the
+  extended address space. SideStore's "Keep App Extensions (Use Main Profile)" keeps the second one
+  at 1 App ID.
+- Kestrel sets the guest's JIT switch and iOS 26 script itself (`KWindowsSetup.adopt()`), because an
+  LCAppInfo.plist inside an `.ipa` is deleted during install.
+- Never add Apple's Metal Shader Converter, `dxil.dll` or Microsoft's runtimes to the repo or a
+  release. The owner gets Microsoft's files from Microsoft's own site, on the iPad.
+
 ## What cannot work inside an app (and was told to the owner)
 
 - Nugget's system tweaks and its "restore": they change iPadOS by restoring a modified
