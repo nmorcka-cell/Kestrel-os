@@ -35,7 +35,7 @@ struct KCodeLanguage: Identifiable, Hashable {
                       lineComment: "#", run: "sh \"$f\"", needs: ("sh", "busybox")),
         KCodeLanguage(id: "js", name: "JavaScript", extensions: ["js", "mjs", "cjs", "ts", "jsx", "tsx"],
                       keywords: "async await break case catch class const continue debugger default delete do else export extends false finally for from function if import in instanceof let new null of return static super switch this throw true try typeof undefined var void while yield interface type enum implements readonly console",
-                      lineComment: "//", blockComment: ("/*", "*/"), quotes: "\"'`", run: "node \"$f\"", needs: ("node", "nodejs")),
+                      lineComment: "//", blockComment: ("/*", "*/"), quotes: "\"'`", run: "qjs \"$f\"", needs: ("qjs", "quickjs")),
         KCodeLanguage(id: "swift", name: "Swift", extensions: ["swift"],
                       keywords: "actor any as associatedtype async await break case catch class continue default defer deinit do else enum extension fallthrough false fileprivate final for func guard if import in init inout internal is let mutating nil nonisolated open operator override private protocol public repeat rethrows return self Self some static struct subscript super switch throw throws true try typealias unowned var weak where while",
                       lineComment: "//", blockComment: ("/*", "*/"), quotes: "\""),
