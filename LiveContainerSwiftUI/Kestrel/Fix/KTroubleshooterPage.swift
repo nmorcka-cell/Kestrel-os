@@ -18,8 +18,7 @@ struct KTroubleshooterPage: View {
         }
         .navigationTitle("Troubleshooter")
         .navigationBarTitleDisplayMode(.inline)
-        .kPage()
-        .scrollContentBackground(KestrelLaunchGuard.safeMode ? .visible : .hidden)
+        .modifier(KTroublePageLook())
         .sheet(item: $shown) { KProblemSheet(problem: $0) }
         .onAppear(perform: followLink)
         .task { if checks == nil { await runChecks() } }
@@ -99,6 +98,14 @@ struct KTroubleshooterPage: View {
         hasFollowedLink = true
         guard let payload, payload.hasPrefix("fix:"), let id = UUID(uuidString: String(payload.dropFirst(4))) else { return }
         shown = store.problems.first { $0.id == id }
+    }
+}
+
+/// Safe mode has no backdrop to let through.
+@available(iOS 26.0, *)
+private struct KTroublePageLook: ViewModifier {
+    func body(content: Content) -> some View {
+        if KestrelLaunchGuard.safeMode { content } else { content.kPage() }
     }
 }
 
