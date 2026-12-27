@@ -33,7 +33,7 @@ jobs:
           xcrun simctl boot "$UDID" || true
           xcodebuild -project LiveContainer.xcodeproj -scheme LiveContainer -configuration Debug \
             -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -xcconfig xcconfigs/Simulator.xcconfig \
-            -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES build > build.log 2>&1 \
+            -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES ENABLE_MODULE_VERIFIER=NO build > build.log 2>&1 \
             || { grep -E "error:|ld: |Undefined" build.log | sort -u | head -60; exit 1; }
           APP=dd/Build/Products/Debug-iphonesimulator/LiveContainer.app
           codesign --force --deep --sign - --timestamp=none "$APP"
