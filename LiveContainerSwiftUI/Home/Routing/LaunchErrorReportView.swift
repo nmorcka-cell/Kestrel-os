@@ -32,6 +32,15 @@ struct LaunchErrorReportView: View {
                         ShareLink(item: report)
                     }
                 }
+                // Kestrel OS: what it means and what to try.
+                if !KestrelLaunchGuard.safeMode {
+                    ToolbarItem(placement: .bottomBar) {
+                        Button("Get Help") {
+                            dismiss()
+                            KTrouble.show(report)
+                        }
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("lc.common.ok".loc) {
                         dismiss()

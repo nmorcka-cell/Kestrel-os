@@ -6,13 +6,13 @@ import Charts
 enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
     case general, display, colors, wallpaper, homeScreen, lockScreen, controlCenter
     case notifications, focus, screenTime, battery, sounds, multitasking
-    case accessibility, search, apps, appManager, jit, theming, container, update, privacy, about
+    case accessibility, search, apps, appManager, jit, theming, container, update, privacy, about, troubleshooter
 
     var id: String { rawValue }
 
     /// The sidebar's groups, in order.
     static let groups: [[KSettingsPage]] = [
-        [.general, .update, .accessibility, .search],
+        [.general, .update, .troubleshooter, .accessibility, .search],
         [.display, .colors, .wallpaper, .homeScreen, .lockScreen, .controlCenter, .theming],
         [.notifications, .focus, .screenTime, .sounds, .battery],
         [.multitasking, .apps, .appManager, .jit, .container],
@@ -44,6 +44,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .update: return "Software Update"
         case .privacy: return "Privacy & Security"
         case .about: return "About"
+        case .troubleshooter: return "Troubleshooter"
         }
     }
 
@@ -72,6 +73,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .update: return "arrow.down.circle.fill"
         case .privacy: return "hand.raised.fill"
         case .about: return "info.circle"
+        case .troubleshooter: return "stethoscope"
         }
     }
 
@@ -100,6 +102,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .container: return "App windows, screen options, storage and repair."
         case .update: return "New versions of Kestrel OS."
         case .privacy: return "What Kestrel apps can use."
+        case .troubleshooter: return "What went wrong, what to try, and what to tell your AI chatbot."
         }
     }
 
@@ -123,6 +126,7 @@ enum KSettingsPage: String, CaseIterable, Identifiable, Hashable {
         case .colors: return .purple
         case .container: return .gray
         case .update: return .gray
+        case .troubleshooter: return .orange
         }
     }
 }
@@ -190,6 +194,7 @@ struct SettingsApp: View {
             case "container": page = .container
             case "update": page = .update
             case "exit": page = .multitasking
+            case let link? where link.hasPrefix("fix"): page = .troubleshooter
             default: break
             }
         }
@@ -270,6 +275,7 @@ struct KSettingsDetail: View {
                 EngineOptions()
                     .environmentObject(DataManager.shared.model)
             case .privacy: privacy
+            case .troubleshooter: KTroubleshooterPage()
             }
         }
         .navigationTitle(page.title)

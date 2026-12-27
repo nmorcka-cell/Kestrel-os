@@ -58,7 +58,7 @@ struct KTroubleshooterPage: View {
         if !store.pausedTweaks.isEmpty {
             Section("Tweaks Turned Off Here") {
                 ForEach(store.pausedTweaks.keys.sorted(), id: \.self) { folder in
-                    LabeledContent(KGuest.find(folder: folder).map(KGuest.name(of:)) ?? "An app that's gone") {
+                    LabeledContent(KGuest.find(folder: folder).map { KGuest.name(of: $0) } ?? "An app that's gone") {
                         Button("Turn On") { withAnimation { store.resumeTweaks(ofFolder: folder) } }
                     }
                 }

@@ -79,6 +79,11 @@ struct EngineOptions: View {
         }
 
         Section {
+            if #available(iOS 26.0, *) {
+                NavigationLink("Troubleshooter") {
+                    Form { KTroubleshooterPage() }.navigationTitle("Troubleshooter").navigationBarTitleDisplayMode(.inline)
+                }
+            }
             NavigationLink("Storage") { LCStorageManagementView().settingsPageMargins() }
             NavigationLink("Clean Up App Data") { LCDataManagementView().settingsPageMargins() }
             NavigationLink("Signing Test Details") { LCJITLessDiagnoseView().settingsPageMargins() }

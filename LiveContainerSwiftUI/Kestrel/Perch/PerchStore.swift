@@ -225,6 +225,10 @@ final class PerchStore: ObservableObject {
         } catch {
             if let index = repos.firstIndex(where: { $0.url == url }) {
                 repos[index].lastError = error.localizedDescription
+                // Sources refresh by themselves, so being offline isn't news.
+                if !KProblemGuide.isOffline(error.localizedDescription) {
+                    KTrouble.report(.tweak, code: "TWEAK-SOURCE", message: error.localizedDescription, doing: "Refreshing \(repos[index].displayName) in Perch")
+                }
             }
         }
         saveRepos()

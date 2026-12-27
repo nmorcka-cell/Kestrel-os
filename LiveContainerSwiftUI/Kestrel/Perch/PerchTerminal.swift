@@ -379,6 +379,7 @@ final class PerchShell: ObservableObject {
         do {
             staged = try await store.prepare(package)
         } catch {
+            KTrouble.report(.terminal, code: "APT-GET", message: error.localizedDescription, doing: "Running apt install \(package.identifier) in Terminal")
             return err("apt install: \(error.localizedDescription)")
         }
         defer { store.discard(staged) }
@@ -420,6 +421,7 @@ final class PerchShell: ObservableObject {
             for note in notes { info("Note: \(note)") }
             out("Installed \(package.identifier) \(package.version)\(allApps ? " for all apps" : ""). Close and reopen the app to load it.")
         } catch {
+            KTrouble.report(.terminal, code: "APT-INSTALL", message: error.localizedDescription, doing: "Running apt install \(package.identifier) in Terminal")
             err("apt install: \(error.localizedDescription)")
         }
     }

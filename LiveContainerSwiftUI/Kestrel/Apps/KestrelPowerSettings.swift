@@ -335,6 +335,7 @@ struct KJITPage: View {
                         enabler = .BuiltIn
                     } else {
                         message = "Built-in JIT couldn't turn on. Step that failed: installing the JIT module. " + (ZCJITModule.lastError ?? "The module file wasn't found after restoring it.")
+                        KTrouble.report(.jit, code: "JIT-MODULE", message: message ?? "", doing: "Turning on built-in JIT")
                     }
                 } else {
                     enabler = .off
@@ -386,6 +387,7 @@ struct KJITPage: View {
                 refresh()
             case .failure(let error):
                 message = "Import failed: \(error.localizedDescription)"
+                KTrouble.report(.jit, code: "JIT-PAIRING", message: message ?? "", doing: "Importing a pairing file")
             }
         }
         .alert(message ?? "", isPresented: Binding(get: { message != nil }, set: { if !$0 { message = nil } })) {
@@ -433,7 +435,10 @@ struct KJITPage: View {
             }
             downloading = false
             refresh()
-            if !ddiReady { message = "The download didn't finish. Check your internet connection and try again." }
+            if !ddiReady {
+                message = "The download didn't finish. Check your internet connection and try again."
+                KTrouble.report(.jit, code: "JIT-FILES", message: message ?? "", fix: "Check your internet connection and try again.", doing: "Downloading developer files for JIT", details: [progress].compactMap(\.self))
+            }
         }
     }
 }

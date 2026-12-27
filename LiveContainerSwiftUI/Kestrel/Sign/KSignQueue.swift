@@ -167,6 +167,8 @@ final class KSignQueue: ObservableObject {
             let message = error.localizedDescription
             note(failure(of: job, message: message))
             set(job.id, .failed(message))
+            let isInstall = if case .install = job.work { true } else { false }
+            KTrouble.report(.signing, code: "SIGN-FAILED", message: message, app: job.name, doing: "\(isInstall ? "Signing and installing" : "Signing") \(job.name) in Kestrel Sign")
             KNotificationStore.shared.post(.sign, title: "Couldn't sign \(job.name)", body: message)
         }
     }

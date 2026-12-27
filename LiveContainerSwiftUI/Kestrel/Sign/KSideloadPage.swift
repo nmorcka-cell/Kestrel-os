@@ -50,6 +50,7 @@ struct KSideloadPage: View {
         .refreshable { signer.refresh() }
         .fileImporter(isPresented: $isPicking, allowedContentTypes: picking == .ipa ? [.ipa, .tipa] : [.data, .propertyList, .item]) { result in picked(result) }
         .alert(title, isPresented: Binding(get: { question != nil }, set: { if !$0 { question = nil } }), presenting: question) { buttons(for: $0) } message: { Text(message(for: $0)) }
+        .reportsTrouble(.signer, code: "SIGNER-PAGE", problem, doing: "Using Kestrel Sign's Home Screen page")
         .alert("Kestrel Sign", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -381,6 +382,7 @@ struct KAnisettePage: View {
         } message: {
             Text("Your sign-in stays, but Apple will want a new two-factor code.")
         }
+        .reportsTrouble(.signer, code: "SIGNER-PAGE", problem, doing: "Using Kestrel Sign's Home Screen page")
         .alert("Anisette", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {

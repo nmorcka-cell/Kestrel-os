@@ -149,7 +149,7 @@ struct KestrelIslandView: View {
         KDevice.tap()
         if activity == .notification, let note = notes.banner {
             notes.dismissBanner()
-            if let app = note.appID { os.open(app) }
+            if let app = note.appID { os.open(app, payload: note.payload) }
         } else {
             isExpanded.toggle()
         }

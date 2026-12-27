@@ -31,6 +31,25 @@ final class AppLaunchCoordinator {
     /// The error to show, as the person reads it, or nil when there is none.
     var errorMessage: String?
 
+    /// Kestrel OS: which app and what was going on when `errorMessage` was
+    /// set, for the Troubleshooter.
+    @ObservationIgnored private var troubleApp: LCAppModel?
+    @ObservationIgnored private var troubleDoing: String?
+
+    /// Tells the Troubleshooter about an error that is about to show.
+    func reportTrouble(_ message: String) {
+        let app = troubleApp.flatMap { $0.uiIsHidden ? nil : $0 }
+        KTrouble.report(troubleDoing == nil ? KProblemArea.guess(message) : (app == nil ? .install : .openApp), code: app == nil ? "INSTALL-ERROR" : "OPEN-ERROR",
+                        message: message, app: app?.displayName, appVersion: app?.version, bundleID: app?.bundleIdentifier, doing: troubleDoing)
+        troubleApp = nil
+        troubleDoing = nil
+    }
+
+    private func noteTrouble(app: LCAppModel? = nil, installing name: String? = nil) {
+        troubleApp = app
+        troubleDoing = name.map { "Installing \($0)" } ?? app.map { $0.uiIsHidden ? "Opening a hidden app" : "Opening \($0.displayName)" }
+    }
+
     /// A built-in JIT attach that failed (2.0.0.46): the
     /// guest it was for and the reason, shown with a
     /// retry instead of a bare error — a black window
@@ -436,6 +455,7 @@ final class AppLaunchCoordinator {
         } catch is CancellationError {
             // Stopped from the installing icon; nothing to report.
         } catch {
+            noteTrouble(installing: fileUrl.lastPathComponent)
             errorMessage = error.localizedDescription
         }
         if isAccessing {
@@ -622,10 +642,12 @@ final class AppLaunchCoordinator {
             // above) so the next attempt downloads
             // fresh.
             LCUtils.zcLog("[ZC] install link package rejected, retained download dropped url=\(installUrl.absoluteString) error=\(error.localizedDescription)")
+            noteTrouble(installing: installUrl.lastPathComponent)
             errorMessage = error.localizedDescription
         } catch {
             keepDownload = true
             Self.touchInstallFolder(downloadFolder)
+            noteTrouble(installing: installUrl.lastPathComponent)
             errorMessage = error.localizedDescription
         }
     }
@@ -929,6 +951,7 @@ final class AppLaunchCoordinator {
         do {
             outcome = try await installIpaFile(installUrl, policy: policy)
         } catch {
+            noteTrouble(installing: installUrl.lastPathComponent)
             errorMessage = error.localizedDescription
         }
 
@@ -1296,6 +1319,7 @@ final class AppLaunchCoordinator {
         }
         // The app stays installed, unsigned, when signing failed.
         if let signError {
+            noteTrouble(installing: finalNewApp.displayName() ?? bundleIdentifier)
             errorMessage = signSuccess ? "\("lc.appList.signSuccessWithError".loc)\n\n\(signError)" : signError.loc
         }
 
@@ -1682,6 +1706,7 @@ final class AppLaunchCoordinator {
             try await app.runApp(multitask: multitask, forceJIT: forceJIT, willLaunch: willLaunch)
             return true
         } catch {
+            noteTrouble(app: app)
             errorMessage = error.localizedDescription
             return false
         }
@@ -1767,6 +1792,7 @@ final class AppLaunchCoordinator {
         do {
             try await appFound.runApp(multitask: nil, containerFolderName: container, urlStr: urlStr, forceJIT: forceJIT)
         } catch {
+            noteTrouble(app: appFound)
             errorMessage = error.localizedDescription
         }
     }

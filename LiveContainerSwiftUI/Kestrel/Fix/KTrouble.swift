@@ -23,14 +23,33 @@ enum KTrouble {
         Task { @MainActor in KProblemStore.shared.add(problem) }
     }
 
+    /// The engine shows a launch error in full. What wasn't taken in from the
+    /// last run yet, like signing that was cut off, is added here.
+    @MainActor
+    static func reportLaunch(_ text: String) {
+        guard #available(iOS 26.0, *), KProblemStore.shared.match(text) == nil else { return }
+        report(KProblemArea.guess(text), code: "LAUNCH-REPORT", message: text)
+    }
+
     /// Opens the Troubleshooter at the newest problem with this message.
     @MainActor
     static func show(_ message: String? = nil) {
         guard #available(iOS 26.0, *) else { return }
-        let match = message.flatMap { text in KProblemStore.shared.problems.first { $0.message == text } }
         // The alert that asked for this has to be gone first.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            let match = message.flatMap { KProblemStore.shared.match($0) }
             KestrelBridge.shared.openKestrelApp(.settings, payload: match.map { "fix:\($0.id.uuidString)" } ?? "fix", newWindow: false)
+        }
+    }
+}
+
+/// "Get Help" in an error alert. Safe mode has no window to show it in.
+struct KTroubleAlertButton: View {
+    let message: String?
+
+    var body: some View {
+        if #available(iOS 26.0, *), !KestrelLaunchGuard.safeMode {
+            Button("Get Help") { KTrouble.show(message) }
         }
     }
 }
@@ -87,7 +106,7 @@ final class KProblemStore: ObservableObject {
             // The engine's error belongs to the last run.
             let error = index == runs.count - 1 ? launchError : nil
             let app = KGuest.find(folder: run.folder)
-            guard var problem = run.problem(appName: app.map(KGuest.name(of:)), launchError: error) else { continue }
+            guard var problem = run.problem(appName: app.map { KGuest.name(of: $0) }, launchError: error) else { continue }
             if let app { KGuest.fill(&problem, from: app) }
             if let error, run.kind != .kestrel || !run.exception.isEmpty {
                 usedError = true
@@ -172,6 +191,12 @@ final class KProblemStore: ObservableObject {
             problem.last = end
             add(problem)
         }
+    }
+
+    /// The newest problem that this text is about.
+    func match(_ text: String) -> KProblem? {
+        problems.first { $0.message == text }
+            ?? problems.first { $0.code == "CRASH-EXCEPTION" && $0.message.hasSuffix(String(text.prefix { $0 != "\n" })) }
     }
 
     func remove(_ problem: KProblem) {

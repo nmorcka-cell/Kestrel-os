@@ -85,7 +85,7 @@ final class KStoreModel: ObservableObject {
         guard !urls.contains(text) else { message = "That source is already added."; return }
         let source = await fetch(text)
         if let problem = source.problem {
-            message = problem
+            fail("STORE-SOURCE", problem)
             return
         }
         urls.append(text)
@@ -98,11 +98,17 @@ final class KStoreModel: ObservableObject {
         sources.removeAll { $0.url == source.url }
     }
 
+    /// Shows an error and tells the Troubleshooter.
+    private func fail(_ code: String, _ text: String, app: KSourceFile.App? = nil) {
+        message = text
+        KTrouble.report(.store, code: code, message: text, app: app?.name, doing: app.map { "Getting \($0.name) in Kestrel Store" } ?? "Adding a source in Kestrel Store")
+    }
+
     /// Downloads the app's .ipa and hands it to Kestrel's installer, which
     /// puts it on the Home Screen.
     func install(_ app: KSourceFile.App) async {
         guard let url = app.latestURL, url.scheme == "https" || url.scheme == "http" else {
-            message = "This app has no download link."
+            fail("STORE-NO-LINK", "This app has no download link.", app: app)
             return
         }
         downloading = app.id
@@ -110,7 +116,7 @@ final class KStoreModel: ObservableObject {
         do {
             let (temp, response) = try await URLSession.shared.download(from: url)
             if let code = (response as? HTTPURLResponse)?.statusCode, code != 200 {
-                message = "The download failed with error \(code)."
+                fail("STORE-HTTP", "The download failed with error \(code).", app: app)
                 return
             }
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent("KestrelStore", isDirectory: true)
@@ -126,7 +132,7 @@ final class KStoreModel: ObservableObject {
             try? handle.close()
             guard head == Data([0x50, 0x4B]) else {
                 try? FileManager.default.removeItem(at: target)
-                message = "\(app.name) didn't download as an app. The source's link may be broken or need a sign-in."
+                fail("STORE-NOT-IPA", "\(app.name) didn't download as an app. The source's link may be broken or need a sign-in.", app: app)
                 return
             }
             if #available(iOS 26.0, *), let installer = KestrelBridge.shared.installIPAs {
@@ -136,7 +142,7 @@ final class KStoreModel: ObservableObject {
                 message = "Kestrel's installer isn't ready. Open the Home Screen once and try again."
             }
         } catch {
-            message = "Download failed: \(error.localizedDescription)"
+            fail("STORE-DOWNLOAD", "Download failed: \(error.localizedDescription)", app: app)
         }
     }
 }
