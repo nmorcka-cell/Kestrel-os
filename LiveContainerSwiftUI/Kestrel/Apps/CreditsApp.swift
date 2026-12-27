@@ -49,6 +49,11 @@ enum KestrelCredits {
         ("xpn: Restoring Dyld Memory Loading", "Technique used to load apps"),
         ("FrontBoardAppLauncher", "Basis of multitasking support"),
         ("libarchive (part of iOS), used by Perch to read repos and .deb packages", "BSD License"),
+        ("Madeira by Will Faust and contributors, the engine of Casement, which is a separate download (0.3.23, changed for Kestrel)", "GNU GPL v3.0 or later"),
+        ("Wine, part of Casement", "GNU LGPL v2.1 or later"),
+        ("FEX-Emu, part of Casement", "MIT License"),
+        ("DXMT, part of Casement", "MIT License"),
+        ("BCD by thebcd69, parts of Casement. Includes work from BCD by thebcd69 (https://github.com/thebcd69/bcd-games)", "GNU GPL v3.0"),
     ]
 }
 
