@@ -1,0 +1,36 @@
+name: Windows engine code check
+
+on:
+  push:
+    branches: [ kestrel-windows-check ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-check
+  cancel-in-progress: true
+
+env:
+  MADEIRA_COMMIT: 8416072d9d65e5169fd330f4893a329d017474bc
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: url.https://github.com/camhoc/Madeira.git.insteadOf
+  GIT_CONFIG_VALUE_0: https://github.com/willfaust/rpmalloc.git
+
+jobs:
+  check:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - run: bash WindowsEngine/build/get-madeira.sh FEX wine dxmt
+      - uses: actions/cache/restore@v4
+        with:
+          key: we1-fex-${{ env.MADEIRA_COMMIT }}-x26.6
+          path: |
+            madeira/FEX/build-ios
+            !madeira/FEX/build-ios/**/*.o
+      - run: bash WindowsEngine/build/build-app.sh
+        env: { CHECK_ONLY: '1' }
