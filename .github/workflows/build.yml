@@ -6,7 +6,7 @@ name: Build Kestrel OS
 
 on:
   push:
-    branches: [ main, kestrel-zcontainer, perch-store, kestrel-4, kestrel-sideload ]
+    branches: [ main, kestrel-zcontainer, perch-store, kestrel-4, kestrel-sideload, kestrel-terminal ]
   workflow_dispatch:
   # The weekly auto-update calls this with the branch it made.
   workflow_call:
