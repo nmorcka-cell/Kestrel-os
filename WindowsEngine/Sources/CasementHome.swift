@@ -4,7 +4,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 
-private enum Look {
+private enum CasementLook {
     static let accent = Color(red: 0.95, green: 0.62, blue: 0.25)
     static let ink = Color(red: 0.07, green: 0.10, blue: 0.15)
     static let mono = Font.system(.subheadline, design: .monospaced)
@@ -22,7 +22,7 @@ struct CasementHome: View {
     @State private var pickingFolder = false
     @State private var adding: Double?
     @State private var problem: String?
-    @State private var toRun: RunRequest?
+    @State private var toRun: CasementRunRequest?
     @State private var showJITHelp = false
     @AppStorage("casement-warned") private var warned = false
     @State private var loading = true
@@ -49,7 +49,7 @@ struct CasementHome: View {
                     }
                     ForEach(packages) { package in
                         NavigationLink {
-                            PackagePage(package: package, run: ask, removed: reload)
+                            CasementPackagePage(package: package, run: ask, removed: reload)
                         } label: {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(package.name)
@@ -74,24 +74,24 @@ struct CasementHome: View {
                     }
                 } header: { Text("Programs") }
                 Section {
-                    NavigationLink { PartsPage() } label: { row("Extra parts", "Runtimes and .NET that some programs need", "shippingbox") }
-                    NavigationLink { FilesPage() } label: { row("Drive C:", "Folders, and where to find your files", "internaldrive") }
-                    NavigationLink { AboutPage() } label: { row("About and credits", nil, "info.circle") }
+                    NavigationLink { CasementPartsPage() } label: { row("Extra parts", "Runtimes and .NET that some programs need", "shippingbox") }
+                    NavigationLink { CasementFilesPage() } label: { row("Drive C:", "Folders, and where to find your files", "internaldrive") }
+                    NavigationLink { CasementAboutPage() } label: { row("About and credits", nil, "info.circle") }
                 }
             }
             .navigationTitle(Casement.name)
             .refreshable { reload() }
         }
-        .tint(Look.accent)
+        .tint(CasementLook.accent)
         .preferredColorScheme(.dark)
         .task { reload() }
         .fileImporter(isPresented: $picking, allowedContentTypes: [.item], allowsMultipleSelection: true) { add($0) }
         // A second importer needs a view of its own.
         .background(Color.clear.fileImporter(isPresented: $pickingFolder, allowedContentTypes: [.folder]) { add($0.map { [$0] }) })
         .sheet(item: $toRun) { request in
-            RunSheet(request: request, warned: $warned) { arguments in start(request.file, arguments) }
+            CasementRunSheet(request: request, warned: $warned) { arguments in start(request.file, arguments) }
         }
-        .sheet(isPresented: $showJITHelp) { JITHelp() }
+        .sheet(isPresented: $showJITHelp) { CasementJITHelp() }
         .alert("That didn't work", isPresented: Binding(get: { problem != nil || model.error != nil },
                                                        set: { if !$0 { problem = nil; model.error = nil } })) {
             Button("OK", role: .cancel) {}
@@ -114,7 +114,7 @@ struct CasementHome: View {
 
     private func row(_ title: String, _ detail: String?, _ symbol: String) -> some View {
         HStack(spacing: 14) {
-            Image(systemName: symbol).font(.title3).frame(width: 30).foregroundStyle(Look.accent)
+            Image(systemName: symbol).font(.title3).frame(width: 30).foregroundStyle(CasementLook.accent)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).foregroundStyle(.primary)
                 if let detail { Text(detail).font(.caption).foregroundStyle(.secondary) }
@@ -179,7 +179,7 @@ struct CasementHome: View {
 
     private func ask(_ file: URL) {
         guard ready() else { return }
-        toRun = RunRequest(file: file)
+        toRun = CasementRunRequest(file: file)
     }
 
     private func start(_ file: URL, _ arguments: String) {
@@ -194,14 +194,14 @@ struct CasementHome: View {
     }
 }
 
-struct RunRequest: Identifiable {
+struct CasementRunRequest: Identifiable {
     var file: URL
     var id: String { file.path }
 }
 
 /// The last look before a program starts, with the warning the first time.
-private struct RunSheet: View {
-    var request: RunRequest
+private struct CasementRunSheet: View {
+    var request: CasementRunRequest
     @Binding var warned: Bool
     var run: (String) -> Void
     @State private var arguments = ""
@@ -216,7 +216,7 @@ private struct RunSheet: View {
                 }
                 Section {
                     TextField("Options, like /S (you can leave this empty)", text: $arguments)
-                        .font(Look.mono).autocorrectionDisabled().textInputAutocapitalization(.never)
+                        .font(CasementLook.mono).autocorrectionDisabled().textInputAutocapitalization(.never)
                 }
                 Section {
                     Label("Windows programs from places you don't know can be harmful. This one will be able to read and change everything on drive C: and use the internet. Run it only if you trust where it came from.",
@@ -234,7 +234,7 @@ private struct RunSheet: View {
     }
 }
 
-private struct PackagePage: View {
+private struct CasementPackagePage: View {
     var package: CasementPackage
     var run: (URL) -> Void
     var removed: () -> Void
@@ -270,7 +270,7 @@ private struct PackagePage: View {
     }
 }
 
-private struct JITHelp: View {
+private struct CasementJITHelp: View {
     @ObservedObject private var jit = LibraryJITState.shared
     @Environment(\.dismiss) private var dismiss
     var body: some View {
@@ -303,7 +303,7 @@ private struct JITHelp: View {
 
 // MARK: - Extra parts
 
-private struct PartsPage: View {
+private struct CasementPartsPage: View {
     @ObservedObject private var vc = VCRedistModel.shared
     @ObservedObject private var mono = WineMonoModel.shared
     @ObservedObject private var gecko = WineGeckoModel.shared
@@ -373,7 +373,7 @@ private struct PartsPage: View {
 
 // MARK: - Drive C:
 
-private struct FilesPage: View {
+private struct CasementFilesPage: View {
     @State private var name = ""
     @State private var made: String?
     @State private var folders: [String] = []
@@ -388,9 +388,9 @@ private struct FilesPage: View {
                 Text("Installers that let you choose where to install can use this folder. You can also type or browse to any other one.")
             }
             Section {
-                ForEach(folders, id: \.self) { Text($0).font(Look.mono) }
+                ForEach(folders, id: \.self) { Text($0).font(CasementLook.mono) }
             } header: { Text("On drive C:") } footer: {
-                Text("In Kestrel Files, drive C: is Casement's folder, then wine, then drive_c. Desktop and Documents are in users, then \(Casement.user).")
+                Text("Files in Kestrel OS shows all of this as Drive C: (Casement). Desktop and Documents are in users, then \(Casement.user).")
             }
         }
         .navigationTitle("Drive C:")
@@ -416,7 +416,7 @@ private struct FilesPage: View {
 
 // MARK: - About
 
-private struct AboutPage: View {
+private struct CasementAboutPage: View {
     private var licenses: [URL] {
         ["legal", "licenses"].flatMap { folder in
             (try? FileManager.default.contentsOfDirectory(at: Bundle.main.bundleURL.appendingPathComponent(folder), includingPropertiesForKeys: nil)) ?? []
