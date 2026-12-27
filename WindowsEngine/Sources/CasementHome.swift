@@ -447,7 +447,7 @@ private struct AboutPage: View {
                     }
                 }
             } header: { Text("Licenses") } footer: {
-                Text("Casement is free software under the GNU General Public License, version 3 or later. It comes with no warranty.")
+                Text("Casement is free software under the GNU General Public License, version 3. It comes with no warranty.")
             }
         }
         .navigationTitle("About")
