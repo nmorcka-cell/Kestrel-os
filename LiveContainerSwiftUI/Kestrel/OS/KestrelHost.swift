@@ -188,6 +188,9 @@ struct KestrelDesktopHost: View {
         .statusBarHidden(!bridge.showContainer)
         .persistentSystemOverlays(bridge.showContainer ? .automatic : .hidden)
         .onAppear {
+            #if targetEnvironment(simulator)
+            KTroubleSimulatorTest.start()
+            #endif
             let model = home
             bridge.installIPAs = { urls in
                 model.installPickedFiles(urls)
