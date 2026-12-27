@@ -150,6 +150,8 @@ like iOS 26.
   Never add pirated, cracked or modded App Store apps to the built-in source.
 - Perch: APT repo browser that installs `.deb` app tweaks and jailbreak `.app` packages into
   guest apps through LiveContainer's TweakLoader; `.deb` and `.dylib` from Files too.
+- Terminal (real Alpine Linux, emulated), Codepad, Dropzone, Keyring and Pulse (5.4).
+- Doodle, pattern and passcode styles on the lock screen, and three home menus (5.4).
 - Toolbox: 20 everyday tools. Display filters (Warm Screen, Grayscale, Extra Dim).
 - SourceBox (Jonny's Chinese store app) works with Kestrel: Kestrel registers the
   `zcontainer` and `livecontainer` URL schemes, and when SourceBox runs inside Kestrel its

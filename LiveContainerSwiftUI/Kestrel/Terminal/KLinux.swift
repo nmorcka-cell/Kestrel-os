@@ -43,7 +43,11 @@ final class KLinux: ObservableObject {
 
     func refresh() {
         guard case .success(let engine) = KLinuxEngine.shared else {
-            if case .failure(let error) = KLinuxEngine.shared { state = .failed(error.text) }
+            if case .failure(let error) = KLinuxEngine.shared, state != .failed(error.text) {
+                state = .failed(error.text)
+                KTrouble.report(.terminal, code: "LINUX-ENGINE", message: error.text,
+                                fix: "Install Kestrel OS again over this one. Your files stay.", doing: "Opening the Linux engine")
+            }
             return
         }
         if engine.hasHalted { state = .stopped }
@@ -66,6 +70,9 @@ final class KLinux: ObservableObject {
         do { try await task.value }
         catch {
             state = .failed(error.localizedDescription)
+            KTrouble.report(.terminal, code: "LINUX-START", message: error.localizedDescription,
+                            fix: "Close Kestrel OS and open Terminal again. If it keeps happening, erase Linux in Terminal's settings. That removes what you installed in it, so copy your files out first.",
+                            doing: "Starting Linux")
             throw error
         }
     }

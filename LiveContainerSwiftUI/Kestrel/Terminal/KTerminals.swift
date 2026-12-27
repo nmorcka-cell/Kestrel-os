@@ -149,6 +149,10 @@ final class KTerminalTab: ObservableObject, Identifiable {
             if now != (columns, rows) { queue.async { session.resize(columns: now.0, rows: now.1) } }
         } catch {
             status = .failed(error.localizedDescription)
+            // When Linux itself didn't start, KLinux has said so already.
+            if KLinux.shared.isRunning {
+                KTrouble.report(.terminal, code: "LINUX-SHELL", message: error.localizedDescription, doing: "Opening a terminal tab")
+            }
         }
     }
 
