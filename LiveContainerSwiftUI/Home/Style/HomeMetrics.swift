@@ -458,3 +458,27 @@ struct HomeDockContents: Equatable {
     /// How many recent apps it shows after them.
     var recents = 0
 }
+
+/// The original zContainer's widgets on this screen.
+extension HomeMetrics {
+    /// The side of a small widget: a square in two by two icons' places.
+    var smallWidgetSide: Double {
+        min(pitch.width + cellWidth, pitch.height + iconSize)
+    }
+
+    /// How big a widget spanning these places is.
+    func widgetSize(span: (columns: Int, rows: Int)) -> CGSize {
+        CGSize(width: Double(span.columns - 2) * pitch.width + smallWidgetSide,
+               height: Double(span.rows - 2) * pitch.height + smallWidgetSide)
+    }
+
+    /// How much smaller than an iPhone's a widget's content is drawn on iPad.
+    var widgetContentScale: Double {
+        SharedModel.isPhone ? 1 : smallWidgetSide / HomeWidgetDesign.padLayoutSide
+    }
+
+    /// A widget's corner radius, the same at every size, as iOS rounds them.
+    var widgetCornerRadius: Double {
+        smallWidgetSide * HomeDesign.widgetCornerFraction
+    }
+}

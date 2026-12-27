@@ -270,6 +270,7 @@
 				HomeButton/LCHomeButtonViewController.m,
 				HomeButton/LCHomeButtonWindow.m,
 				HomeButton/LCKestrelIslandView.m,
+				KestrelGuestTerminal.m,
 				Notification.m,
 				TweakLoader.m,
 				"UIKit+GuestHooks.m",

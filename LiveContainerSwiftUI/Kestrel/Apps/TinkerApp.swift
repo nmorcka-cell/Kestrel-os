@@ -179,7 +179,7 @@ struct KTinkerRestore: View {
 
     private func backUp() {
         let all = UserDefaults.standard.dictionaryRepresentation()
-        var picked = all.filter { key, _ in Self.prefixes.contains { key.hasPrefix($0) } }
+        var picked = all.filter { key, _ in Self.prefixes.contains { key.hasPrefix($0) } && !key.hasPrefix("os.passcode.") }
         let shared = LCUtils.appGroupUserDefault
         for key in Self.sharedKeys {
             if let value = shared.object(forKey: key) { picked[key] = value }
@@ -209,7 +209,7 @@ struct KTinkerRestore: View {
             return
         }
         var count = 0
-        for (key, value) in dict where Self.prefixes.contains(where: { key.hasPrefix($0) }) {
+        for (key, value) in dict where Self.prefixes.contains(where: { key.hasPrefix($0) }) && !key.hasPrefix("os.passcode.") {
             UserDefaults.standard.set(value, forKey: key)
             count += 1
         }

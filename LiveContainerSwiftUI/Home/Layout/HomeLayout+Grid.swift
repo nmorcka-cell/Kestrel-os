@@ -99,6 +99,11 @@ extension HomeLayout {
             return metrics.iconFrame(around: center)
         }
         let span = pages[page][index].gridSpan
+        if pages[page][index].originalWidget != nil {
+            // Raised a little, so its top is level with the icons beside it.
+            let size = metrics.widgetSize(span: span)
+            return CGRect(x: center.x - size.width / 2, y: center.y - size.height / 2, width: size.width, height: size.height)
+        }
         if span.rows == 2 && span.columns >= 2 {
             // Icon to icon, a two-row widget stopped at the second
             // row's icon bottoms and left the strip where that row's

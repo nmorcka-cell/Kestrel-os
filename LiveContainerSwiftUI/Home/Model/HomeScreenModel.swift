@@ -163,6 +163,11 @@ final class HomeScreenModel {
 
     /// The app the person asked to remove, while the question shows.
     var pendingRemoval: LCAppModel?
+    /// Whether the widget gallery is open, from edit mode's Edit menu.
+    var isAddingWidget = false
+    /// The app zooming open from its icon, just before zContainer turns into it.
+    var launchZoom: HomeLaunchZoom?
+    @ObservationIgnored var launchZoomContinuation: CheckedContinuation<Void, Never>?
     /// Whether Customize is open, from edit mode's Edit menu.
     var isCustomizing = false
     /// Whether Files is open to pick an IPA to install.

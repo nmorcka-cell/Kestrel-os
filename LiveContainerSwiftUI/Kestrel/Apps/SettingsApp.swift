@@ -190,6 +190,8 @@ struct SettingsApp: View {
             case "container": page = .container
             case "update": page = .update
             case "exit": page = .multitasking
+            case "lock": page = .lockScreen
+            case "home": page = .homeScreen
             default: break
             }
         }
@@ -335,6 +337,7 @@ struct KSettingsDetail: View {
     }
 
     @ViewBuilder private var homeScreen: some View {
+        KHomeMenuPicker()
         Section {
             Picker("Glass", selection: $glassLook) {
                 ForEach(GlassLook.allCases) { Text($0.name).tag($0.rawValue) }

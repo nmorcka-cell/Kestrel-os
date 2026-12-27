@@ -30,6 +30,8 @@ enum HomeDesign {
     /// iOS 26.5 draws icons on the Home Screen and in Spotlight, 16.64 points
     /// on a 64 point icon.
     static let iconCornerFraction = 0.26
+    /// A widget's corner radius as a fraction of a small widget's side.
+    static let widgetCornerFraction = 0.17
     /// How much the light rim inside an icon's edge adds, at each of its two
     /// layers, and how wide it is: 9% and 4.5% over the first point and the
     /// first half point, as iOS lights its icons' edges.
@@ -513,4 +515,6 @@ enum HomeDesign {
     static let mergeHighlight = Animation.spring(duration: 0.3, bounce: 0.2)
     /// Edit mode, search and the page dots appearing or going away.
     static let modeChange = Animation.spring(duration: 0.3)
+    /// A tapped app zooming open before zContainer turns into it.
+    static let launchZoom = Animation.easeIn(duration: 0.26)
 }

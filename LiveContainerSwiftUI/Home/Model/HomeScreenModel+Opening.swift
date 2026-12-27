@@ -60,6 +60,8 @@ extension HomeScreenModel {
             KestrelHomeApps.open(id)
         case .folder:
             break
+        case .widget(let id) where HomeWidget(itemID: id) != nil:
+            openAppOfWidget(id)
         case .widget(let id) where KestrelHomeApps.isKestrelWidget(id):
             KestrelHomeApps.openWidget(id)
         case .widget:
@@ -191,6 +193,7 @@ extension HomeScreenModel {
             let didOpen = await coordinator.open(app, alreadyAuthenticated: alreadyAuthenticated) {
                 HomeLayoutStorage.saveReturnPage(returnPage)
                 self.captureDesktopSnapshotAfterOpen(page: returnPage)
+                await self.playLaunchZoom(HomeLaunchZoom(item: anchorItem ?? .app(app.homeKey ?? ""), app: app, iconFrame: frame))
                 if let opened {
                     self.noteOpened(opened)
                 }
