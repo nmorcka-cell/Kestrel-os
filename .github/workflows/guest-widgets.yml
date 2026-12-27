@@ -22,7 +22,7 @@ jobs:
       - name: Keep the pictures
         if: always()
         run: |
-          mv result.txt out/ || true
+          mkdir -p out; mv result.txt out/ || true
           git config user.name preview; git config user.email preview@localhost
           git checkout -q --orphan guest-widgets-shots; git rm -rfq --cached .
           git add -f out; git commit -qm "Pictures"; git push -qf origin guest-widgets-shots

@@ -9,6 +9,10 @@ SW=(xcrun --sdk iphonesimulator swiftc -swift-version 5 -sdk "$SDK" -target "$AR
 {
   grep -ho "_\$s9WidgetKit[0-9A-Za-z_]*ConfigurationV4kind[0-9A-Za-z_]*" "$SDK/System/Library/Frameworks/WidgetKit.framework/WidgetKit.tbd" | sort -u
   grep -ho "_\$s7SwiftUI4View[0-9A-Za-z_]*containerBackground[0-9A-Za-z_]*" "$SDK"/System/Library/Frameworks/SwiftUI*.framework/*.tbd | sort -u
+  grep -rho "_\$s[0-9A-Za-z_]*12widgetFamily[0-9A-Za-z_]*" "$SDK"/System/Library/Frameworks/{WidgetKit,SwiftUI,SwiftUICore}.framework/*.tbd | sort -u
+  I="$(find "$SDK/System/Library/Frameworks/WidgetKit.framework/Modules/WidgetKit.swiftmodule" -name "*$ARCH*simulator*.swiftinterface" | head -n 1)"
+  grep -n -B2 -A3 "widgetFamily\|_ForWidget\|WidgetPreviewContext" "$I"
+  sed -n '/struct TimelineProviderContext/,/^}/p; /struct StaticConfiguration/,/^}/p; /struct AppIntentConfiguration/,/^}/p; /struct IntentConfiguration/,/^}/p' "$I"
 } > "$OUT/symbols.txt"
 xcrun --sdk iphonesimulator clang -target "$ARCH-apple-ios26.0-simulator" -isysroot "$SDK" -c hooks.c -o "$A/../hooks.o" &&
 "${SW[@]}" -O -emit-library -module-name KestrelWidgets KestrelWidgets.swift "$A/../hooks.o" -Xlinker -install_name -Xlinker @executable_path/KestrelWidgets.dylib -o "$A/KestrelWidgets.dylib" &&

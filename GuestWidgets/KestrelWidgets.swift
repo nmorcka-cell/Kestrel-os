@@ -15,6 +15,7 @@
 import AppIntents
 import Foundation
 import Intents
+import MachO
 import SwiftUI
 import UIKit
 import WidgetKit
@@ -237,6 +238,11 @@ extension Array: KWEmptyArray {
 
 // MARK: - Drawing
 
+/// Views ask which size they are drawn at. Only WidgetKit can say so publicly.
+private func setFamily(_ family: WidgetFamily, in values: inout EnvironmentValues) {
+    if let path = \EnvironmentValues.widgetFamily as? WritableKeyPath<EnvironmentValues, WidgetFamily> { values[keyPath: path] = family }
+}
+
 @MainActor
 private func draw(_ entry: KWEntry, family: WidgetFamily, size: CGSize, isDark: Bool) -> Data? {
     let radius = 22.0
@@ -250,7 +256,7 @@ private func draw(_ entry: KWEntry, family: WidgetFamily, size: CGSize, isDark: 
         view
             .padding(padded ? 16 : 0)
             .frame(width: size.width, height: size.height)
-            .environment(\.widgetFamily, family)
+            .transformEnvironment(\.self) { setFamily(family, in: &$0) }
             .environment(\.colorScheme, isDark ? .dark : .light)
     }
     // Once to learn the background, then with it behind.
