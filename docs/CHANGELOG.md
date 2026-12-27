@@ -2,7 +2,7 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
-## 5.2
+## 5.3
 
 1. Settings > Troubleshooter: failed installs, signing errors, app crashes and other problems in one list, for 30 days.
 2. A plain explanation, the likely cause and steps to try for more than 40 kinds of errors. When Kestrel OS doesn't know the cause, it says so.
@@ -18,6 +18,14 @@ Every line is a real, separate feature you can see or use. Small variations of o
 12. Get Help in error alerts.
 
 Also: it works in safe mode, from Settings there. Crash reports from iPadOS are added when iPadOS hands them over.
+
+## 5.2
+
+1. An Entitlements page for each .ipa: what it asks for, and what Apple allows your account.
+2. Switches to leave out what an app asks for.
+3. Add Game Center or push notifications, for paid developer accounts.
+4. Let an app play audio, follow your location or fetch in the background.
+5. Apple's list of what only paid accounts get.
 
 ## 5.1.1
 

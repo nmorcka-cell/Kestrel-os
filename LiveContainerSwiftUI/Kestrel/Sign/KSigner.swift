@@ -74,7 +74,7 @@ final class KSigner: ObservableObject {
     // MARK: Opening the engine
 
     /// Opens the engine, with an .ipa to sign and install if there is one.
-    func open(installing ipa: URL? = nil) async throws {
+    func open(installing ipa: URL? = nil, as edits: KEntitlementEdits = KEntitlementEdits()) async throws {
         guard let coordinator = KSignQueue.shared.installer else { throw KSignError.notReady }
         guard !isBusy else { return }
         isBusy = true
@@ -82,7 +82,7 @@ final class KSigner: ObservableObject {
         Self.hasWarned = true
         var copy: URL?
         if let ipa {
-            copy = try await Task.detached(priority: .userInitiated) { try Self.handOver(ipa) }.value
+            copy = try await Task.detached(priority: .userInitiated) { try Self.handOver(ipa, edits) }.value
         }
         coordinator.errorMessage = nil
         await coordinator.openSideStore(urlStr: copy?.absoluteString)
@@ -101,7 +101,7 @@ final class KSigner: ObservableObject {
 
     /// The engine runs after this process has ended, so it gets a copy of the
     /// file. Copies left by earlier hand-overs go first.
-    private nonisolated static func handOver(_ ipa: URL) throws -> URL {
+    private nonisolated static func handOver(_ ipa: URL, _ edits: KEntitlementEdits) throws -> URL {
         let fm = FileManager.default
         guard fm.fileExists(atPath: ipa.path) else { throw KSignError.missingFile }
         let folder = fm.temporaryDirectory
@@ -109,7 +109,11 @@ final class KSigner: ObservableObject {
             try? fm.removeItem(at: old)
         }
         let copy = folder.appending(path: "SideStoreInstall-\(UUID().uuidString).ipa", directoryHint: .notDirectory)
-        try fm.copyItem(at: ipa, to: copy)
+        if edits.isEmpty {
+            try fm.copyItem(at: ipa, to: copy)
+        } else {
+            try KEntitlements.write(edits, from: ipa, to: copy)
+        }
         return copy
     }
 
@@ -299,9 +303,7 @@ final class KSigner: ObservableObject {
 
     /// The engine's database also marks who is signed in.
     private static func deactivateAccount() {
-        var folder = ZCSideStoreSupport.containerURL.appending(path: "SignerData", directoryHint: .isDirectory)
-        if let group = LCSharedUtils.appGroupID(), !group.hasPrefix("group.com.SideStore.SideStore"), let path = LCSharedUtils.appGroupPath() { folder = path }
-        let file = folder.appending(path: "Database/SideStore.sqlite")
+        let file = databaseFile
         guard FileManager.default.fileExists(atPath: file.path) else { return }
         var database: OpaquePointer?
         defer { sqlite3_close(database) }
@@ -309,6 +311,12 @@ final class KSigner: ObservableObject {
         for query in ["UPDATE ZACCOUNT SET ZISACTIVEACCOUNT = 0", "UPDATE ZTEAM SET ZISACTIVETEAM = 0"] {
             sqlite3_exec(database, query, nil, nil, nil)
         }
+    }
+
+    static var databaseFile: URL {
+        var folder = ZCSideStoreSupport.containerURL.appending(path: "SignerData", directoryHint: .isDirectory)
+        if let group = LCSharedUtils.appGroupID(), !group.hasPrefix("group.com.SideStore.SideStore"), let path = LCSharedUtils.appGroupPath() { folder = path }
+        return folder.appending(path: "Database/SideStore.sqlite")
     }
 }
 

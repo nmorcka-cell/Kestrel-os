@@ -270,6 +270,7 @@ struct KIPADetail: View {
                             dismiss()
                             showHomeScreen()
                         }
+                        NavigationLink { KEntitlementsPage(ipa: ipa).scrollContentBackground(.visible) } label: { Label("Entitlements", systemImage: "checkmark.shield") }
                     }
                     ShareLink(item: ipa.url) { Label("Open With SideStore or Share", systemImage: "square.and.arrow.up") }
                 } footer: {

@@ -124,3 +124,15 @@ Each entry: **what you see** → why it happened → fix → how to avoid it nex
     nobody uses and shown 7 new days. Found by reading the refresh path after the release. Fix: hide
     the host from its lists (KSEngineID). Avoid: for each action a bundled engine offers, trace which
     bundle ID and app groups it sends, before the release and not after. (Dec 27 2026)
+
+32. **No free Apple silicon Mac for an hour or more** → the arm64 runners were full, so builds waited
+    or ended with "not acquired". Fix: check that code compiles on `macos-15-intel`, which starts much
+    sooner, on a throwaway branch that is never merged. Its Xcode is older (26.3) and stops on code that
+    `macos-26` accepts, and its simulator needs StikJIT left out (it has no simulator version),
+    `ENABLE_MODULE_VERIFIER=NO` and `xcconfigs/Simulator.xcconfig`. Avoid: releasing from it. Only
+    `macos-26` makes releases. (Dec 27 2026, runs 52145175902, 52146551223)
+
+33. **Ending Kestrel's process on purpose looks like a crash** → the Troubleshooter keeps a record of
+    each run and reports the ones that ended without saying goodbye. Fix: call `KSRunLeaving()`
+    before any `exit`, `abort` or `kill` that is meant. Avoid: adding a new way to restart or close
+    the process without it. (Dec 27 2026)

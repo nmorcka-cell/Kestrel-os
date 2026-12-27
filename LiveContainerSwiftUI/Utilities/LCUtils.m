@@ -259,6 +259,17 @@ static void LCFixMachOCodeSignatureSize(NSURL *file) {
     return [self signFilesWithZSignWithURLs:urls completionHandler:completionHandler];
 }
 
++ (BOOL)adhocSignProgram:(NSString *)path bundleID:(NSString *)bundleID entitlements:(NSData *)entitlements {
+    NSError *error;
+    [self loadStoreFrameworksWithError2:&error];
+    Class signerClass = NSClassFromString(@"ZSigner");
+    if (error || !signerClass) {
+        return NO;
+    }
+    LCFixMachOCodeSignatureSize([NSURL fileURLWithPath:path]);
+    return [signerClass adhocSignMachOAtPath:path bundleId:bundleID entitlementData:entitlements];
+}
+
 + (NSString*)getCertTeamIdWithKeyData:(NSData*)keyData password:(NSString*)password {
     NSError *error;
     [self loadStoreFrameworksWithError2:&error];
