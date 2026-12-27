@@ -630,6 +630,39 @@ static UIImage* LCDrawHomeScreenIcon(NSString* bundlePath, BOOL isDarkIcon) {
         [self save];
     }
 
+    // Widgets that come with the app are programs of their own. Made into
+    // libraries like the app itself, its process can open them (see
+    // TweakLoader/KestrelGuestWidgets.m).
+    if (!self.is32bit && [LCUtils.appGroupUserDefault boolForKey:@"KestrelGuestWidgets"] && ![info[@"KestrelWidgetsPatched"] boolValue]) {
+        NSString *plugins = [appPath stringByAppendingPathComponent:@"PlugIns"];
+        for (NSString *name in [fm contentsOfDirectoryAtPath:plugins error:nil]) {
+            NSString *part = [plugins stringByAppendingPathComponent:name];
+            NSDictionary *partInfo = [NSDictionary dictionaryWithContentsOfFile:[part stringByAppendingPathComponent:@"Info.plist"]];
+            NSString *executable = partInfo[@"CFBundleExecutable"];
+            if (!executable || ![partInfo[@"NSExtension"][@"NSExtensionPointIdentifier"] isEqual:@"com.apple.widgetkit-extension"]) continue;
+            NSString *program = [part stringByAppendingPathComponent:executable];
+            NSString *copy = [program stringByAppendingString:@"_KestrelCopy"];
+            // A new file, because a changed one that was open before can't be opened again.
+            [fm removeItemAtPath:copy error:nil];
+            if (![fm copyItemAtPath:program toPath:copy error:nil]) continue;
+            __block bool encrypted = false;
+            NSString *problem = LCParseMachO(copy.UTF8String, false, ^(const char *path, struct mach_header_64 *header, int fd, void *filePtr, uint64_t size) {
+                encrypted |= LCIsMachOEncrypted(header);
+                if (header->cputype == CPU_TYPE_ARM64 && header->filetype == MH_EXECUTE) LCPatchExecSlice(program.UTF8String, header, size, false);
+            });
+            if (problem || encrypted) {
+                [fm removeItemAtPath:copy error:nil];
+                continue;
+            }
+            [fm removeItemAtPath:program error:nil];
+            [fm moveItemAtPath:copy toPath:program error:nil];
+        }
+        info[@"KestrelWidgetsPatched"] = @YES;
+        info[@"ZCSignVerified"] = @NO;
+        forceSign = true;
+        [self save];
+    }
+
     if (!LCSharedUtils.certificatePassword || self.is32bit || self.dontSign) {
         finish(YES, nil);
         return;

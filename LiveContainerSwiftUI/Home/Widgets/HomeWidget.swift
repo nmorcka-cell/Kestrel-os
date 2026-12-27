@@ -143,6 +143,12 @@ extension HomeWidget {
 }
 
 extension HomeItem {
+    /// Whether it has the proportions of an iPadOS widget.
+    var hasWidgetShape: Bool {
+        guard case .widget(let id) = self else { return false }
+        return originalWidget != nil || KGuestWidgets.isWidget(id)
+    }
+
     /// One of the original zContainer's widgets, if this is one.
     var originalWidget: HomeWidget? {
         guard case .widget(let id) = self else { return nil }

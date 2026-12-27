@@ -50,6 +50,8 @@ struct HomeAnyWidget: View {
                 .task(id: asksForAccess ? kind : nil) {
                     if asksForAccess, let kind { HomeWidgetAccess.shared.request(for: kind) }
                 }
+        } else if case .widget(let id) = item, KGuestWidgets.isWidget(id) {
+            KGuestWidgetView(id: id, size: size, cornerRadius: metrics.widgetCornerRadius)
         } else if case .widget(let id) = item, KestrelHomeApps.isKestrelWidget(id) {
             KestrelHomeWidget(id: id, size: size, interactive: interactive)
         } else {

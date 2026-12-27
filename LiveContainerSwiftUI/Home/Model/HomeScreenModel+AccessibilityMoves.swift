@@ -68,6 +68,8 @@ extension HomeScreenModel {
             displayedLayout.folders[id]?.name ?? ""
         case .widget(let id) where HomeWidget(itemID: id) != nil:
             HomeWidget(itemID: id)?.title ?? ""
+        case .widget(let id) where KGuestWidgets.isWidget(id):
+            guestWidgetApp(id)?.displayName ?? "Widget"
         case .widget(let id):
             KestrelHomeApps.isKestrelWidget(id) ? KestrelHomeApps.widgetTitle(id) : "zc.home.signingWidget".loc
         case .kestrel(let id):

@@ -95,6 +95,9 @@ enum HomeItem: Hashable, Identifiable, Sendable {
         if let widget = HomeWidget(itemID: id) {
             return widget.size.span
         }
+        if KGuestWidgets.isWidget(id) {
+            return KGuestWidgets.span(id)
+        }
         if KestrelHomeApps.isKestrelWidget(id) {
             return KestrelHomeApps.isWideWidget(id) ? (4, 2) : (2, 2)
         }

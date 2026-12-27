@@ -196,6 +196,7 @@ struct KestrelAddWidgetMenu: View {
                 } label: {
                     Label("Add Kestrel Widget", systemImage: "widget.small.badge.plus")
                 }
+                KGuestWidgetMenu()
                 Button("Kestrel Spotlight", systemImage: "magnifyingglass") {
                     model.endEditing()
                     if #available(iOS 26.0, *) { KestrelBridge.shared.showSpotlight() }

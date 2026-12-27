@@ -62,6 +62,8 @@ extension HomeScreenModel {
             break
         case .widget(let id) where HomeWidget(itemID: id) != nil:
             openAppOfWidget(id)
+        case .widget(let id) where KGuestWidgets.isWidget(id):
+            if let app = guestWidgetApp(id) { launch(app, from: item) }
         case .widget(let id) where KestrelHomeApps.isKestrelWidget(id):
             KestrelHomeApps.openWidget(id)
         case .widget:
