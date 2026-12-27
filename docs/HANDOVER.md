@@ -1,6 +1,6 @@
 # Kestrel OS handover (for an AI agent picking up this repo)
 
-Last updated: 2026-12-27, at Kestrel OS 5.1. Written by the Claude
+Last updated: 2026-12-27, at Kestrel OS 5.1.1. Written by the Claude
 sessions that built 4.0 to 5.1, for the next agent. Read this file, then
 [`docs/CHANGELOG.md`](CHANGELOG.md) and [`docs/iOS26-FEATURES.md`](iOS26-FEATURES.md).
 
@@ -166,6 +166,10 @@ like iOS 26.
   translator in its process (the password is typed there); `KSLogSafeLine` before anything is logged;
   detailed logging off at every start; no UDID for guest apps; no `sidestore` URL scheme (it belongs to
   the owner's own SideStore, which Kestrel's updater opens); no icon of its own (`showsIcon`).
+- Kestrel OS itself is hidden from the engine's My Apps and Refresh All (`KSEngineID` in
+  `SideStoreHooks.m`). The engine works out the host app's ID and app groups from the signed copy, so
+  it would register `app.reiko.zcontainer.<team>` and `group.app.reiko.zeus.<team>.<team>`, then show
+  a new date for an app it never refreshed. Kestrel OS is refreshed by whatever installed it.
 - `docs/signer-source.json` points at a release file. Update its download link with each release.
 - The 1 App ID version has no `LiveProcess`, so the signer can't refresh in the background, and
   built-in JIT can't run either (`ZCJITSpawner` needs the same extension).

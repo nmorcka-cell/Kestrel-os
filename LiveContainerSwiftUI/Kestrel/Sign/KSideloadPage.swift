@@ -28,7 +28,10 @@ struct KSideloadPage: View {
     @State private var question: Question?
     @State private var problem: String?
 
-    private var signed: [SignedApp] { SigningWidgetState.shared.apps }
+    /// Kestrel OS is left out: it's refreshed where it was installed from.
+    private var signed: [SignedApp] {
+        SigningWidgetState.shared.apps.filter { $0.id != Bundle.main.bundleIdentifier && !$0.id.hasPrefix("app.reiko.zcontainer") }
+    }
 
     var body: some View {
         Form {
@@ -170,7 +173,7 @@ struct KSideloadPage: View {
         } header: {
             Text("Signed by Kestrel Sign")
         } footer: {
-            Text("Tap Refresh All in My Apps there. The 1 App ID version of Kestrel OS can't refresh by itself in the background, so do it before the days run out. Kestrel reminds you if expiry warnings are on.")
+            Text("Tap Refresh All in My Apps there. The 1 App ID version of Kestrel OS can't refresh by itself in the background, so do it before the days run out. Kestrel OS itself isn't listed: refresh it where you installed it from, like SideStore. Kestrel reminds you if expiry warnings are on.")
         }
     }
 

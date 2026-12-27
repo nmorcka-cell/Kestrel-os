@@ -1,3 +1,8 @@
+Kestrel OS 5.1.1: a fix for the new signer. Use this instead of 5.1.
+
+- **Refreshing Kestrel OS:** the signer in 5.1 listed Kestrel OS itself under My Apps and could say it was refreshed when it wasn't. It's no longer listed there. Keep refreshing Kestrel OS where you installed it from, like SideStore.
+- **Anisette servers:** only the server you picked is tested when you open the list. Press and hold another one to test it.
+
 Kestrel OS 5.1: a real signer. Kestrel Sign can now put apps on your iPad's own Home Screen.
 
 - **Kestrel Sign > Home Screen:** sign in with your Apple Account, pick an .ipa, and it's signed and installed outside Kestrel OS. The work is done by SideStore's open-source engine, which now comes inside Kestrel OS.
