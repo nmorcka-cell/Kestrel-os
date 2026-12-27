@@ -56,20 +56,7 @@ struct HomeAppIcon: View {
                 .accessibilityHidden(true)
 
             if showsLabel {
-                // A just-installed or just-updated app
-                // wears iOS's blue dot beside its name
-                // (2.0.0.52), gone after the app opens
-                // once.
-                if UnopenedApps.shared.isUnopened(app) {
-                    HStack(spacing: 3) {
-                        Circle()
-                            .fill(Color.blue)
-                            .frame(width: 6, height: 6)
-                        HomeIconLabel(title: app.displayName)
-                    }
-                } else {
-                    HomeIconLabel(title: app.displayName)
-                }
+                HomeIconLabel(title: app.displayName)
             }
         }
     }
