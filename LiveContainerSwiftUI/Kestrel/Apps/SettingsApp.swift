@@ -190,6 +190,8 @@ struct SettingsApp: View {
             case "container": page = .container
             case "update": page = .update
             case "exit": page = .multitasking
+            case "lock": page = .lockScreen
+            case "home": page = .homeScreen
             default: break
             }
         }
