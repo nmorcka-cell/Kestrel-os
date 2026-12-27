@@ -5,11 +5,8 @@ cd "$(dirname "$0")"
 mkdir -p "$1"; OUT="$(cd "$1" && pwd)"
 FW="$OUT/KestrelWidgets.framework"; rm -rf "$FW"; mkdir -p "$FW"
 SDK="$(xcrun --sdk iphoneos --show-sdk-path)"; T=arm64-apple-ios26.0
-xcrun --sdk iphoneos clang -target $T -isysroot "$SDK" -O2 -c hooks.c -o "$OUT/hooks.o"
-xcrun --sdk iphoneos swiftc -swift-version 5 -O -sdk "$SDK" -target $T -emit-library -module-name KestrelWidgets \
-  KestrelWidgets.swift "$OUT/hooks.o" \
-  -Xlinker -install_name -Xlinker @rpath/KestrelWidgets.framework/KestrelWidgets -o "$FW/KestrelWidgets"
-rm -f "$OUT/hooks.o"
+W="$(mktemp -d)"
+./link.sh "$SDK" $T "$W" "$FW/KestrelWidgets" @rpath/KestrelWidgets.framework/KestrelWidgets
 cat > "$FW/Info.plist" <<I
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">

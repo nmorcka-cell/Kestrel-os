@@ -14,8 +14,8 @@ SW=(xcrun --sdk iphonesimulator swiftc -swift-version 5 -sdk "$SDK" -target "$AR
   grep -n -B2 -A3 "widgetFamily\|_ForWidget\|WidgetPreviewContext" "$I"
   sed -n '/struct TimelineProviderContext/,/^}/p; /struct StaticConfiguration/,/^}/p; /struct AppIntentConfiguration/,/^}/p; /struct IntentConfiguration/,/^}/p' "$I"
 } > "$OUT/symbols.txt"
-xcrun --sdk iphonesimulator clang -target "$ARCH-apple-ios26.0-simulator" -isysroot "$SDK" -c hooks.c -o "$A/../hooks.o" &&
-"${SW[@]}" -O -emit-library -module-name KestrelWidgets KestrelWidgets.swift "$A/../hooks.o" -Xlinker -install_name -Xlinker @executable_path/KestrelWidgets.dylib -o "$A/KestrelWidgets.dylib" &&
+W="$(mktemp -d)"
+./link.sh "$SDK" "$ARCH-apple-ios26.0-simulator" "$W" "$A/KestrelWidgets.dylib" @executable_path/KestrelWidgets.dylib &&
 "${SW[@]}" -O -emit-library -parse-as-library -module-name SampleWidgets test/SampleWidgets.swift -Xlinker -install_name -Xlinker @executable_path/SampleWidgets.dylib -o "$A/SampleWidgets.dylib" &&
 "${SW[@]}" -parse-as-library -module-name Host test/Host.swift -o "$A/Host" || { echo "COMPILE FAILED"; exit 1; }
 cat > "$A/Info.plist" <<'I'

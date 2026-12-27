@@ -249,9 +249,17 @@ extension Array: KWEmptyArray {
 
 // MARK: - Drawing
 
-/// Views ask which size they are drawn at. Only WidgetKit can say so publicly.
-private func setFamily(_ family: WidgetFamily, in values: inout EnvironmentValues) {
-    if let path = \EnvironmentValues.widgetFamily as? WritableKeyPath<EnvironmentValues, WidgetFamily> { values[keyPath: path] = family }
+private struct KWFamilyKey: EnvironmentKey { static let defaultValue = WidgetFamily.systemSmall }
+
+extension EnvironmentValues {
+    /// What a widget's views get when they ask for `widgetFamily`, which only
+    /// WidgetKit itself can set. hooks.c points them here.
+    public var kestrelFamily: WidgetFamily { self[KWFamilyKey.self] }
+
+    fileprivate var kestrelFamilyToSet: WidgetFamily {
+        get { self[KWFamilyKey.self] }
+        set { self[KWFamilyKey.self] = newValue }
+    }
 }
 
 @MainActor
@@ -267,7 +275,7 @@ private func draw(_ entry: KWEntry, family: WidgetFamily, size: CGSize, isDark: 
         view
             .padding(padded ? 16 : 0)
             .frame(width: size.width, height: size.height)
-            .transformEnvironment(\.self) { setFamily(family, in: &$0) }
+            .environment(\.kestrelFamilyToSet, family)
             .environment(\.colorScheme, isDark ? .dark : .light)
     }
     // Once to learn the background, then with it behind.
