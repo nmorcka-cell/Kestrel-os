@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 """Draws Casement's icon: an arched window with one side open to a lit evening."""
+from pathlib import Path
+
 from PIL import Image, ImageDraw, ImageFilter
 
 S, K = 1024, 3
@@ -53,3 +55,22 @@ for x, y in ((352, 520), (424, 584), (352, 648)):
     d.ellipse(k(x - 17, y - 17, x + 17, y + 17), fill=ink)
 d.rounded_rectangle(k(456, 632, 580, 664), 16 * K, fill=ink)
 img.resize((S, S), Image.LANCZOS).save("AppIcon-1024.png", optimize=True)
+
+# Kestrel's own icon for the setup page: the same window, and its Dark style
+# version on a clear background.
+kestrel = Path(__file__).resolve().parents[2] / "LiveContainerSwiftUI/Kestrel/Icons"
+if kestrel.is_dir():
+    img.resize((360, 360), Image.LANCZOS).save(kestrel / "KArt-casement.png", optimize=True)
+    shape = mask.copy()
+    sd = ImageDraw.Draw(shape)
+    sd.arc(k(x0 - 15, y0 - 15, x1 + 15, y0 + (x1 - x0) + 15), 180, 360, fill=255, width=w)
+    sd.rectangle(k(x0 - 15, mid, x0 + 15, y1), fill=255)
+    sd.rectangle(k(x1 - 15, mid, x1 + 15, y1), fill=255)
+    sd.rounded_rectangle(k(x0 - 60, y1 - 6, x1 + 60, y1 + 38), 14 * K, fill=255)
+    points = [(a * K, b * K) for a, b in leaf]
+    sd.polygon(points, fill=255)
+    sd.line(points + points[:1], fill=255, width=22 * K, joint="curve")
+    sd.ellipse(k(x1 - 15, mid - 131, x1 + 7, mid - 109), fill=255)
+    clear = img.convert("RGBA")
+    clear.putalpha(shape)
+    clear.resize((360, 360), Image.LANCZOS).save(kestrel / "KArt-casement-fg.png", optimize=True)

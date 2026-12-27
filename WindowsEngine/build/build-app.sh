@@ -22,7 +22,7 @@ if [ "${CHECK_ONLY:-0}" != 1 ]; then
     mkdir -p "$app/$farm"; cp -R "$rel/Payload/Madeira.app/$farm/" "$app/$farm/"
   done
 else
-  mkdir -p "$app/i386-windows"; echo check > "$app/i386-windows/README"
+  for farm in i386-windows openal x86_64-opengl webwindow; do mkdir -p "$app/$farm"; [ -n "$(ls "$app/$farm")" ] || echo check > "$app/$farm/README"; done
 fi
 
 python3 -I "$own/build/apply.py" "$m" "$own"
@@ -50,6 +50,8 @@ set -e
 grep -E '(error|fatal error):|^ld: |Undefined symbols|"_[A-Za-z0-9_$]+", referenced|BUILD ' "$top/xcodebuild.log" | sort -u | head -80 || true
 if [ "${CHECK_ONLY:-0}" = 1 ]; then
   if grep -qE '\.(swift|m|mm|c|cpp|h):[0-9]+:[0-9]+: (fatal )?error:' "$top/xcodebuild.log"; then exit 1; fi
+  # It can only be the missing libraries that stop it.
+  grep -qE '^Ld .*Madeira|library .* not found|Undefined symbols' "$top/xcodebuild.log" || { tail -30 "$top/xcodebuild.log"; exit 1; }
   echo "The code compiles."; exit 0
 fi
 [ "$status" = 0 ] || exit "$status"
