@@ -27,6 +27,7 @@ jobs:
           for f in ZCJIT.swift ZCJIT-Bridging-Header.h ZCJIT.framework.module.json; do
             curl -sSfL "https://raw.githubusercontent.com/Jonny-Zhou/LCTweaks/$COMMIT/ZCJIT/$f" -o "ZCJIT/$f"
           done
+          echo 'import Foundation' > ZCJIT/ZCJIT.swift
           UDID=$(xcrun simctl list devices available | grep -E "iPad Pro 1[13]|iPad Air" | tail -n 1 | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" || true

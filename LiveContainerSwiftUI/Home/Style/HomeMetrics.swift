@@ -221,7 +221,7 @@ struct HomeMetrics: Equatable {
             // so Done leaves its minus badge clear too.
             dockPitch = min(
                 HomeDesign.columnPitch * scale,
-                (dockFrame.height - 24 * scale) / 4,
+                CGFloat(dockFrame.height - 24 * scale) / CGFloat(4),
                 (dockFrame.midY - iconSize / 2 - top) / 1.5
             )
         } else if isDockFlush {

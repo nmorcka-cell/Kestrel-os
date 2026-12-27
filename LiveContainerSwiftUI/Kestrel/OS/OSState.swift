@@ -546,7 +546,7 @@ final class OSState: ObservableObject {
     // MARK: Exposé
 
     /// The windows in the order Exposé shows them, the front one first.
-    var exposeWindows: [KWindow] { visibleWindows.reversed() + minimizedWindows.reversed() }
+    var exposeWindows: [KWindow] { Array(visibleWindows.reversed()) + Array(minimizedWindows.reversed()) }
 
     /// The part of the screen Exposé puts windows in, above its buttons.
     var exposeArea: CGRect {

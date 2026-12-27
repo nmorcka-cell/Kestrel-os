@@ -7,8 +7,6 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		2C51010D2E2C7913001B3B4C /* StikJIT.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2C51010F2E2C7913001B3B4C /* StikJIT.xcframework */; };
-		2C51010E2E2C7913001B3B4C /* StikJIT.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 2C51010F2E2C7913001B3B4C /* StikJIT.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		2C5101102E2C7913001B3B4C /* ZCJIT.framework in Copy ZCJIT Seed */ = {isa = PBXBuildFile; fileRef = 2C5101022E2C7913001B3B4C /* ZCJIT.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		2C5101122E2C7913001B3B4C /* ZCJIT.framework.module.json in Copy ZCJIT Seed */ = {isa = PBXBuildFile; fileRef = 2C5101112E2C7913001B3B4C /* ZCJIT.framework.module.json */; };
 		2C51000D2E2C7913001B3B4C /* SideStoreSupport.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 2C5100022E2C7913001B3B4C /* SideStoreSupport.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -122,7 +120,6 @@
 			dstPath = "";
 			dstSubfolderSpec = 10;
 			files = (
-				2C51010E2E2C7913001B3B4C /* StikJIT.xcframework in Embed Frameworks */,
 			);
 			name = "Embed Frameworks";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -397,7 +394,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				2C51010D2E2C7913001B3B4C /* StikJIT.xcframework in Frameworks */,
 			);
 		};
 		2C5100062E2C7913001B3B4C /* Frameworks */ = {
