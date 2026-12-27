@@ -125,6 +125,19 @@ extension LCLicense {
             fileName: "CFastFind.txt",
             url: URL(string: "https://github.com/pinauten/PatchfinderUtils/blob/68f6e7f430d94bc01315b0f1e753e3764b9cc31d/LICENSE")!
         ),
+        // The Linux emulator and the terminal screen of Kestrel OS's Terminal.
+        LCLicense(
+            name: "iSH",
+            licenseName: "GNU General Public License v3.0",
+            fileName: "iSH.txt",
+            url: URL(string: "https://github.com/ish-app/ish/blob/master/LICENSE.md")!
+        ),
+        LCLicense(
+            name: "SwiftTerm",
+            licenseName: "MIT License",
+            fileName: "SwiftTerm.txt",
+            url: URL(string: "https://github.com/migueldeicaza/SwiftTerm/blob/main/LICENSE")!
+        ),
         // StikJIT, the headless JIT engine inside the built-in
         // JIT module (ZCJIT).
         LCLicense(

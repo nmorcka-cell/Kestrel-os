@@ -89,6 +89,13 @@ like iOS 26.
     lists what the island can show, in order.
   - `Home/`: Kestrel items on zContainer's Home Screen (`KestrelHomeApps.swift` lists which
     Kestrel apps appear), custom widgets, page-turn effects.
+  - `Terminal/` (5.3): see "Terminal and Linux" below. `KTerminalScreen.swift` is the only file that
+    imports SwiftTerm (its `Color` clashes with SwiftUI's) and it isn't tied to Linux: give it `feed` and
+    `onType` to use it for something else.
+  - `LockScreen/KLockCode.swift` (5.3): the passcode, doodle and pattern. `KDoodle.swift` compares
+    drawings, `KPadStyle.swift` is the look, `KLockPad.swift` the screen, `KLockCodePage.swift` the settings.
+  - `HomeMenus/` (5.3): the three home menus. See "Home menus" below.
+  - `Extra/` (5.3): Codepad, Dropzone, Keyring, Pulse and archives.
   - `Perch/`: the Sileo-style tweak store and its Terminal.
 - To add a Kestrel app: add a case to `AppID` in `OSState.swift` and to each of its switches
   (name, symbol, colors, category), add it to `AppID.content` in `AppWindow.swift`, and to
@@ -175,6 +182,42 @@ like iOS 26.
   built-in JIT can't run either (`ZCJITSpawner` needs the same extension).
 - Never test with a real Apple Account, and never ask the owner for the password or a code.
 
+## Terminal and Linux (5.3)
+
+- iPadOS doesn't let an app start other programs, so there is no shell to open. The Terminal app runs
+  Alpine Linux (32-bit x86) on iSH's emulator instead, in Kestrel's own process, without JIT.
+- `Linux/` builds it: `pins.txt` names the iSH commit and the Alpine file with its checksum, `kl.c` puts a
+  small C interface (`KestrelLinux.h`) on it, `build.sh` makes `KestrelLinux.framework`, and `build.yml`
+  puts that with `alpine.tar.gz` into the app. Kestrel opens it with `dlopen` (`KLinuxEngine.swift`).
+- The workflow "Linux engine" tests it on a Linux computer and a Mac with real programs. Run it after any
+  change in `Linux/`. Node may crash as it ends there; that test only looks at what it printed.
+- One system lives in `Library/Application Support/Kestrel/Linux/alpine`. It starts once per launch and
+  can't start again after `halt` until Kestrel is opened again.
+- `TweakLoader/KestrelGuestTerminal.m` gives terminal apps you install the same Linux: when the real
+  `openpty`, `forkpty` or `posix_spawn` fails, the app gets a socket pair with a shell behind it. The
+  "child" is the app's own process number on purpose, see the comment in `new_forkpty`. It does nothing in
+  apps that never ask. Off switch: Terminal > Settings (`KestrelGuestLinuxOff` in the shared defaults).
+
+## Home menus (5.3)
+
+- `os.homeMenu` is `zcontainer` (default), `kestrel` or `livecontainer`. `KHomeMenuHost` wraps the
+  springboard in `Home/Screen/HomeScreenView.swift` and keeps it mounted under the other two, because the
+  rest of the app takes its measurements and its first-frame mark from it.
+- The owner asked for the **original** zContainer menu (the Zeus team's), not Jonny's. The layout engine
+  stays Jonny's, so saved layouts keep working and icons can sit anywhere. Back from the original:
+  `Home/Widgets/`, the gallery and the opening zoom. Taken out: Jonny's push-in, particle animations, update
+  banner and unopened dots. Don't bring those back; `auto-update.yml` skips the menu's folders.
+- An original widget is saved in its item's id, `z<kinds>-<size>-<uuid>` (`HomeWidget.swift`).
+- `Views/AppList/LiveContainerList/` is LiveContainer's own app list, from the commit before zContainer
+  removed it.
+
+## The lock (5.3)
+
+- It locks Kestrel only. The secret is one Keychain item for this device: a PBKDF2 hash of the passcode, and
+  the points of the doodle and pattern (a drawing is never the same twice, so it can't be a hash).
+- The passcode is needed before a doodle can be set, always works, and is the only way after 5 wrong tries.
+  Don't add anything that reads, skips or guesses it.
+
 ## What cannot work inside an app (and was told to the owner)
 
 - Nugget's system tweaks and its "restore": they change iPadOS by restoring a modified
@@ -186,6 +229,8 @@ like iOS 26.
 - Android APKs: zContainer removed its Android support in 2.0.0.71; there is no code for it.
 - Encrypted (FairPlay) App Store `.ipa` files and pirated or modded apps: not supported, and
   not to be added.
+- Widgets of apps installed in Kestrel: iPadOS only runs widget extensions of apps on its own Home Screen.
+  Loading one in the app's process is an untried idea; see the task notes. Never show a made-up stand-in.
 - Real phone calls, iMessage, FaceTime, Wallet, real system-wide settings: an app can only
   show its own versions.
 - SourceBox itself stays in Chinese: its source is not public and has no license, so it was
@@ -201,6 +246,8 @@ like iOS 26.
   SwiftUI interface by [@hugeBlack](https://github.com/hugeBlack), and contributors.
 - **SourceBox** by Jonny (external app; Kestrel only accepts its links).
 - **SideStore** (AGPL v3.0) by the SideStore team, based on AltStore by Riley Testut: the signer.
+- **The original zContainer menu** by the Zeus team; **iSH** by Theodore Dubois and contributors (GPL v3.0);
+  **Alpine Linux**; **SwiftTerm** by Miguel de Icaza (MIT). Their texts are in `Resources/Licenses`.
 - StikJIT (MPL 2.0), SideStore support code, OpenSSL, ElleKit's CydiaSubstrate, zsign,
   litehook.
 - The whole project is **AGPL v3.0** (`LICENSE`). The in-app Credits app must stay.

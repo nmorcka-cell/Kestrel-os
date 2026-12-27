@@ -40,6 +40,9 @@ enum KestrelCredits {
         ("AltStore by Riley Testut, which SideStore is based on", "GNU AGPL v3.0"),
         ("SideSign, AnisetteKit and CodeSignKit by Magesh K, part of SideStore", "Sign-in, anisette and signing in the signer"),
         ("minimuxer and idevice by jkcoxson and the SideStore team, part of SideStore", "Installing on the device itself"),
+        ("iSH by Theodore Dubois and contributors, the Linux emulator in Terminal (commit 35bf43d, unchanged, behind Kestrel's own interface)", "GNU GPL v3.0 with the iSH developers' App Store terms"),
+        ("Alpine Linux by the Alpine Linux team, the system in Terminal (3.23, unchanged). Each of its packages has its own license", "alpinelinux.org"),
+        ("SwiftTerm by Miguel de Icaza and contributors, the screen of Terminal", "MIT License"),
         ("OpenSSL", "Apache License 2.0"),
         ("CydiaSubstrate from ElleKit by Évelyne Bélanger", "BSD License"),
         ("zsign by zhlynn (Feather version)", "Code signing on the device"),
@@ -91,7 +94,7 @@ struct CreditsApp: View {
                 } header: {
                     Text("zContainer")
                 } footer: {
-                    Text("The app desktop inside Apps (icons, folders, wallpapers, sources and app launching) is zContainer, made and maintained by Jonny (@Jonny-Zhou), with its desktop design coming from Zeus's zContainer.")
+                    Text("The app desktop inside Apps (icons, folders, wallpapers, sources and app launching) is zContainer. Its Home Screen, with the widgets, the widget gallery and the opening animation, is the original by the Zeus team. The engine under it, and the layout that lets icons sit anywhere, are from the version by Jonny (@Jonny-Zhou). LiveContainer's app list, one of the home menus, is LiveContainer's own.")
                 }
 
                 Section("LiveContainer") {
