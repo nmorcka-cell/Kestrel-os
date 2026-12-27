@@ -1,0 +1,22 @@
+name: Test the Troubleshooter's rules
+
+# Fast: Linux, no Mac needed. See Scripts/troubleshooter/main.swift.
+on:
+  push:
+    paths:
+      - LiveContainerSwiftUI/Kestrel/Fix/**
+      - Scripts/troubleshooter/**
+      - .github/workflows/troubleshooter-tests.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - run: swift --version
+      - run: Scripts/troubleshooter/test.sh

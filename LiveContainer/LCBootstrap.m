@@ -1,4 +1,5 @@
 #import "FoundationPrivate.h"
+#import "KSRun.h"
 #import "LCMachOUtils.h"
 #import "LCSharedUtils.h"
 #import "LCZeusCertificate.h"
@@ -1767,6 +1768,7 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
 
 static void exceptionHandler(NSException *exception) {
     NSString *error = [NSString stringWithFormat:@"%@\nCall stack: %@", exception.reason, exception.callStackSymbols];
+    KSRunRecordException(exception);
     if(isLiveProcess) {
         NSExtensionContext *context = [NSClassFromString(@"LiveProcessHandler") extensionContext];
         [context cancelRequestWithError:[NSError errorWithDomain:@"LiveProcess" code:1 userInfo:@{NSLocalizedDescriptionKey: error}]];
@@ -1832,6 +1834,8 @@ int LiveContainerMain(int argc, char *argv[]) {
         @"LCSwitchAppWithoutAsking": @YES,
     }];
     setenv("LC_HOME_PATH", getenv("HOME"), 0);
+    // Kestrel OS: see how the last run ended, for the Troubleshooter.
+    if(!isLiveProcess) KSRunStartProcess();
 
     // Preload fuse (2.0.0.6): main.c sets ZC_PRELOAD_FUSED when the
     // previous launch's preload attempt never completed. The queue is
@@ -2087,6 +2091,7 @@ int LiveContainerMain(int argc, char *argv[]) {
             lcLaunchURL = launchUrl;
             [lcUserDefaults removeObjectForKey:@"launchAppUrlScheme"];
         }
+        KSRunBeginApp(selectedApp, isSideStore);
         NSString *appError = invokeAppMain(selectedApp, selectedContainer, argc, argv);
         if (appError) {
             if(isLiveProcess) {
