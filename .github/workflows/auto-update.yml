@@ -63,7 +63,13 @@ jobs:
           # Files Kestrel OS deleted on purpose stay deleted.
           GONE=()
           while IFS= read -r FILE; do GONE+=(":(exclude,top,literal)$FILE"); done < <(git diff --name-only --no-renames --diff-filter=D "$OLD" HEAD)
-          git diff --binary "$OLD" "$NEW" -- . ':(exclude)README.md' ':(exclude).github' "${GONE[@]}" > upstream.patch
+          # Since 5.2 the Home Screen is the original zContainer's (the Zeus
+          # team's), so this fork's changes to how it looks stay out. Its
+          # engine, installer and fixes still come in.
+          MENU=()
+          for PART in Screen Icons Layout Menu Style Search Widgets Animation Wallpaper HomeButton; do MENU+=(":(exclude,top)LiveContainerSwiftUI/Home/$PART"); done
+          MENU+=(':(exclude,top)LiveContainerSwiftUI/App/AppRootView.swift')
+          git diff --binary "$OLD" "$NEW" -- . ':(exclude)README.md' ':(exclude).github' "${GONE[@]}" "${MENU[@]}" > upstream.patch
           if [ ! -s upstream.patch ]; then
             echo "$NEW" > "$PIN"
             git add "$PIN"

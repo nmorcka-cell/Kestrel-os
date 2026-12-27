@@ -34,6 +34,7 @@ struct HomePresentations: ViewModifier {
                     Text("zc.home.deleteKeepDataMessage".loc)
                 }
             }
+            .modifier(HomeWidgetGalleryPresentation(isPresented: $model.isAddingWidget))
             .sheet(isPresented: $model.isCustomizing) {
                 HomeCustomizeSheet()
             }

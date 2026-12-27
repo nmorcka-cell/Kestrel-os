@@ -38,7 +38,6 @@ struct HomeIconMenu: View {
                 Button("zc.home.editHomeScreen".loc, systemImage: .homeScreenSymbol, action: model.beginEditingAfterMenu)
             case .settings:
                 Button("zc.home.editWallpaper".loc, systemImage: "camera.macro", action: model.chooseWallpaper)
-                DesktopAnimationMenuItem()
                 Button("zc.home.importTendies".loc, systemImage: "photo.stack", action: model.importTendies)
                 Button("lc.appList.installFromIpa".loc, systemImage: "doc.badge.plus", action: model.chooseIPA)
                     .disabled(coordinator.isInstalling)
@@ -75,6 +74,9 @@ struct HomeIconMenu: View {
                 // Pure display (2.0.0.51): refreshing
                 // lives in the Widget app, so the menu
                 // only removes and edits.
+                if let widget = item.originalWidget {
+                    HomeOriginalWidgetMenu(item: item, widget: widget)
+                }
                 if #available(iOS 26.0, *), case .widget(let widgetID) = item, KestrelHomeApps.widgetKind(widgetID) == "custom" {
                     Button("Edit Widget", systemImage: "paintbrush") {
                         KestrelBridge.shared.editingCustomWidget = KCustomWidgetSheetItem(id: widgetID)

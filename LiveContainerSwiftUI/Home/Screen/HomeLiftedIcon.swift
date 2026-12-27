@@ -28,12 +28,7 @@ struct HomeLiftedIcon: View {
                 // The signing widget follows the finger at
                 // its own size (2.0.0.51); it never stacks.
                 let frame = widgetFrame(of: drag)
-                SigningWidgetContent(
-                    size: frame.size,
-                    wide: drag.item.gridSpan.columns > 2,
-                    darkModeIcon: darkModeIcon,
-                    interactive: false
-                )
+                HomeAnyWidget(item: drag.item, size: frame.size, metrics: metrics, darkModeIcon: darkModeIcon)
                 .scaleEffect(model.isDropping ? 1 : HomeDesign.liftedScale)
                 .position(x: model.liftedIconCenter.x, y: model.liftedIconCenter.y)
                 .allowsHitTesting(false)

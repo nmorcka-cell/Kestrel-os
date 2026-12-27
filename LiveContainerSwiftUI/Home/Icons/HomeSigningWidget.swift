@@ -26,7 +26,39 @@
 import SwiftUI
 import UIKit
 
-/// The signing widget on a page, and everything it does.
+/// What a widget shows, whichever kind it is: the original zContainer's, one
+/// of Kestrel OS's, or the signing widget.
+struct HomeAnyWidget: View {
+    let item: HomeItem
+    let size: CGSize
+    let metrics: HomeMetrics
+    let darkModeIcon: Bool
+    var interactive = false
+    /// Whether a widget may ask to read what it shows, like the calendar.
+    var asksForAccess = false
+    @State private var shownKind: HomeWidgetKind?
+
+    var body: some View {
+        if let widget = item.originalWidget {
+            let kind = shownKind ?? widget.kinds.first
+            HomeWidgetView(widget: widget, size: size, cornerRadius: metrics.widgetCornerRadius,
+                           shownKind: $shownKind, contentScale: metrics.widgetContentScale)
+                .background {
+                    HomeWidgetBackground().clipShape(.rect(cornerRadius: metrics.widgetCornerRadius, style: .continuous))
+                }
+                .allowsHitTesting(interactive)
+                .task(id: asksForAccess ? kind : nil) {
+                    if asksForAccess, let kind { HomeWidgetAccess.shared.request(for: kind) }
+                }
+        } else if case .widget(let id) = item, KestrelHomeApps.isKestrelWidget(id) {
+            KestrelHomeWidget(id: id, size: size, interactive: interactive)
+        } else {
+            SigningWidgetContent(size: size, wide: item.gridSpan.columns > 2, darkModeIcon: darkModeIcon, interactive: interactive)
+        }
+    }
+}
+
+/// A widget on a page, and everything it does.
 struct HomeWidgetCell: View {
     /// The widget.
     let item: HomeItem
@@ -46,18 +78,8 @@ struct HomeWidgetCell: View {
     @GestureState private var isHeld = false
 
     var body: some View {
-        Group {
-            if case .widget(let id) = item, KestrelHomeApps.isKestrelWidget(id) {
-                KestrelHomeWidget(id: id, size: frame.size, interactive: !model.isEditing)
-            } else {
-                SigningWidgetContent(
-                    size: frame.size,
-                    wide: item.gridSpan.columns > 2,
-                    darkModeIcon: darkModeIcon,
-                    interactive: !model.isEditing
-                )
-            }
-        }
+        HomeAnyWidget(item: item, size: frame.size, metrics: metrics, darkModeIcon: darkModeIcon,
+                      interactive: !model.isEditing, asksForAccess: isOnScreen && model.presentedScreen == nil && !model.isEditing)
         .frame(width: frame.width, height: frame.height)
         .contentShape(.rect)
         .onTapGesture {

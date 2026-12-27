@@ -21,9 +21,9 @@ struct HomeEditMenu: View {
     var body: some View {
         Menu {
             Section {
+                Button("zc.home.addWidget".loc, systemImage: "widget.small.badge.plus", action: addWidget)
                 Button("zc.home.customize".loc, systemImage: "paintbrush", action: customize)
                 Button("zc.home.editWallpaper".loc, systemImage: "camera.macro", action: chooseWallpaper)
-                DesktopAnimationMenuItem()
             }
             // The App IDs widget (2.0.0.51): two sizes,
             // the wide one across four places. It is the
@@ -69,6 +69,10 @@ struct HomeEditMenu: View {
 
     private func customize() {
         model.isCustomizing = true
+    }
+
+    private func addWidget() {
+        model.isAddingWidget = true
     }
 
     private func chooseWallpaper() {

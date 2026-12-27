@@ -656,6 +656,8 @@ struct HomeLayout: Codable, Equatable, Sendable {
                 return ZCSideStoreSupport.showsIcon && placed.insert(item).inserted
             case .kestrel(let id):
                 return KestrelHomeApps.shown.contains(id) && placed.insert(item).inserted
+            case .widget(let id) where HomeWidget(itemID: id) != nil:
+                return placed.insert(item).inserted
             case .widget(let id) where KestrelHomeApps.isKestrelWidget(id):
                 return KestrelHomeApps.isEnabled && placed.insert(item).inserted
             case .widget:

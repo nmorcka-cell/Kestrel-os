@@ -58,7 +58,8 @@ struct HomeScreenView: View {
     // together at the end.
 
     private var desktopParallax: Bool {
-        guestParallax || settingsCloseParallax
+        // The original zContainer's Home Screen stays still behind a window.
+        false
     }
 
     var body: some View {
@@ -104,8 +105,6 @@ struct HomeScreenView: View {
                 && !model.isCoveredByScreen
                 && model.searchPresence <= 0.9
                 && !desktopParallax)
-
-            HomeAnimationOverlay(guestOnStage: desktopParallax)
 
             // The Home Screen is laid out from the screen's top left corner,
             // as on iOS. A reader that covers the whole screen reads its safe
