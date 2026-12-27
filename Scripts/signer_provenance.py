@@ -10,6 +10,7 @@ Nothing from either file is run.
 """
 import hashlib
 import os
+import plistlib
 import struct
 import sys
 import zipfile
@@ -56,6 +57,14 @@ def main():
     names = sorted(n for n in set(ours) | set(theirs) if n != 'SideStore' and not any(s in n for s in skip))
     changed = [n for n in names if n in ours and n in theirs and ours[n] != theirs[n]]
     print(f'other files: {len(names)}, changed: {changed}')
+    for name in changed:
+        if ours[name][:4] == theirs[name][:4] == b'\xcf\xfa\xed\xfe':
+            one, two = sections(ours[name]), sections(theirs[name])
+            print(f'  {name}: sections that differ:', [k for k in sorted(set(one) | set(two)) if one.get(k) != two.get(k)])
+        elif name.endswith('.plist'):
+            one, two = plistlib.loads(ours[name]), plistlib.loads(theirs[name])
+            for key in sorted(k for k in set(one) | set(two) if one.get(k) != two.get(k)):
+                print(f'  {name}: {key}: {two.get(key)!r} -> {one.get(key)!r}'[:600])
     print('only here:', [n for n in names if n not in theirs])
     print('only there:', [n for n in names if n not in ours])
     print('sha256 here:', hashlib.sha256(ours['SideStore']).hexdigest())
