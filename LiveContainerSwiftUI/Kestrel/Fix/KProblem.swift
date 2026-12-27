@@ -81,6 +81,9 @@ struct KProblem: Codable, Identifiable, Equatable, Sendable {
     var last = Date()
     var count = 1
 
+    /// The code of a problem the person describes, when there was no error.
+    static let noError = "NO-ERROR"
+
     /// Whether this is the same problem happening again.
     func isSame(as other: KProblem) -> Bool {
         area == other.area && code == other.code && message == other.message && app == other.app

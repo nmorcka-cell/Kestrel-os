@@ -70,11 +70,20 @@ enum KLogLines {
     /// Normal lines that hold one of those words.
     private static let noise = ["error=(null)", "error=nil", "failures=0", "failed=0", "snapshot missing"]
 
-    static func telling(in log: String, limit: Int = 8) -> [String] {
+    /// The last lines worth reading, oldest first. Lines with a time before `since` are left out.
+    static func telling(in log: String, since: Date? = nil, limit: Int = 8) -> [String] {
+        let utc = ISO8601DateFormatter()
+        let local = DateFormatter()
+        local.locale = Locale(identifier: "en_US_POSIX")
+        local.dateFormat = "yyyy-MM-dd HH:mm:ss"
+        func time(of line: Substring) -> Date? {
+            line.first == "[" ? local.date(from: String(line.dropFirst().prefix(19))) : utc.date(from: String(line.prefix(20)))
+        }
         var picked: [String] = []
         for line in log.split(separator: "\n", omittingEmptySubsequences: true).reversed() {
             let lower = line.lowercased()
             guard words.contains(where: lower.contains), !noise.contains(where: lower.contains) else { continue }
+            if let since, let time = time(of: line), time < since { break }
             let text = line.trimmingCharacters(in: .whitespaces)
             guard !picked.contains(text) else { continue }
             picked.append(text)

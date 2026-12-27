@@ -216,5 +216,10 @@ check(long.hasSuffix("codes."), "a long message still ends with the question")
 let lines = KLogLines.telling(in: "a ok\nb failed\nc fine\nd error=(null)\ne crash signal=6\nb failed\n")
 check(lines == ["e crash signal=6", "b failed"], "log lines are picked", lines.joined(separator: "|"))
 
+let dated = "2026-12-27T10:00:00Z a failed\n2026-12-27T12:00:00Z b failed\n[ZC] c failed\n"
+let recent = KLogLines.telling(in: dated, since: ISO8601DateFormatter().date(from: "2026-12-27T11:00:00Z"))
+check(recent == ["2026-12-27T12:00:00Z b failed", "[ZC] c failed"], "old log lines are left out", recent.joined(separator: "|"))
+check(KProblemGuide.advice(for: problem(.other, "None", code: KProblem.noError)).title.contains("without an error"), "a described problem")
+
 print(failures == 0 ? "All checks passed." : "\(failures) checks failed.")
 exit(failures == 0 ? 0 : 1)

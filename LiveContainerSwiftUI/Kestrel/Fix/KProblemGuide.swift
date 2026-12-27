@@ -2,7 +2,7 @@ import Foundation
 
 /// Something Kestrel OS can do about a problem when the person taps a button.
 enum KFixAction: String, Equatable, Sendable {
-    case openCertificates, openSigner, openJIT, openStorage, openAppManager, openStore, openTweaks, openUpdate, openBackup
+    case openCertificates, openSigner, openJIT, openStorage, openAppManager, openStore, openTweaks, openUpdate
     /// Signs the app again. Its data stays.
     case signAgain
     /// Takes the app's tweaks out of use. The tweak files stay.
@@ -23,7 +23,6 @@ enum KFixAction: String, Equatable, Sendable {
         case .openStore: "Open Kestrel Store"
         case .openTweaks: "Open Perch"
         case .openUpdate: "Open Software Update"
-        case .openBackup: "Open Back Up & Restore"
         case .signAgain: "Sign the App Again"
         case .turnOffTweaks: "Turn Off Its Tweaks"
         case .launchWithJIT: "Turn On Launch with JIT"
@@ -42,7 +41,6 @@ enum KFixAction: String, Equatable, Sendable {
         case .openStore: "bag"
         case .openTweaks, .turnOffTweaks: "puzzlepiece.extension"
         case .openUpdate: "arrow.down.circle"
-        case .openBackup: "externaldrive"
         case .openAppAgain: "arrow.up.forward.app"
         case .openLocalDevVPN: "network"
         }
@@ -52,7 +50,7 @@ enum KFixAction: String, Equatable, Sendable {
     func question(app: String) -> String? {
         switch self {
         case .signAgain: "Sign \(app) again? Its data stays."
-        case .turnOffTweaks: "Open \(app) without its tweaks from now on? The tweak files stay, and you can choose the tweak folder again in App Manager."
+        case .turnOffTweaks: "Open \(app) without its tweaks from now on? The tweak files stay, and the Troubleshooter can turn them on again."
         case .launchWithJIT: "Ask for JIT each time \(app) opens? You can turn this off in App Manager."
         default: nil
         }
@@ -95,6 +93,10 @@ enum KProblemGuide {
     static func advice(for problem: KProblem, in situation: Situation = Situation()) -> KAdvice {
         let text = ([problem.message] + problem.details).joined(separator: "\n").lowercased().replacingOccurrences(of: "’", with: "'")
         let app = problem.app ?? "the app"
+        if problem.code == KProblem.noError {
+            return KAdvice(title: "A problem without an error", what: "Something doesn't work the way it should, and Kestrel OS saw no error.", cause: nil,
+                           steps: ["Close the app and open it again.", "Restart Kestrel OS.", "Restart the iPad."])
+        }
         var advice = crash(problem, text: text, app: app, situation: situation)
             ?? rules.lazy.compactMap { $0(Case(problem: problem, text: text, app: app, situation: situation)) }.first
             ?? unknown(problem, app: app)
@@ -267,7 +269,7 @@ enum KProblemGuide {
                            steps: ["Download it again from the app's own page.", "Check its size in Files. A real app is almost never smaller than 1 MB."], actions: [.openStore])
         },
         { c in
-            guard c.has("couldn't be unpacked", "failed to unzip", "unarchive", "corrupt", "info.plist.", "failed to initialize appinfo") else { return nil }
+            guard c.has("couldn't be unpacked", "failed to unzip", "unarchive", "corrupt", "read app's info.plist", "failed to initialize appinfo") else { return nil }
             return KAdvice(title: "The file is damaged", what: "The app couldn't be unpacked.", cause: "The download stopped early, or the file was broken to begin with.",
                            steps: ["Delete it and download it again.", "If it fails the same way, get it from another place."])
         },

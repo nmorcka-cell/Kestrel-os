@@ -25,7 +25,7 @@ struct KRedactor {
     private static let bearer = regex("\\b(bearer|basic)\\s+[A-Z0-9._~+/=-]{8,}")
     private static let secret = regex("([\"']?\\b[A-Z0-9_.-]*(?:password|passwd|passcode|passphrase|secret|token|cookie|session[ _-]?id|api[ _-]?key|private[ _-]?key|public[ _-]?key|adi[ _-]?pb|adsid|dsid|dsprsid|escrow\\w*|host[ _-]?id|system[ _-]?buid|x-apple-[A-Z0-9-]+|x-mme-[A-Z0-9-]+)[\"']?\\s*(?:=>|[:=])\\s*)(\"[^\"\\n]*\"|'[^'\\n]*'|<[^>\\n]*>|[^\\s,;}\\]]+)")
     private static let signInCode = regex("\\b((?:verification|security|two-factor|2fa|sign-in|login|trusted device|sms)[^\\n]{0,24}?\\bcode\\b[^\\n0-9]{0,16})\\d{3}[ -]?\\d{3}\\b")
-    private static let deviceNumber = regex("\\b(udid|ecid|imei|meid|serial(?: ?number)?|unique ?(?:device ?|chip ?)?id)(\\s*(?:is|[:=])?\\s*)[\"']?[0-9A-Fx-]{8,}[\"']?")
+    private static let deviceNumber = regex("\\b(udid|ecid|imei|meid|serial(?: ?number)?|unique ?(?:device ?|chip ?)?id)(\\s*(?:is|[:=])?\\s*)[\"']?(?=[A-Z-]*[0-9])[0-9A-Z-]{8,}[\"']?")
     private static let udid = regex("\\b([0-9A-F]{8}-[0-9A-F]{16}|[0-9A-F]{40})\\b")
     private static let uuid = regex("\\b[0-9A-F]{8}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{12}\\b")
     private static let certificateName = regex("\\b((?:Apple|iPhone|iOS|Mac)\\s+(?:Development|Developer|Distribution)):\\s*[^()\\n\"',;]+(\\([A-Z0-9]+\\))?")
