@@ -22,6 +22,9 @@ uint32_t dyld_get_sdk_version(const struct mach_header* mh);
 + (NSProgress *)signFilesWithZSignWithURLs:(NSArray<NSURL*>*)urls completionHandler:(void (^)(BOOL success, NSError *error))completionHandler;
 // 同上，给按 LC 的入口名找签名函数的模块用（如 SideStoreTranslator 在线更新）。
 + (NSProgress *)signFilesWithURLs:(NSArray<NSURL*>*)urls completionHandler:(void (^)(BOOL success, NSError *error))completionHandler;
+/// Gives a program inside an unpacked app a signature with no certificate that
+/// asks for these entitlements (a property list as XML).
++ (BOOL)adhocSignProgram:(NSString *)path bundleID:(NSString *)bundleID entitlements:(NSData *)entitlements;
 + (NSString*)getCertTeamIdWithKeyData:(NSData*)keyData password:(NSString*)password;
 + (int)validateCertificateWithCompletionHandler:(void(^)(int status, NSDate *expirationDate, NSString *organizationalUnitName, NSString *error))completionHandler;
 

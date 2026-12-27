@@ -138,21 +138,23 @@ struct KSideloadPage: View {
     private var install: some View {
         Section {
             ForEach(library.items.filter { $0.isEncrypted != true }.prefix(20)) { item in
-                HStack(spacing: 14) {
-                    KIPAIcon(ipa: item, size: 44)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(item.name).font(.headline).lineLimit(1)
-                        Text("\(item.version) · \(item.size.formatted(.byteCount(style: .file)))").font(.caption).foregroundStyle(.secondary)
+                NavigationLink { KEntitlementsPage(ipa: item).kPage() } label: {
+                    HStack(spacing: 14) {
+                        KIPAIcon(ipa: item, size: 44)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(item.name).font(.headline).lineLimit(1)
+                            Text("\(item.version) · \(item.size.formatted(.byteCount(style: .file)))").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer(minLength: 0)
+                        Button("Install") { ask(item) }.buttonStyle(.glass).disabled(signer.isBusy)
                     }
-                    Spacer(minLength: 0)
-                    Button("Install") { ask(item) }.buttonStyle(.glass).disabled(signer.isBusy)
                 }
             }
             Button("Import an .ipa", systemImage: "plus") { pick(.ipa) }
         } header: {
             Text("Install on the Home Screen")
         } footer: {
-            Text("Kestrel hands the file to the signer, which asks once more before it installs. App Store files are encrypted and can't be signed.")
+            Text("Tap an app for its entitlements, like Game Center. Kestrel hands the file to the signer, which asks once more before it installs. App Store files are encrypted and can't be signed.")
         }
     }
 
@@ -287,7 +289,7 @@ struct KSideloadPage: View {
     private func open(_ ipa: KIPA?) {
         Task {
             do {
-                try await signer.open(installing: ipa?.url)
+                try await signer.open(installing: ipa?.url, as: ipa.map { KEntitlements.edits(for: $0.bundleID) } ?? KEntitlementEdits())
             } catch {
                 problem = error.localizedDescription
             }

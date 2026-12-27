@@ -1,6 +1,6 @@
 # Kestrel OS handover (for an AI agent picking up this repo)
 
-Last updated: 2026-12-27, at Kestrel OS 5.1.1. Written by the Claude
+Last updated: 2026-12-27, at Kestrel OS 5.2. Written by the Claude
 sessions that built 4.0 to 5.1, for the next agent. Read this file, then
 [`docs/CHANGELOG.md`](CHANGELOG.md) and [`docs/iOS26-FEATURES.md`](iOS26-FEATURES.md).
 
@@ -170,6 +170,13 @@ like iOS 26.
   `SideStoreHooks.m`). The engine works out the host app's ID and app groups from the signed copy, so
   it would register `app.reiko.zcontainer.<team>` and `group.app.reiko.zeus.<team>.<team>`, then show
   a new date for an app it never refreshed. Kestrel OS is refreshed by whatever installed it.
+- Entitlements (5.2, `Sign/KEntitlements.swift`): the engine signs with what is in both Apple's profile
+  and the main program's own signature, so a choice only counts when it's in the signature before the
+  engine sees the file. `KSigner.handOver` writes a changed copy with an ad-hoc signature
+  (`LCUtils.adhocSignProgram`). Free teams get App groups and Inter-App Audio (`freeFeatures` in
+  SideSign's Feature.swift); Apple's own table of who gets what is at
+  developer.apple.com/help/account/reference/supported-capabilities-ios. Many paid feature names in
+  SideSign look like guesses, so the page promises only Game Center and push there.
 - `docs/signer-source.json` points at a release file. Update its download link with each release.
 - The 1 App ID version has no `LiveProcess`, so the signer can't refresh in the background, and
   built-in JIT can't run either (`ZCJITSpawner` needs the same extension).
