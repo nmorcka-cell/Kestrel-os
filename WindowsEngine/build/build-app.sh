@@ -63,7 +63,8 @@ mkdir -p "$out/first-program"
 cp "$top"/wine-parts/first-*.exe "$own/Test/first.c" "$out/first-program/"
 rm -rf "$out/PlugIns" "$out/Extensions" "$out/Frameworks/StikJIT.framework"
 # Debug information in the Windows files is not needed on the iPad.
-strip="$(brew --prefix llvm@20)/bin/llvm-strip"
+strip="$(ls "$(brew --prefix)"/opt/llvm@*/bin/llvm-strip 2>/dev/null | sort -V | tail -n 1)"
+[ -x "$strip" ] || { "$m/tools/build/setup-llvm-mingw.sh"; strip="$m/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin/llvm-strip"; }
 find "$out"/{arm64ec,aarch64,i386}-windows "$out/x86_64-opengl" "$out/openal" -type f \( -name '*.dll' -o -name '*.exe' -o -name '*.drv' -o -name '*.sys' -o -name '*.ocx' -o -name '*.cpl' -o -name '*.acm' -o -name '*.ax' \) \
   -exec "$strip" --strip-debug {} \; 2>/dev/null || true
 xcrun strip -S -x "$out/Madeira" 2>/dev/null || true
