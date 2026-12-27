@@ -329,6 +329,7 @@ enum KLinuxSetup {
         export PS1='\\[\\e[1;36m\\]\\h\\[\\e[0m\\]:\\[\\e[1;34m\\]\\w\\[\\e[0m\\]\\$ '
         export PAGER="${PAGER:-less}"
         # Node's machine code maker crashes on the emulator, so it stays off.
+        # Node can still crash as it ends. qjs (apk add quickjs) doesn't.
         export NODE_OPTIONS="${NODE_OPTIONS:---jitless}"
         alias ls='ls --color=auto'
         alias ll='ls -lah'

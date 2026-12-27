@@ -21,6 +21,7 @@ struct KTerminalSoftware: Identifiable {
         ("Code", [
             .init(name: "Python", text: "Python 3 with pip", symbol: "chevron.left.forwardslash.chevron.right", color: .blue, packages: "python3 py3-pip"),
             .init(name: "C and C++", text: "GCC, make and the usual tools", symbol: "hammer.fill", color: .gray, packages: "build-base"),
+            .init(name: "QuickJS", text: "JavaScript, with the qjs command", symbol: "j.square.fill", color: .yellow, packages: "quickjs"),
             .init(name: "Lua", text: "A small, quick language", symbol: "moon.fill", color: .indigo, packages: "lua5.4"),
             .init(name: "Ruby", text: "Ruby with irb", symbol: "diamond.fill", color: .red, packages: "ruby"),
             .init(name: "Perl", text: "For text and scripts", symbol: "text.word.spacing", color: .teal, packages: "perl"),
@@ -470,7 +471,7 @@ struct KTerminalAboutPage: View {
             Section {
                 line("xmark.circle.fill", .red, "Change iPadOS, its Lock Screen or its passcode. It isn't a jailbreak, and no app can do one here.")
                 line("xmark.circle.fill", .red, "See other apps' files, or your iPad outside Kestrel OS. Being root only counts inside Linux.")
-                line("questionmark.circle.fill", .orange, "Run every program. A few that write machine code as they go, like Java, may crash on the emulator. Node runs without that part, and slower.")
+                line("questionmark.circle.fill", .orange, "Run every program. Some that write machine code as they go, like Java and Node, can crash on the emulator. For JavaScript, QuickJS works.")
                 line("xmark.circle.fill", .red, "Run iPad, Mac or Windows programs, or 64-bit Linux ones.")
                 line("xmark.circle.fill", .red, "Keep going while the iPad is locked, another app is in front, or you open an app from Kestrel's Home Screen.")
             } header: { Text("It can't") }
