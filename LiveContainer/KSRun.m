@@ -19,6 +19,7 @@
 #include <sys/stat.h>
 #include <sys/sysctl.h>
 #include <sys/ucontext.h>
+#include <time.h>
 #include <unistd.h>
 
 extern int csops(pid_t pid, unsigned int ops, void *useraddr, size_t usersize);
@@ -40,6 +41,7 @@ typedef struct {
     volatile uint64_t imageOffset;
     double startedAt;
     volatile double phaseAt;
+    volatile double signalAt;
     double bootedAt;
     volatile double memoryWarningAt;
     volatile uint64_t memoryLeft;
@@ -118,6 +120,7 @@ static NSDictionary *KSDictionary(const KSRunRecord *record) {
         @"imageOffset": @(record->imageOffset),
         @"started": @(record->startedAt),
         @"phaseAt": @(record->phaseAt),
+        @"signalAt": @(record->signalAt),
         @"memoryWarning": @(record->memoryWarningAt),
         @"memoryLeft": @(record->memoryLeft),
         @"jit": @(record->jit != 0),
@@ -161,6 +164,7 @@ static void KSKeepLastRun(const KSRunRecord *record) {
 void KSRunRecordSignal(int number, siginfo_t *info, void *context) {
     if (!KSRecord || atomic_flag_test_and_set(&KSSignalSeen)) return;
     KSRecord->signal = number;
+    KSRecord->signalAt = (double)time(NULL);
     KSRecord->signalCode = info ? info->si_code : 0;
     KSRecord->address = info ? (uint64_t)info->si_addr : 0;
 #if defined(__arm64__)

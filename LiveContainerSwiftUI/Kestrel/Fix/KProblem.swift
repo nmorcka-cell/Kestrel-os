@@ -102,6 +102,7 @@ struct KEndedRun: Equatable, Sendable {
     var address: UInt64 = 0
     var started = Date()
     var phaseAt = Date()
+    var crashedAt: Date?
     var memoryWarning: Date?
     var memoryLeft: UInt64 = 0
     var hasJIT = false
@@ -125,6 +126,8 @@ struct KEndedRun: Equatable, Sendable {
         address = number("address").uint64Value
         started = Date(timeIntervalSince1970: number("started").doubleValue)
         phaseAt = Date(timeIntervalSince1970: number("phaseAt").doubleValue)
+        let crashed = number("signalAt").doubleValue
+        crashedAt = crashed > 0 ? Date(timeIntervalSince1970: crashed) : nil
         let warned = number("memoryWarning").doubleValue
         memoryWarning = warned > 0 ? Date(timeIntervalSince1970: warned) : nil
         memoryLeft = number("memoryLeft").uint64Value
@@ -196,8 +199,9 @@ struct KEndedRun: Equatable, Sendable {
         problem.appFolder = kind == .app && !folder.isEmpty ? folder : nil
         problem.doing = kind == .app ? "Using \(name) in Kestrel OS" : (doing.isEmpty ? nil : doing)
         problem.details = facts
-        problem.first = phaseAt
-        problem.last = phaseAt
+        // Without a crash, the last thing known is when it came on screen.
+        problem.first = crashedAt ?? phaseAt
+        problem.last = problem.first
         return problem
     }
 }

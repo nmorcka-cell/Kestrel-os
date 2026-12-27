@@ -184,6 +184,7 @@ let own = run(.kestrel, "onScreen") { $0.signal = 5; $0.doing = "Using Notes" }.
 check(own.area == .kestrel && own.doing == "Using Notes" && own.app == nil, "Kestrel OS's own crash")
 check(KProblemGuide.advice(for: own).actions.isEmpty, "Kestrel OS's own crash offers no app fixes")
 check(KEndedRun(["kind": "app", "phase": "onScreen", "signal": 6, "app": "x.app", "started": 5.0, "phaseAt": 9.0, "jit": true])?.hasJIT == true, "a record is read")
+check(KEndedRun(["kind": "app", "phase": "onScreen", "signal": 6, "phaseAt": 9.0, "signalAt": 20.0])?.problem(appName: "Game")?.last == Date(timeIntervalSince1970: 20), "a crash has its own time")
 check(KEndedRun(["kind": "?"]) == nil, "a broken record is skipped")
 
 // MARK: The message
