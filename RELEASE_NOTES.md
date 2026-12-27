@@ -4,6 +4,7 @@ Kestrel OS 5.0: the biggest update yet. It has everything from 4.8 and 4.9 too.
 - **Arcade:** a new app with eight games.
 - **Toolbox:** 11 new tools, like a metronome, sleep sounds, a scoreboard and a picker wheel.
 - **Wallpapers:** four new styles and eight new wallpapers.
+- **Fixes:** apps installed from SourceBox inside Kestrel now appear right after Kestrel restarts; Kestrel Store tells you when a download isn't an app; backups now keep your Store sources and the island, home bar, round button and Silent Mode switches.
 
 Kestrel OS 4.9: a new look, Kestrel Sign, a new Kestrel Island and tweak fixes. Includes everything from 4.8.
 
