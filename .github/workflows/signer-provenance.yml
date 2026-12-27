@@ -6,7 +6,7 @@ name: Check the signer's origin
 on:
   workflow_dispatch:
   push:
-    branches: [ kestrel-sideload ]
+    branches: [ main, kestrel-sideload ]
     paths: [ Scripts/signer_provenance.py, .github/workflows/signer-provenance.yml, Resources/Frameworks/SideStoreApp.framework/** ]
 
 permissions:

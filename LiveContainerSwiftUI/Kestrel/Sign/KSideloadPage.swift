@@ -412,7 +412,8 @@ struct KAnisettePage: View {
             Button("Test", systemImage: "gauge") { test(server) }
             if server.isCustom == true { Button("Remove", systemImage: "trash", role: .destructive) { signer.remove(server) } }
         }
-        .task { if answers[server.address] == nil { test(server) } }
+        // Only the chosen server is asked unless the person asks for more.
+        .task(id: signer.choice.server) { if !signer.choice.onDevice, signer.choice.server == server.address, answers[server.address] == nil { test(server) } }
     }
 
     private func change(_ edit: (inout KAnisetteChoice) -> Void) {
