@@ -1,8 +1,8 @@
 #!/bin/bash
 # Tests KestrelWidgets in an iPad simulator on a Mac. Usage: GuestWidgets/test/run.sh <folder for results>
 set -uo pipefail
-cd "$(dirname "$0")/.."
 OUT="$1"; mkdir -p "$OUT"; OUT="$(cd "$OUT" && pwd)"
+cd "$(dirname "$0")/.."
 ARCH="$(uname -m)"; SDK="$(xcrun --sdk iphonesimulator --show-sdk-path)"
 A="$(mktemp -d)/Host.app"; mkdir -p "$A"
 SW=(xcrun --sdk iphonesimulator swiftc -swift-version 5 -sdk "$SDK" -target "$ARCH-apple-ios26.0-simulator")

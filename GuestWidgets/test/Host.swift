@@ -1,4 +1,5 @@
 // An app that opens the sample extension the way a guest app's process would.
+import MachO
 import UIKit
 
 @main
