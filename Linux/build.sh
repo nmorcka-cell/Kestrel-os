@@ -22,11 +22,13 @@ if [ "$(git -C "$SRC" rev-parse HEAD 2>/dev/null || true)" != "$COMMIT" ]; then
   git -C "$SRC" submodule update --init --depth 1 deps/libarchive
 fi
 
+# KESTREL_ARCH=x86_64 is for the simulator of an Intel Mac.
+ARCH="${KESTREL_ARCH:-arm64}"; CPU=aarch64; [ "$ARCH" = x86_64 ] && CPU=x86_64
 SDK="$(xcrun --sdk "$PLATFORM" --show-sdk-path)"
 case "$PLATFORM" in
-  iphoneos)        TARGET=arm64-apple-ios17.5 ;;
-  iphonesimulator) TARGET=arm64-apple-ios17.5-simulator ;;
-  macosx)          TARGET=arm64-apple-macos14.0 ;;
+  iphoneos)        TARGET=$ARCH-apple-ios17.5 ;;
+  iphonesimulator) TARGET=$ARCH-apple-ios17.5-simulator ;;
+  macosx)          TARGET=$ARCH-apple-macos14.0 ;;
   *) echo "Unknown platform $PLATFORM"; exit 2 ;;
 esac
 FLAGS=(-target "$TARGET" -isysroot "$SDK")
@@ -39,8 +41,8 @@ c = ['xcrun', '--sdk', '$PLATFORM', 'clang']
 ar = 'ar'
 [host_machine]
 system = 'darwin'
-cpu_family = 'aarch64'
-cpu = 'aarch64'
+cpu_family = '$CPU'
+cpu = '$CPU'
 endian = 'little'
 [built-in options]
 c_args = [$(quoted "${FLAGS[@]}" -Wno-everything)]
