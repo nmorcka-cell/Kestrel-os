@@ -119,6 +119,16 @@ final class KStoreModel: ObservableObject {
             let target = folder.appendingPathComponent("\(safe).ipa")
             try? FileManager.default.removeItem(at: target)
             try FileManager.default.moveItem(at: temp, to: target)
+            // An .ipa is a zip, so it starts with "PK". A source that sends an
+            // error page instead would otherwise fail later with no reason.
+            let handle = try FileHandle(forReadingFrom: target)
+            let head = try handle.read(upToCount: 2) ?? Data()
+            try? handle.close()
+            guard head == Data([0x50, 0x4B]) else {
+                try? FileManager.default.removeItem(at: target)
+                message = "\(app.name) didn't download as an app. The source's link may be broken or need a sign-in."
+                return
+            }
             if #available(iOS 26.0, *), let installer = KestrelBridge.shared.installIPAs {
                 installer([target])
                 message = "Installing \(app.name). It appears on your Home Screen when it's done."
