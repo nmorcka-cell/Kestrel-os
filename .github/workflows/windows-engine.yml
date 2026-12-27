@@ -10,7 +10,7 @@ name: Windows engine
 
 on:
   push:
-    branches: [ kestrel-windows ]
+    branches: [ kestrel-windows-intel ]
     paths: [ .github/workflows/windows-engine.yml, 'WindowsEngine/**' ]
   workflow_dispatch:
 
@@ -23,7 +23,6 @@ concurrency:
 
 env:
   MADEIRA_COMMIT: 8416072d9d65e5169fd330f4893a329d017474bc
-  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   HOMEBREW_NO_AUTO_UPDATE: '1'
   HOMEBREW_NO_INSTALL_CLEANUP: '1'
   # FEX pins an rpmalloc commit that only this copy still holds (see Madeira's
@@ -33,53 +32,22 @@ env:
   GIT_CONFIG_VALUE_0: https://github.com/willfaust/rpmalloc.git
 
 jobs:
-  llvm:
-    runs-on: macos-26
-    timeout-minutes: 350
-    steps:
-      - uses: actions/checkout@v6
-        with: { persist-credentials: false }
-      - run: bash WindowsEngine/build/get-madeira.sh
-      - id: cache
-        uses: actions/cache@v4
-        with:
-          key: we1-llvm-15.0.7-x26.6
-          path: |
-            madeira/toolchains/llvm-ios-build/.madeira-cache.sha256
-            madeira/toolchains/llvm-ios-build/lib/*.a
-            madeira/toolchains/llvm-ios-build/include
-            madeira/toolchains/llvm-project/llvm/include
-      - if: steps.cache.outputs.cache-hit != 'true'
-        run: madeira/tools/build/build-llvm-ios.sh
-
-  fex:
-    runs-on: macos-26
-    timeout-minutes: 350
-    steps:
-      - uses: actions/checkout@v6
-        with: { persist-credentials: false }
-      - id: cache
-        uses: actions/cache@v4
-        with:
-          key: we1-fex-${{ env.MADEIRA_COMMIT }}-x26.6
-          path: |
-            madeira/FEX/build-ios
-            !madeira/FEX/build-ios/**/*.o
-      - if: steps.cache.outputs.cache-hit != 'true'
-        run: |
-          bash WindowsEngine/build/get-madeira.sh FEX
-          madeira/tools/build/build-fex-ios.sh
-
   wine:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v6
         with: { persist-credentials: false }
+      - run: |
+          x="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -n 1)"
+          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version
+          DEVELOPER_DIR="$x/Contents/Developer" xcrun -sdk iphoneos metal --version || true
+          ls -d "$(brew --prefix)"/opt/llvm* ; sysctl -n hw.ncpu; command -v ninja cmake pkg-config meson || true
       - id: cache
         uses: actions/cache@v4
         with:
-          key: we1-wine-${{ env.MADEIRA_COMMIT }}-x26.6-${{ hashFiles('WindowsEngine/build/build-wine-parts.sh', 'WindowsEngine/Test/first.c') }}
+          key: we1-wine-${{ env.MADEIRA_COMMIT }}-intel-${{ hashFiles('WindowsEngine/build/build-wine-parts.sh', 'WindowsEngine/Test/first.c') }}
           path: wine-parts
       - if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -90,66 +58,13 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: wine-parts, path: wine-parts, retention-days: 3, if-no-files-found: error }
 
-  graphics:
-    needs: llvm
-    runs-on: macos-26
-    timeout-minutes: 350
+  check:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v6
         with: { persist-credentials: false }
-      - id: cache
-        uses: actions/cache@v4
-        with:
-          key: we1-dxmt-${{ env.MADEIRA_COMMIT }}-x26.6
-          path: graphics-parts
-      - if: steps.cache.outputs.cache-hit != 'true'
-        run: bash WindowsEngine/build/get-madeira.sh dxmt
-      - if: steps.cache.outputs.cache-hit != 'true'
-        uses: actions/cache/restore@v4
-        with:
-          key: we1-llvm-15.0.7-x26.6
-          fail-on-cache-miss: true
-          path: |
-            madeira/toolchains/llvm-ios-build/.madeira-cache.sha256
-            madeira/toolchains/llvm-ios-build/lib/*.a
-            madeira/toolchains/llvm-ios-build/include
-            madeira/toolchains/llvm-project/llvm/include
-      - if: steps.cache.outputs.cache-hit != 'true'
-        env:
-          # No Direct3D 12: it needs Apple's shader converter, which is not open.
-          MADEIRA_ALLOW_NO_D3D12: '1'
-        run: |
-          madeira/tools/build/build-shader-headers.sh
-          sed -i '' '/downloadComponent/d' madeira/tools/build/build-dxmt-ios.sh
-          madeira/tools/build/build-dxmt-ios.sh
-          mkdir -p graphics-parts
-          cp madeira/app/Madeira/libdxmt_combined.a graphics-parts/
-      - if: failure()
-        run: find madeira/build -name '*.err' -size +0 | head -5 | while read -r f; do echo "== $f"; head -30 "$f"; done
-      - uses: actions/upload-artifact@v4
-        with: { name: graphics-parts, path: graphics-parts, retention-days: 3, if-no-files-found: error }
-
-  app:
-    needs: [fex, wine, graphics]
-    runs-on: macos-26
-    timeout-minutes: 120
-    steps:
-      - uses: actions/checkout@v6
-        with: { persist-credentials: false }
+      - run: echo "DEVELOPER_DIR=$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -n 1)/Contents/Developer" >> "$GITHUB_ENV"
       - run: bash WindowsEngine/build/get-madeira.sh FEX wine dxmt
-      - uses: actions/cache/restore@v4
-        with:
-          key: we1-fex-${{ env.MADEIRA_COMMIT }}-x26.6
-          fail-on-cache-miss: true
-          path: |
-            madeira/FEX/build-ios
-            !madeira/FEX/build-ios/**/*.o
-      - uses: actions/download-artifact@v4
-        with: { name: wine-parts, path: wine-parts }
-      - uses: actions/download-artifact@v4
-        with: { name: graphics-parts, path: graphics-parts }
       - run: bash WindowsEngine/build/build-app.sh
-      - if: failure()
-        run: tail -60 xcodebuild.log || true
-      - uses: actions/upload-artifact@v4
-        with: { name: Casement-ipa, path: dist/Casement.ipa, if-no-files-found: error, compression-level: 0 }
+        env: { CHECK_ONLY: '1' }
