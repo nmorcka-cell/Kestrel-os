@@ -27,7 +27,8 @@ struct AppLaunchPresentations: ViewModifier {
             }
             .onChange(of: coordinator.jitAttachFailure?.reason) { _, reason in
                 if let reason, let app = coordinator.jitAttachFailure?.app {
-                    KTrouble.report(.jit, code: "JIT-ATTACH", message: reason, app: app.displayName, bundleID: app.bundleIdentifier, doing: "Opening \(app.displayName) with JIT")
+                    let name = app.uiIsHidden ? nil : app.displayName
+                    KTrouble.report(.jit, code: "JIT-ATTACH", message: reason, app: name, bundleID: name == nil ? nil : app.bundleIdentifier, doing: "Opening \(name ?? "a hidden app") with JIT")
                 }
             }
             .alert(

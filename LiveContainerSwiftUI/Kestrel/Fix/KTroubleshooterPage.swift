@@ -12,6 +12,20 @@ struct KTroubleshooterPage: View {
     @State private var isClearing = false
 
     var body: some View {
+        Form {
+            Section { KPageHeader(title: "Troubleshooter", text: KSettingsPage.troubleshooter.summary ?? "", symbol: KSettingsPage.troubleshooter.symbol, color: KSettingsPage.troubleshooter.color) }
+            sections
+        }
+        .navigationTitle("Troubleshooter")
+        .navigationBarTitleDisplayMode(.inline)
+        .kPage()
+        .scrollContentBackground(KestrelLaunchGuard.safeMode ? .visible : .hidden)
+        .sheet(item: $shown) { KProblemSheet(problem: $0) }
+        .onAppear(perform: followLink)
+        .task { if checks == nil { await runChecks() } }
+    }
+
+    @ViewBuilder private var sections: some View {
         Section {
             if let checks {
                 ForEach(checks) { check in KCheckRow(check: check) }
@@ -25,7 +39,6 @@ struct KTroubleshooterPage: View {
                 Button("Check Again") { Task { await runChecks() } }.font(.footnote).disabled(checks == nil)
             }
         }
-        .task { if checks == nil { await runChecks() } }
 
         Section {
             if store.problems.isEmpty {
@@ -41,9 +54,6 @@ struct KTroubleshooterPage: View {
         } footer: {
             Text("Failed installs, signing errors and app crashes show up here by themselves, for 30 days. They stay on this iPad.")
         }
-        // A sheet, because this page sits inside other apps' navigation too.
-        .sheet(item: $shown) { KProblemSheet(problem: $0) }
-        .onAppear(perform: followLink)
 
         Section {
             Button("Describe a Problem", systemImage: "text.bubble") {

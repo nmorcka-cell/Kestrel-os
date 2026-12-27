@@ -224,6 +224,11 @@ struct KSettingsDetail: View {
     @State private var hiddenIcons = KestrelHomeApps.hidden
 
     var body: some View {
+        // The Troubleshooter opens sheets, so it needs a Form of its own.
+        if page == .troubleshooter { KTroubleshooterPage() } else { form }
+    }
+
+    private var form: some View {
         Form {
             if let summary = page.summary {
                 Section { KPageHeader(title: page.title, text: summary, symbol: page.symbol, color: page.color) }
@@ -275,7 +280,7 @@ struct KSettingsDetail: View {
                 EngineOptions()
                     .environmentObject(DataManager.shared.model)
             case .privacy: privacy
-            case .troubleshooter: KTroubleshooterPage()
+            case .troubleshooter: EmptyView()
             }
         }
         .navigationTitle(page.title)
