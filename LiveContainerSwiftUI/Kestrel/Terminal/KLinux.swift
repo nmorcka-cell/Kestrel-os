@@ -328,6 +328,8 @@ enum KLinuxSetup {
         ("/etc/profile.d/kestrel.sh", """
         export PS1='\\[\\e[1;36m\\]\\h\\[\\e[0m\\]:\\[\\e[1;34m\\]\\w\\[\\e[0m\\]\\$ '
         export PAGER="${PAGER:-less}"
+        # Node's machine code maker crashes on the emulator, so it stays off.
+        export NODE_OPTIONS="${NODE_OPTIONS:---jitless}"
         alias ls='ls --color=auto'
         alias ll='ls -lah'
         alias grep='grep --color=auto'

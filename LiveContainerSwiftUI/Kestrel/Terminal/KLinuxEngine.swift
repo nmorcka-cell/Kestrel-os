@@ -24,6 +24,7 @@ final class KLinuxEngine: @unchecked Sendable {
 
     private typealias PackFn = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>, Progress?, UnsafeMutableRawPointer?, UnsafeMutablePointer<CChar>?, Int) -> Bool
     private typealias BootFn = @convention(c) (UnsafePointer<CChar>, UnsafePointer<CChar>?, UnsafePointer<CChar>?, UnsafePointer<CChar>?) -> Int32
+    private typealias NumberFn = @convention(c) () -> Int32
     private typealias FlagFn = @convention(c) () -> Bool
     private typealias VoidFn = @convention(c) () -> Void
     private typealias HandlerFn = @convention(c) (Request?) -> Void
@@ -74,7 +75,7 @@ final class KLinuxEngine: @unchecked Sendable {
             guard let symbol = dlsym(handle, name) else { throw KLinuxError(text: "The Linux engine is missing \(name).") }
             return unsafeBitCast(symbol, to: type)
         }
-        let api = try find("kl_api_version", (@convention(c) () -> Int32).self)()
+        let api = try find("kl_api_version", NumberFn.self)()
         guard api == 1 else { throw KLinuxError(text: "The Linux engine is a different version than Kestrel OS.") }
         importFn = try find("kl_import", PackFn.self)
         exportFn = try find("kl_export", PackFn.self)

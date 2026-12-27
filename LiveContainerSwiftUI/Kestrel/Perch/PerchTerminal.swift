@@ -2,9 +2,9 @@
 //  PerchTerminal.swift
 //  Kestrel OS — Perch tweak store
 //
-//  A small command line inside Perch. iOS doesn't let an app start other
-//  programs, so this isn't a Unix shell: every command here is built in,
-//  written in Swift, and works only inside Kestrel OS's own storage.
+//  A command line inside Perch. File and package commands are built in and
+//  work inside Kestrel OS's own storage. Everything else runs in Kestrel OS's
+//  Linux, the same one as in the Terminal app.
 //
 
 import SwiftUI
@@ -80,7 +80,16 @@ final class PerchShell: ObservableObject {
         let args = Array(words.dropFirst())
         if lines.count > 2000 { lines.removeFirst(lines.count - 1500) }
 
+        // Pipes and the like are the shell's work, and only Linux has one.
+        if command != "linux", trimmed.contains(where: { "|;&<>`".contains($0) }) || trimmed.contains("$(") {
+            linux(trimmed)
+            return
+        }
         switch command {
+        case "linux":
+            if args.isEmpty { openTerminal(nil) }
+            else { linux(String(trimmed.dropFirst(command.count)).trimmingCharacters(in: .whitespaces)) }
+        case "terminal": openTerminal(nil)
         case "help", "?": help()
         case "clear": lines = []
         case "pwd": out(display(cwd))
@@ -95,16 +104,61 @@ final class PerchShell: ObservableObject {
         case "echo": out(args.joined(separator: " "))
         case "whoami": out("mobile")
         case "uname":
-            out(args.contains("-a") ? "Kestrel OS 3.5 (Darwin, \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)) arm64" : "Kestrel OS")
+            out(args.contains("-a") ? "Kestrel OS \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "") (Darwin, \(UIDevice.current.systemName) \(UIDevice.current.systemVersion)) arm64" : "Kestrel OS")
         case "date": out(Date().formatted(date: .complete, time: .standard))
         case "history":
             for (i, line) in history.enumerated() { out("\(i + 1)  \(line)") }
         case "apt", "apt-get", "perch":
             Task { await package(args) }
         case "sudo", "su":
-            err("\(command): there's no root here. Kestrel OS runs as a normal app, so nothing can run as root.")
+            err("\(command): there's no root of iPadOS here. Commands that go to Linux already run as its root.")
         default:
-            err("\(command): command not found. Type help for the list of commands.")
+            linux(trimmed)
+        }
+    }
+
+    // MARK: Linux
+
+    /// Programs that take over the whole screen or wait for typing.
+    private static let fullScreen: Set<String> = [
+        "sh", "ash", "bash", "zsh", "vi", "vim", "nano", "top", "htop", "less", "more", "man", "tmux", "screen", "mc", "ssh", "telnet", "ftp",
+        "irb", "lua", "sqlite3", "passwd", "watch", "adduser"
+    ]
+
+    private func openTerminal(_ line: String?) {
+        if let line { KTerminals.shared.run(line, title: Self.split(line).first ?? "Command") }
+        OSState.shared.open(.terminal)
+        info(line == nil ? "Opened Terminal." : "This needs a full screen, so it opened in Terminal.")
+    }
+
+    /// Runs a line in Linux and prints what it says.
+    private func linux(_ line: String) {
+        let words = Self.split(line)
+        let first = words.first ?? ""
+        if Self.fullScreen.contains(first) || (["python3", "python", "node", "qjs", "cat"].contains(first) && words.count == 1) {
+            openTerminal(line)
+            return
+        }
+        guard !busy else { err("Wait for the last command to finish."); return }
+        busy = true
+        // Kestrel Files is the one folder both sides can see.
+        let shared = KStore.folder("Files").standardizedFileURL.path
+        var folder = "/root"
+        if cwd.path == shared || cwd.path.hasPrefix(shared + "/") { folder = KLinux.sharePath + cwd.path.dropFirst(shared.count) }
+        if !KLinux.shared.isRunning { info("Starting Linux…") }
+        Task {
+            defer { busy = false }
+            do {
+                let result = try await KLinux.shared.run("exec timeout 300 /bin/sh -c \(KTerminals.quote(line))", folder: folder)
+                var text = result.output
+                while text.hasSuffix("\n") { text.removeLast() }
+                if !text.isEmpty { result.code == 0 ? out(text) : err(text) }
+                if result.code == 127 { info("Linux doesn't have \(first). Look for it with: linux apk search \(first)") }
+                else if result.code == 143 || result.code == 124 { err("Stopped after 5 minutes. Use Terminal for long commands.") }
+                else if result.code != 0, text.isEmpty { err("\(first) ended with code \(result.code).") }
+            } catch {
+                err(error.localizedDescription)
+            }
         }
     }
 
@@ -136,7 +190,7 @@ final class PerchShell: ObservableObject {
 
     private func help() {
         info("""
-        This isn't a full Unix shell. iOS doesn't let apps start other programs, so only these built-in commands work, and only inside Kestrel OS's own storage (~).
+        The commands below are built in and work inside Kestrel OS's own storage (~). Any other command, and any line with a pipe, runs in Kestrel OS's Linux.
 
         Files
           ls [-a] [path]      list a folder
@@ -149,6 +203,12 @@ final class PerchShell: ObservableObject {
           mv <from> <to>      move or rename
           rm [-r] <path>      delete (-r for folders)
           echo, date, whoami, uname [-a], history, clear
+
+        Linux
+          linux <command>     run a command in Linux, like linux ls /
+          linux apk add <x>   install Linux software
+          terminal            open the Terminal app
+          Linux sees Kestrel Files as /mnt/kestrel, and not the rest of ~.
 
         Packages (apt and perch work the same)
           apt update                       refresh all sources

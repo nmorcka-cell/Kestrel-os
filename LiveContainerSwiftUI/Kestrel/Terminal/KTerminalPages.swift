@@ -338,6 +338,7 @@ struct KTerminalSettingsPage: View {
     @AppStorage(KTerminalPrefs.blink) private var blink = true
     @AppStorage(KTerminalPrefs.meta) private var meta = true
     @AppStorage(KTerminalPrefs.keyRow) private var keyRow = true
+    @State private var guestShell = !LCUtils.appGroupUserDefault.bool(forKey: "KestrelGuestLinuxOff")
     @State private var confirmErase = false
     @State private var picking = false
     @State private var message: String?
@@ -370,6 +371,14 @@ struct KTerminalSettingsPage: View {
                 Toggle("Blinking Cursor", isOn: $blink)
             } footer: {
                 Text("You can also pinch the terminal to change the text size.")
+            }
+            Section {
+                Toggle("Give Terminal Apps a Shell", isOn: Binding(get: { guestShell }, set: { isOn in
+                    guestShell = isOn
+                    LCUtils.appGroupUserDefault.set(!isOn, forKey: "KestrelGuestLinuxOff")
+                }))
+            } footer: {
+                Text("Terminal apps made for jailbroken iPads, like NewTerm, can't start a shell in a normal app. When iPadOS says no, they get one in this Linux instead. Turn it off if such an app misbehaves.")
             }
             Section("Keyboard") {
                 Toggle("Row of Extra Keys", isOn: $keyRow)
@@ -461,7 +470,7 @@ struct KTerminalAboutPage: View {
             Section {
                 line("xmark.circle.fill", .red, "Change iPadOS, its Lock Screen or its passcode. It isn't a jailbreak, and no app can do one here.")
                 line("xmark.circle.fill", .red, "See other apps' files, or your iPad outside Kestrel OS. Being root only counts inside Linux.")
-                line("questionmark.circle.fill", .orange, "Run every program. A few, like Java and other programs that write machine code as they go, may crash on the emulator.")
+                line("questionmark.circle.fill", .orange, "Run every program. A few that write machine code as they go, like Java, may crash on the emulator. Node runs without that part, and slower.")
                 line("xmark.circle.fill", .red, "Run iPad, Mac or Windows programs, or 64-bit Linux ones.")
                 line("xmark.circle.fill", .red, "Keep going while the iPad is locked, another app is in front, or you open an app from Kestrel's Home Screen.")
             } header: { Text("It can't") }
