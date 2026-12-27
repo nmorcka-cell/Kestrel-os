@@ -24,6 +24,19 @@ def edit(path, changes):
     path.write_text(text)
 
 
+def new_body(path, start, body):
+    """Replaces the braces' content of the one function or property that `start` opens."""
+    text = path.read_text()
+    if text.count(start) != 1 or not start.endswith("{"):
+        sys.exit(f"{path.name}: expected one match, found {text.count(start)}: {start[:90]!r}")
+    first = text.index(start) + len(start)
+    depth, at = 1, first
+    while depth:
+        depth += {"{": 1, "}": -1}.get(text[at], 0)
+        at += 1
+    path.write_text(text[:first] + body + text[at - 1:])
+
+
 # --- Kestrel's screens in place of Madeira's library ------------------------
 for f in sorted((own / "Sources").glob("*.swift")):
     shutil.copy(f, app / f.name)
@@ -34,6 +47,23 @@ edit(app / "ContentView.swift", [
 """, "                    CasementHome(play: { playFromLibrary($0) })\n"),
     ('            .navigationTitle("Madeira")\n', '            .navigationTitle("Casement")\n'),
 ])
+
+# Get Help would offer to write to Madeira's team, so Casement never offers it.
+new_body(app / "GetHelpView.swift", """    private var asking: Bool {
+        (center.offer != nil || center.fixAsk != nil || center.worksAsk != nil)
+            && model.error == nil && model.current == nil && center.open == nil
+    }
+
+    func body(content: Content) -> some View {""", " content ")
+edit(app / "GetHelpView.swift", [
+    ("        let safe = (title ?? \"Madeira\").map {", "        let safe: [Character] = (title ?? \"Madeira\").map {"),
+])
+new_body(app / "RunStatus.swift", """struct StockJITBolt: View {
+    let enableJIT: () -> Void
+    @ObservedObject private var jit = LibraryJITState.shared
+    @ObservedObject private var starter = NewLookJITStart.shared
+    @State private var memory: Bool?
+    var body: some View {""", " EmptyView() ")
 
 # --- Nothing is sent to or fetched from Madeira's servers -------------------
 keep = ("LaunchLogs.libraryShown()", "if ExternalDrives.launchAsync", "GamepadInput.shared.start()",

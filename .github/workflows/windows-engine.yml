@@ -23,7 +23,6 @@ concurrency:
 
 env:
   MADEIRA_COMMIT: 8416072d9d65e5169fd330f4893a329d017474bc
-  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
   HOMEBREW_NO_AUTO_UPDATE: '1'
   HOMEBREW_NO_INSTALL_CLEANUP: '1'
   # FEX pins an rpmalloc commit that only this copy still holds (see Madeira's
@@ -33,12 +32,33 @@ env:
   GIT_CONFIG_VALUE_0: https://github.com/willfaust/rpmalloc.git
 
 jobs:
+  # Quick look at Kestrel's own code while the rest is built.
+  check:
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - run: |
+          x="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -n 1)"
+          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$x/Contents/Developer" xcrun -sdk iphoneos metal --version
+      - run: bash WindowsEngine/build/get-madeira.sh FEX wine dxmt
+      - run: bash WindowsEngine/build/build-app.sh
+        env: { CHECK_ONLY: '1' }
+
   llvm:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v6
         with: { persist-credentials: false }
+      - run: |
+          x="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -n 1)"
+          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version
+          DEVELOPER_DIR="$x/Contents/Developer" xcrun -sdk iphoneos metal --version || true
+          ls -d "$(brew --prefix)"/opt/llvm* ; sysctl -n hw.ncpu; command -v ninja cmake pkg-config meson || true
       - run: bash WindowsEngine/build/get-madeira.sh
       - id: cache
         uses: actions/cache@v4
@@ -53,11 +73,17 @@ jobs:
         run: madeira/tools/build/build-llvm-ios.sh
 
   fex:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v6
         with: { persist-credentials: false }
+      - run: |
+          x="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -n 1)"
+          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version
+          DEVELOPER_DIR="$x/Contents/Developer" xcrun -sdk iphoneos metal --version || true
+          ls -d "$(brew --prefix)"/opt/llvm* ; sysctl -n hw.ncpu; command -v ninja cmake pkg-config meson || true
       - id: cache
         uses: actions/cache@v4
         with:
@@ -71,15 +97,21 @@ jobs:
           madeira/tools/build/build-fex-ios.sh
 
   wine:
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v6
         with: { persist-credentials: false }
+      - run: |
+          x="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -n 1)"
+          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version
+          DEVELOPER_DIR="$x/Contents/Developer" xcrun -sdk iphoneos metal --version || true
+          ls -d "$(brew --prefix)"/opt/llvm* ; sysctl -n hw.ncpu; command -v ninja cmake pkg-config meson || true
       - id: cache
         uses: actions/cache@v4
         with:
-          key: we1-wine-${{ env.MADEIRA_COMMIT }}-x26.6-${{ hashFiles('WindowsEngine/build/build-wine-parts.sh', 'WindowsEngine/Test/first.c') }}
+          key: we1-wine-${{ env.MADEIRA_COMMIT }}-intel-${{ hashFiles('WindowsEngine/build/build-wine-parts.sh', 'WindowsEngine/Test/first.c') }}
           path: wine-parts
       - if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -92,15 +124,21 @@ jobs:
 
   graphics:
     needs: llvm
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@v6
         with: { persist-credentials: false }
+      - run: |
+          x="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -n 1)"
+          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version
+          DEVELOPER_DIR="$x/Contents/Developer" xcrun -sdk iphoneos metal --version || true
+          ls -d "$(brew --prefix)"/opt/llvm* ; sysctl -n hw.ncpu; command -v ninja cmake pkg-config meson || true
       - id: cache
         uses: actions/cache@v4
         with:
-          key: we1-dxmt-${{ env.MADEIRA_COMMIT }}-x26.6
+          key: we1-dxmt-${{ env.MADEIRA_COMMIT }}-intel
           path: graphics-parts
       - if: steps.cache.outputs.cache-hit != 'true'
         run: bash WindowsEngine/build/get-madeira.sh dxmt
@@ -131,11 +169,17 @@ jobs:
 
   app:
     needs: [fex, wine, graphics]
-    runs-on: macos-26
+    runs-on: macos-15-intel
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
         with: { persist-credentials: false }
+      - run: |
+          x="$(ls -d /Applications/Xcode_26*.app | grep -vi beta | sort -V | tail -n 1)"
+          echo "DEVELOPER_DIR=$x/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR="$x/Contents/Developer" xcodebuild -version
+          DEVELOPER_DIR="$x/Contents/Developer" xcrun -sdk iphoneos metal --version || true
+          ls -d "$(brew --prefix)"/opt/llvm* ; sysctl -n hw.ncpu; command -v ninja cmake pkg-config meson || true
       - run: bash WindowsEngine/build/get-madeira.sh FEX wine dxmt
       - uses: actions/cache/restore@v4
         with:
