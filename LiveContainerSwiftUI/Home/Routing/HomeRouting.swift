@@ -46,6 +46,10 @@ struct HomeRouting: ViewModifier {
             }
             .task {
                 await router.start(in: sceneDelegate.window?.windowScene)
+                // Kestrel OS: after a store inside Kestrel relaunches it, the
+                // window starts already active, so the phase change below
+                // never fires. Take a waiting request here as well.
+                takePendingZeusLink()
             }
             .onChange(of: scenePhase, scenePhaseChanged(from:to:))
             .onReceive(NotificationCenter.default.publisher(for: UIScene.didDisconnectNotification)) { notification in
@@ -69,18 +73,23 @@ struct HomeRouting: ViewModifier {
     /// now. Passing through inactive on the way back changes nothing. When
     /// coming to the front takes requests Zeus left, `onRoute` hears them
     /// before they're taken, as it hears a link from Zeus.
+    /// Takes a Zeus link that a store running inside Kestrel left for the
+    /// Home Screen (Kestrel OS), as if the link had just come in.
+    private func takePendingZeusLink() {
+        let shared = LCUtils.appGroupUserDefault
+        guard let text = shared.string(forKey: "KestrelPendingZeusURL") else { return }
+        shared.removeObject(forKey: "KestrelPendingZeusURL")
+        if let url = URL(string: text), let route = router.dispatchURL(url) {
+            onRoute(route)
+        }
+    }
+
     private func scenePhaseChanged(from oldPhase: ScenePhase, to newPhase: ScenePhase) {
         switch newPhase {
         case .active:
             // Kestrel OS 4.4.1: a Zeus link a store sent from inside
             // Kestrel (SourceBox) is taken here, as if it came in now.
-            let shared = LCUtils.appGroupUserDefault
-            if let text = shared.string(forKey: "KestrelPendingZeusURL") {
-                shared.removeObject(forKey: "KestrelPendingZeusURL")
-                if let url = URL(string: text), let route = router.dispatchURL(url) {
-                    onRoute(route)
-                }
-            }
+            takePendingZeusLink()
             // Recovery validation (2.0.0.6): clean up multitask
             // windows whose guest died while we were backgrounded.
             MultitaskDockManager.shared.patrolDeadWindows()
