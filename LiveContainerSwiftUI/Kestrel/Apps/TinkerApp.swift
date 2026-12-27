@@ -153,7 +153,10 @@ struct KTinkerRestore: View {
     @State private var message: String?
     @State private var exported: URL?
 
-    private static let prefixes = ["tinker.", "studio.", "os.", "display.", "tool.", "app.", "kestrel.", "update.auto"]
+    private static let prefixes = ["tinker.", "studio.", "os.", "display.", "tool.", "app.", "kestrel.", "update.auto", "store."]
+    /// Kestrel switches kept in the shared app group, because apps running
+    /// inside Kestrel read them too.
+    private static let sharedKeys = ["KestrelIslandOn", "KestrelHomeBarStyle", "KestrelDesktopButton", "KestrelAudioIgnoresSilent"]
 
     var body: some View {
         Section {
@@ -176,7 +179,11 @@ struct KTinkerRestore: View {
 
     private func backUp() {
         let all = UserDefaults.standard.dictionaryRepresentation()
-        let picked = all.filter { key, _ in Self.prefixes.contains { key.hasPrefix($0) } }
+        var picked = all.filter { key, _ in Self.prefixes.contains { key.hasPrefix($0) } }
+        let shared = LCUtils.appGroupUserDefault
+        for key in Self.sharedKeys {
+            if let value = shared.object(forKey: key) { picked[key] = value }
+        }
         guard let data = try? PropertyListSerialization.data(fromPropertyList: picked, format: .xml, options: 0) else {
             message = "Couldn't make the backup."
             return
@@ -205,6 +212,12 @@ struct KTinkerRestore: View {
         for (key, value) in dict where Self.prefixes.contains(where: { key.hasPrefix($0) }) {
             UserDefaults.standard.set(value, forKey: key)
             count += 1
+        }
+        for key in Self.sharedKeys {
+            if let value = dict[key] {
+                LCUtils.appGroupUserDefault.set(value, forKey: key)
+                count += 1
+            }
         }
         KPaletteStore.shared.reload()
         message = count == 0 ? "That backup had no Kestrel settings in it." : "Restored \(count) settings. Restart Kestrel OS to see all of them."
