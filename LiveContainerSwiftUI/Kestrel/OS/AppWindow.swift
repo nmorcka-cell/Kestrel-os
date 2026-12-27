@@ -49,6 +49,7 @@ extension AppID {
         case .sign: KSignApp()
         case .arcade: KArcadeApp()
         case .terminal: KTerminalApp()
+        case .casement: KWindowsApp()
         case .code: KCodeApp()
         case .drop: KDropApp()
         case .keys: KKeysApp()

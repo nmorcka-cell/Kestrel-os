@@ -9,6 +9,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
     case weather, reminders, calendar, journal, memos, maps, translate
     case assistant, studio, preview, toolbox, tinker, store, library, sign, arcade
     case terminal, code, drop, keys, pulse
+    case casement
 
     var id: String { rawValue }
 
@@ -43,6 +44,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .sign: return "Kestrel Sign"
         case .arcade: return "Arcade"
         case .terminal: return "Terminal"
+        case .casement: return "Casement Setup"
         case .code: return "Codepad"
         case .drop: return "Dropzone"
         case .keys: return "Keyring"
@@ -81,6 +83,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .sign: return "signature"
         case .arcade: return "gamecontroller.fill"
         case .terminal: return "terminal.fill"
+        case .casement: return "macwindow.on.rectangle"
         case .code: return "chevron.left.forwardslash.chevron.right"
         case .drop: return "wifi"
         case .keys: return "key.fill"
@@ -120,6 +123,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .sign: return [c(0.16, 0.62, 0.45), c(0.06, 0.28, 0.42)]
         case .arcade: return [c(0.62, 0.36, 0.98), c(0.98, 0.36, 0.62)]
         case .terminal: return [c(0.20, 0.78, 0.55), c(0.07, 0.16, 0.24)]
+        case .casement: return [c(0.98, 0.66, 0.30), c(0.10, 0.15, 0.26)]
         case .code: return [c(0.36, 0.52, 1.00), c(0.24, 0.16, 0.62)]
         case .drop: return [c(0.24, 0.82, 0.92), c(0.12, 0.42, 0.88)]
         case .keys: return [c(1.00, 0.78, 0.30), c(0.86, 0.42, 0.12)]
@@ -130,7 +134,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
     /// The App Library folder each app is filed under.
     var category: String {
         switch self {
-        case .apps, .perch, .credits, .tinker, .store, .library, .sign, .terminal: return "Containers"
+        case .apps, .perch, .credits, .tinker, .store, .library, .sign, .terminal, .casement: return "Containers"
         case .settings, .clock, .calculator, .translate, .files, .toolbox, .drop, .keys, .pulse: return "Utilities"
         case .notes, .reminders, .calendar, .journal, .preview, .code: return "Productivity"
         case .photos, .camera, .studio, .memos: return "Creativity"
@@ -142,7 +146,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
     /// Apps that can have more than one window at a time.
     var allowsManyWindows: Bool {
         switch self {
-        case .camera, .apps, .library, .terminal, .drop, .keys, .pulse: return false
+        case .camera, .apps, .library, .terminal, .drop, .keys, .pulse, .casement: return false
         default: return true
         }
     }

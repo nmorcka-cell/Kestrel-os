@@ -6,7 +6,7 @@ name: Build Kestrel OS
 
 on:
   push:
-    branches: [ main, kestrel-zcontainer, perch-store, kestrel-4, kestrel-sideload, kestrel-terminal ]
+    branches: [ main, kestrel-zcontainer, perch-store, kestrel-4, kestrel-sideload, kestrel-terminal, kestrel-windows-app ]
   workflow_dispatch:
   # The weekly auto-update calls this with the branch it made.
   workflow_call:
@@ -125,6 +125,9 @@ jobs:
             || /usr/libexec/PlistBuddy -c "Set :KestrelBuild $BUILD_NUMBER" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :KestrelVersion string $VERSION" "$PLIST" \
             || /usr/libexec/PlistBuddy -c "Set :KestrelVersion $VERSION" "$PLIST"
+          # The JIT helper goes into the second .ipa, made further down.
+          rm -rf jit && mkdir jit
+          cp -R Payload/LiveContainer.app/PlugIns/LiveProcess.appex jit/
           # One app ID: no extensions (window mode, share sheet and launch
           # extension), so it fits a free account.
           rm -rf Payload/LiveContainer.app/PlugIns Payload/LiveContainer.app/Extensions
@@ -144,7 +147,7 @@ jobs:
           unzip -l "$IPA" > layout.txt
           grep -E "Payload/LiveContainer.app/(Info.plist|LiveContainer)$" layout.txt
           grep -q "Frameworks/LiveContainerSwiftUI.framework/LiveContainerSwiftUI$" layout.txt
-          test "$(grep -c 'LiveContainerSwiftUI.framework/KArt-' layout.txt)" -eq 66
+          test "$(grep -c 'LiveContainerSwiftUI.framework/KArt-' layout.txt)" -eq 68
           ! grep -q "\.appex/" layout.txt
           grep -q "Frameworks/SideStoreApp.framework/SideStore$" layout.txt
           grep -q "Frameworks/SideStoreSupport.framework/SideStoreSupport$" layout.txt
@@ -156,6 +159,36 @@ jobs:
           /usr/libexec/PlistBuddy -c "Print :KestrelVersion" -c "Print :KestrelBuild" Payload/LiveContainer.app/Info.plist
           codesign -d --entitlements - Payload/LiveContainer.app 2>/dev/null | grep -c "app.reiko.zcontainer.shared" || true
           echo "Layout OK"
+
+      # The same app with one extension: the helper that turns JIT on from
+      # outside, which Casement (Windows programs) needs. It also asks for more
+      # address space. With SideStore it takes 1 or 2 app IDs, as you choose.
+      - name: Package the .ipa with the JIT helper
+        run: |
+          rm -rf second && mkdir second
+          cp -R Payload second/Payload
+          APP=second/Payload/LiveContainer.app
+          mkdir -p "$APP/PlugIns"
+          cp -R jit/LiveProcess.appex "$APP/PlugIns/"
+          codesign -d --entitlements - --xml Payload/LiveContainer.app > second/entitlements.plist 2>/dev/null
+          test -s second/entitlements.plist
+          /usr/libexec/PlistBuddy -c "Add :com.apple.developer.kernel.extended-virtual-addressing bool true" second/entitlements.plist
+          codesign --force --sign - --preserve-metadata=identifier --entitlements second/entitlements.plist "$APP"
+          codesign -d --entitlements - --xml "$APP" 2>/dev/null | plutil -convert xml1 -o - - | grep -q extended-virtual-addressing
+          codesign -d --entitlements - --xml "$APP/PlugIns/LiveProcess.appex" 2>/dev/null | plutil -convert xml1 -o - - | grep -q get-task-allow
+          echo "JIT_IPA=KestrelOs-JIT($VERSION).ipa" >> "$GITHUB_ENV"
+          (cd second && zip -qr "../KestrelOs-JIT($VERSION).ipa" Payload -x "._*" -x ".DS_Store" -x "__MACOSX")
+          unzip -l "KestrelOs-JIT($VERSION).ipa" > layout-jit.txt
+          test "$(grep -c '\.appex/Info.plist$' layout-jit.txt)" -eq 1
+          grep -q "Frameworks/ZCJIT.framework/ZCJIT$\|LiveContainer.app/ZCJIT.framework/ZCJIT$" layout-jit.txt
+          ls -lh ./*.ipa
+
+      - name: Upload the .ipa with the JIT helper
+        uses: actions/upload-artifact@v6
+        with:
+          name: KestrelOS-JIT-ipa
+          path: ${{ env.JIT_IPA }}
+          if-no-files-found: error
 
       - name: Upload the .ipa
         uses: actions/upload-artifact@v6
@@ -176,3 +209,6 @@ jobs:
             --title "Kestrel OS $VERSION (build $BUILD_NUMBER)" \
             --notes-file RELEASE_NOTES.md \
             --latest
+          # Second, so copies of Kestrel from before it still find the plain
+          # .ipa first when they update.
+          gh release upload "build-$BUILD_NUMBER" "$JIT_IPA#$JIT_IPA" --repo "${{ github.repository }}"

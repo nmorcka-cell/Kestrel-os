@@ -165,7 +165,10 @@ final class KUpdater: ObservableObject {
 
     /// The .ipa's short-lived download link, which works without the token.
     private func signedLink() async throws -> URL? {
-        guard let asset = release?.assets.first(where: { $0.name.lowercased().hasSuffix(".ipa") }) else {
+        // A copy with the JIT helper updates to the .ipa that has it too.
+        let files = (release?.assets ?? []).filter { $0.name.lowercased().hasSuffix(".ipa") }
+        let wantsHelper = KJITHelper.isInstalled
+        guard let asset = files.first(where: { $0.name.contains("-JIT") == wantsHelper }) ?? files.first else {
             status = "This release has no .ipa file."
             return nil
         }
