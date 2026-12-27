@@ -44,12 +44,14 @@ set +e
 xcodebuild -project "$m/app/Madeira.xcodeproj" -target Madeira -configuration Debug -sdk iphoneos \
   SYMROOT="$top/out" OBJROOT="$top/obj" IPHONEOS_DEPLOYMENT_TARGET=18.0 \
   MADEIRA_BUNDLE_IDENTIFIER=org.kestrelos.casement MARKETING_VERSION=1.0 CURRENT_PROJECT_VERSION="${GITHUB_RUN_NUMBER:-1}" \
-  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' build > "$top/xcodebuild.log" 2>&1
+  CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY='' -IDEBuildingContinueBuildingAfterErrors=YES build > "$top/xcodebuild.log" 2>&1
 status=$?
 set -e
 grep -E '(error|fatal error):|^ld: |Undefined symbols|"_[A-Za-z0-9_$]+", referenced|BUILD ' "$top/xcodebuild.log" | sort -u | head -80 || true
 if [ "${CHECK_ONLY:-0}" = 1 ]; then
-  if grep -qE '\.(swift|m|mm|c|cpp|h):[0-9]+:[0-9]+: (fatal )?error:' "$top/xcodebuild.log"; then exit 1; fi
+  # FEX's own settings file exists only after FEX is built, which this check doesn't need.
+  if grep -E '\.(swift|m|mm|c|cpp|h):[0-9]+:[0-9]+: (fatal )?error:' "$top/xcodebuild.log" | grep -qv ConfigValues.inl; then exit 1; fi
+  grep -cE '^SwiftCompile |^CompileSwift ' "$top/xcodebuild.log" || true
   # It can only be the missing libraries that stop it.
   grep -qE '^Ld .*Madeira|library .* not found|Undefined symbols' "$top/xcodebuild.log" || { tail -30 "$top/xcodebuild.log"; exit 1; }
   echo "The code compiles."; exit 0
