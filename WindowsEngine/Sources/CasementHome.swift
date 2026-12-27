@@ -390,7 +390,7 @@ private struct FilesPage: View {
             Section {
                 ForEach(folders, id: \.self) { Text($0).font(Look.mono) }
             } header: { Text("On drive C:") } footer: {
-                Text("In Kestrel Files, drive C: is Casement's folder, then wine, then drive_c. Desktop and Documents are in users, then \(Casement.user).")
+                Text("Files in Kestrel OS shows all of this as Drive C: (Casement). Desktop and Documents are in users, then \(Casement.user).")
             }
         }
         .navigationTitle("Drive C:")
