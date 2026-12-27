@@ -18,6 +18,9 @@ struct OSRootView: View {
     @AppStorage(SettingsKey.menuBar) private var menuBarOn = true
     @AppStorage(KestrelIslandView.enabledKey) private var islandOn = true
     @AppStorage("os.lockAtLaunch") private var lockAtLaunch = true
+    @AppStorage("os.lockAfter") private var lockAfter = -1
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var leftAt: Date?
     @State private var didBoot = false
 
     private var showsMenuBar: Bool {
@@ -147,6 +150,20 @@ struct OSRootView: View {
         .fontWeight(boldText ? .semibold : nil)
         .onChange(of: covers, initial: true) { _, covering in
             bridge.showContainer = !covering
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background:
+                leftAt = Date()
+                // Locked before iPadOS takes the picture for its app switcher.
+                if lockAfter == 0, KPasscode.isSet, !os.isLocked { os.lock() }
+            case .active:
+                if let leftAt, lockAfter > 0, KPasscode.isSet, !os.isLocked,
+                   Date().timeIntervalSince(leftAt) >= Double(lockAfter) { os.lock() }
+                leftAt = nil
+            case .inactive: break
+            @unknown default: break
+            }
         }
         .onAppear {
             guard !didBoot else { return }
