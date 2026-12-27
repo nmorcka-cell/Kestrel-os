@@ -79,7 +79,7 @@ jobs:
       - id: cache
         uses: actions/cache@v4
         with:
-          key: we1-wine-${{ env.MADEIRA_COMMIT }}-x26.6-${{ hashFiles('WindowsEngine/build/build-wine-parts.sh') }}
+          key: we1-wine-${{ env.MADEIRA_COMMIT }}-x26.6-${{ hashFiles('WindowsEngine/build/build-wine-parts.sh', 'WindowsEngine/Test/first.c') }}
           path: wine-parts
       - if: steps.cache.outputs.cache-hit != 'true'
         run: |
@@ -128,3 +128,28 @@ jobs:
         run: find madeira/build -name '*.err' -size +0 | head -5 | while read -r f; do echo "== $f"; head -30 "$f"; done
       - uses: actions/upload-artifact@v4
         with: { name: graphics-parts, path: graphics-parts, retention-days: 3, if-no-files-found: error }
+
+  app:
+    needs: [fex, wine, graphics]
+    runs-on: macos-26
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - run: bash WindowsEngine/build/get-madeira.sh FEX wine dxmt
+      - uses: actions/cache/restore@v4
+        with:
+          key: we1-fex-${{ env.MADEIRA_COMMIT }}-x26.6
+          fail-on-cache-miss: true
+          path: |
+            madeira/FEX/build-ios
+            !madeira/FEX/build-ios/**/*.o
+      - uses: actions/download-artifact@v4
+        with: { name: wine-parts, path: wine-parts }
+      - uses: actions/download-artifact@v4
+        with: { name: graphics-parts, path: graphics-parts }
+      - run: bash WindowsEngine/build/build-app.sh
+      - if: failure()
+        run: tail -60 xcodebuild.log || true
+      - uses: actions/upload-artifact@v4
+        with: { name: Casement-ipa, path: dist/Casement.ipa, if-no-files-found: error, compression-level: 0 }
