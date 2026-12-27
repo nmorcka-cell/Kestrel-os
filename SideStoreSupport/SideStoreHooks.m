@@ -31,6 +31,12 @@
 
 /// The group name the engine's data goes by when Kestrel OS has no app group of
 /// its own. It is no real group: it leads to a folder in the engine's own data.
+// What the engine calls the app it runs in. It lists that app and refreshes it
+// with the others, but it can't do that for Kestrel OS: it would ask Apple for
+// this ID, and for app groups with the team added twice, then report success
+// while Kestrel OS still ran out. So Kestrel OS is kept out of My Apps and
+// Refresh All, and is refreshed where it was installed from.
+static NSString *const KSEngineID = @"app.reiko.zcontainer";
 static NSString *const KSPrivateGroup = @"group.app.reiko.zcontainer.signer";
 
 /// The app group the engine keeps its database and backups in. Never the one
@@ -457,11 +463,11 @@ static void SSInstallLaunchCover(void)
 // 认领 zContainer 本体身份，刷新列表里的「自己」即 zContainer，
 // 自刷新/自更新才指向 zContainer 本体。
 + (NSString*)hook_appbundleIdentifier {
-    return @"app.reiko.zcontainer";
+    return KSEngineID;
 }
 
 + (NSString*)hook_storeAppBundleIdentifier {
-    return @"app.reiko.zcontainer";
+    return KSEngineID;
 }
 
 // SideStore 的共享目录（CoreData 存储、备份）落在 zContainer 的
@@ -659,7 +665,39 @@ static void SSInstallVersionWindow(UIWindowScene *windowScene)
 
 @end
 
+@implementation NSFetchedResultsController(SideStoreHooks)
+
+// The lists in My Apps. See KSEngineID.
+- (BOOL)ks_hook_performFetch:(NSError * _Nullable *)error {
+    NSFetchRequest *request = self.fetchRequest;
+    if ([request.entityName isEqualToString:@"InstalledApp"] && ![request.predicate.predicateFormat containsString:KSEngineID]) {
+        NSPredicate *others = [NSPredicate predicateWithFormat:@"bundleIdentifier != %@", KSEngineID];
+        request.predicate = request.predicate
+            ? [NSCompoundPredicate andPredicateWithSubpredicates:@[request.predicate, others]] : others;
+    }
+    return [self ks_hook_performFetch:error];
+}
+
+@end
+
 @implementation NSManagedObjectContext(SideStoreHooks)
+
+// Refresh All asks for the engine's own app on its own, by exactly this
+// predicate. See KSEngineID.
+- (NSArray *)ks_hook_executeFetchRequest:(NSFetchRequest *)request error:(NSError * _Nullable *)error {
+    NSPredicate *predicate = request.predicate;
+    if ([request.entityName isEqualToString:@"InstalledApp"] && [predicate isKindOfClass:NSComparisonPredicate.class]) {
+        NSComparisonPredicate *comparison = (NSComparisonPredicate *)predicate;
+        if (comparison.predicateOperatorType == NSEqualToPredicateOperatorType &&
+            comparison.leftExpression.expressionType == NSKeyPathExpressionType &&
+            [comparison.leftExpression.keyPath isEqualToString:@"bundleIdentifier"] &&
+            comparison.rightExpression.expressionType == NSConstantValueExpressionType &&
+            [comparison.rightExpression.constantValue isEqual:KSEngineID]) {
+            return @[];
+        }
+    }
+    return [self ks_hook_executeFetchRequest:request error:error];
+}
 
 - (BOOL)ss_hook_save:(NSError * _Nullable *)error {
     if (!self.parentContext && self.persistentStoreCoordinator && self.persistentStoreCoordinator.persistentStores.count == 0) {
@@ -5905,6 +5943,8 @@ void installSideStoreHooks(void) {
     }
     if ([NSManagedObjectContext instancesRespondToSelector:@selector(save:)]) {
         swizzle(NSManagedObjectContext.class, @selector(save:), @selector(ss_hook_save:));
+        swizzle(NSManagedObjectContext.class, @selector(executeFetchRequest:error:), @selector(ks_hook_executeFetchRequest:error:));
+        swizzle(NSFetchedResultsController.class, @selector(performFetch:), @selector(ks_hook_performFetch:));
     }
     SSPreflightStoreCheck();
     SSInstallPairingWatcher();

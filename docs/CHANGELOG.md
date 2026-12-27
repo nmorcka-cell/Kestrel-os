@@ -2,6 +2,10 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
+## 5.1.1
+
+No new features. Fixes for 5.1: the signer no longer lists Kestrel OS itself, because refreshing it there reported success without doing it, and only the chosen anisette server is tested when the list opens.
+
 ## 5.1
 
 1. Kestrel Sign > Home Screen: put an .ipa on the iPad's own Home Screen, outside Kestrel OS.
