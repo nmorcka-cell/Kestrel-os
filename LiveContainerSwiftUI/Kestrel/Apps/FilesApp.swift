@@ -140,6 +140,11 @@ struct KFilesApp: View {
         NavigationStack {
             List {
                 if search.isEmpty {
+                    if let drive = KDriveC.folder {
+                        NavigationLink { KDriveCPage(folder: drive, title: "Drive C:") } label: {
+                            Label("Drive C: (Casement)", systemImage: "internaldrive")
+                        }
+                    }
                     OutlineGroup(items, children: \.children) { item in
                         row(item)
                     }
