@@ -1,0 +1,82 @@
+_$s9WidgetKit09LiveSceneA13ConfigurationV4kind6intentACSS_xmtc10AppIntents0aE6IntentRzlufC
+_$s9WidgetKit19IntentConfigurationV4kind6intent8provider7contentACyxq_GSS_xmqd__q_5EntryQyd__ctc0C0Qyd__RszAA0C16TimelineProviderRd__lufC
+_$s9WidgetKit19StaticConfigurationV4kind8provider7contentACyxGSS_qd__x5EntryQyd__ctcAA16TimelineProviderRd__lufC
+_$s9WidgetKit22AppIntentConfigurationV4kind6intent8provider7contentACyxq_GSS_xmqd__q_5EntryQyd__ctc0D0Qyd__RszAA0cD16TimelineProviderRd__lufC
+_$s9WidgetKit22RelevanceConfigurationV4kind8provider7contentACyxGSS_qd__x5EntryQyd__ctcAA0C15EntriesProviderRd__lufC
+_$s9WidgetKit26StaticControlConfigurationV4kind7contentACyxGSS_xyctcfC
+_$s9WidgetKit26StaticControlConfigurationV4kind8provider7contentACyxGSS_qd__x5ValueQyd__ctcAA0dI8ProviderRd__lufC
+_$s9WidgetKit29AppIntentControlConfigurationV4kind6intent7contentACyxq_GSS_xmq_xctcfC
+_$s9WidgetKit29AppIntentControlConfigurationV4kind8provider7contentACyxq_GSS_qd__q_5ValueQyd__ctc0F0Qyd__RszAA0cdeJ8ProviderRd__lufC
+_$s7SwiftUI4ViewPAAE19containerBackground_3for14allowsVibrancyQrqd___AA09ContainerE9PlacementVSbSgtAA10ShapeStyleRd__lF
+_$s7SwiftUI4ViewPAAE19containerBackground_3for14allowsVibrancyQrqd___AA09ContainerE9PlacementVSbSgtAA10ShapeStyleRd__lFQOMQ
+_$s7SwiftUI4ViewPAAE19containerBackground_3forQrqd___AA09ContainerE9PlacementVtAA10ShapeStyleRd__lF
+_$s7SwiftUI4ViewPAAE19containerBackground_3forQrqd___AA09ContainerE9PlacementVtAA10ShapeStyleRd__lFQOMQ
+_$s7SwiftUI4ViewPAAE19containerBackground3for14allowsVibrancy9alignment7contentQrAA09ContainerE9PlacementV_SbSgAA9AlignmentVqd__yXEtAaBRd__lF
+_$s7SwiftUI4ViewPAAE19containerBackground3for14allowsVibrancy9alignment7contentQrAA09ContainerE9PlacementV_SbSgAA9AlignmentVqd__yXEtAaBRd__lFQOMQ
+_$s7SwiftUI4ViewPAAE19containerBackground3for9alignment7contentQrAA09ContainerE9PlacementV_AA9AlignmentVqd__yXEtAaBRd__lF
+_$s7SwiftUI4ViewPAAE19containerBackground3for9alignment7contentQrAA09ContainerE9PlacementV_AA9AlignmentVqd__yXEtAaBRd__lFQOMQ
+_$s7SwiftUI4ViewPAAE19containerBackground9alignment7contentQrAA9AlignmentV_qd__yXEtAaBRd__lF
+_$s7SwiftUI4ViewPAAE19containerBackground9alignment7contentQrAA9AlignmentV_qd__yXEtAaBRd__lFQOMQ
+_$s7SwiftUI4ViewPAAE19containerBackgroundyQrqd__AA10ShapeStyleRd__lF
+_$s7SwiftUI4ViewPAAE19containerBackgroundyQrqd__AA10ShapeStyleRd__lFQOMQ
+_$s7SwiftUI4ViewPAAE19containerBackgroundyQrqd__SgAaBRd__lF
+_$s7SwiftUI4ViewPAAE19containerBackgroundyQrqd__SgAaBRd__lFQOMQ
+_$s7SwiftUI4ViewPAAE38containerBackgroundSpecifiedPreference3key9placementQrqd__m_qd_0_mtAA0G3KeyRd__AA09Containere15PlacementCustomJ0Rd_0_Sb5ValueRtd__r0_lF
+_$s7SwiftUI4ViewPAAE38containerBackgroundSpecifiedPreference3key9placementQrqd__m_qd_0_mtAA0G3KeyRd__AA09Containere15PlacementCustomJ0Rd_0_Sb5ValueRtd__r0_lFQOMQ
+_$s7SwiftUI17EnvironmentValuesV9WidgetKitE12widgetFamilyAD0eH0Ovg
+_$s7SwiftUI17EnvironmentValuesV9WidgetKitE12widgetFamilyAD0eH0OvpMV
+238-@available(tvOS, unavailable)
+239-extension SwiftUICore.EnvironmentValues {
+240:  public var widgetFamily: WidgetKit.WidgetFamily {
+241-    get
+242-  }
+243-}
+--
+526-@available(iOS 14.0, macOS 11.0, watchOS 9.0, visionOS 26.0, *)
+527-@available(tvOS, unavailable)
+528:public struct WidgetPreviewContext : SwiftUI.PreviewContext {
+529-  public subscript<Key>(key: Key.Type) -> Key.Value where Key : SwiftUI.PreviewContextKey {
+530-    get
+531-  }
+@_Concurrency.MainActor @preconcurrency public struct AppIntentConfiguration<Intent, Content> : SwiftUI.WidgetConfiguration where Intent : AppIntents.WidgetConfigurationIntent, Content : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUI.WidgetConfiguration {
+    get
+  }
+  @available(iOS 17.0, watchOS 10.0, visionOS 26.0, macOS 14.0, *)
+  @available(tvOS, unavailable)
+  public typealias Body = @_opaqueReturnTypeOf("$s9WidgetKit22AppIntentConfigurationV4bodyQrvp", 0) __<Intent, Content>
+}
+@_Concurrency.MainActor @preconcurrency public struct StaticConfiguration<Content> : SwiftUI.WidgetConfiguration where Content : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUI.WidgetConfiguration {
+    get
+  }
+  @available(iOS 14.0, watchOS 9.0, visionOS 26.0, macOS 11.0, *)
+  @available(tvOS, unavailable)
+  public typealias Body = @_opaqueReturnTypeOf("$s9WidgetKit19StaticConfigurationV4bodyQrvp", 0) __<Content>
+}
+@_Concurrency.MainActor @preconcurrency public struct IntentConfiguration<Intent, Content> : SwiftUI.WidgetConfiguration where Intent : Intents.INIntent, Content : SwiftUICore.View {
+  @_Concurrency.MainActor @preconcurrency public var body: some SwiftUI.WidgetConfiguration {
+    get
+  }
+  @available(iOS 14.0, watchOS 9.0, visionOS 26.0, macOS 11.0, *)
+  @available(tvOS, unavailable)
+  public typealias Body = @_opaqueReturnTypeOf("$s9WidgetKit19IntentConfigurationV4bodyQrvp", 0) __<Intent, Content>
+}
+public struct TimelineProviderContext {
+  @dynamicMemberLookup public struct EnvironmentVariants {
+    #if compiler(>=5.3) && $NonescapableTypes
+    public subscript<T>(dynamicMember keyPath: Swift.WritableKeyPath<SwiftUICore.EnvironmentValues, T>) -> [T]? {
+      get
+    }
+    #endif
+    #if compiler(>=5.3) && $NonescapableTypes
+    public subscript<T>(keyPath: Swift.WritableKeyPath<SwiftUICore.EnvironmentValues, T>) -> [T]? {
+      get
+    }
+    #endif
+  }
+  public let environmentVariants: WidgetKit.TimelineProviderContext.EnvironmentVariants
+  public let family: WidgetKit.WidgetFamily
+  public let isPreview: Swift.Bool
+  public let displaySize: CoreFoundation.CGSize
+}

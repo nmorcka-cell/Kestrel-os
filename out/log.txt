@@ -1,0 +1,27 @@
+hooked:
+$s7SwiftUI4ViewPAAE19containerBackground3for9alignment7contentQrAA09ContainerE9PlacementV_AA9AlignmentVqd__yXEtAaBRd__lF
+hooked:
+$s7SwiftUI4ViewPAAE19containerBackground_3forQrqd___AA09ContainerE9PlacementVtAA10ShapeStyleRd__lF
+hooked:
+$s7SwiftUI17EnvironmentValuesV9WidgetKitE12widgetFamilyAD0eH0OvpMV
+hooked:
+$s9WidgetKit19StaticConfigurationV4kind8provider7contentACyxGSS_qd__x5EntryQyd__ctcAA16TimelineProviderRd__lufC
+hooked:
+$s9WidgetKit22AppIntentConfigurationV4kind6intent8provider7contentACyxq_GSS_xmqd__q_5EntryQyd__ctc0D0Qyd__RszAA0cD16TimelineProviderRd__lufC
+hooks: 5
+widget type FirstWidget
+widget type SecondWidget
+2 widgets
+context.environmentVariants: EnvironmentVariants at 0
+context.variants.environment: WidgetEnvironment
+context.variants._locale: Optional<Array<Locale>>
+context.variants._calendar: Optional<Array<Calendar>>
+context.variants._layoutDirection: Optional<Array<LayoutDirection>>
+context.family: WidgetFamily at 32
+context.internalFamily: InternalWidgetFamily at 33
+context.personaIdentifier: Optional<String> at 40
+context.isPreview: Bool at 56
+context.displaySize: CGSize at 64
+context.idealizedDateComponents: Optional<DateComponents> at 80
+no context on this iPadOS
+DONE 0
