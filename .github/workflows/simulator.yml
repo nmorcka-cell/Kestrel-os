@@ -1,10 +1,10 @@
 name: Simulator pictures
 
 # Runs Kestrel OS in an iPad simulator and puts pictures of its pages on the
-# branch kestrel-shots. Push a test branch to kestrel-check to run it.
+# branch kestrel-shots. Push a test branch to kestrel-sim to run it.
 on:
   push:
-    branches: [ kestrel-check ]
+    branches: [ kestrel-sim ]
 
 permissions:
   contents: write
