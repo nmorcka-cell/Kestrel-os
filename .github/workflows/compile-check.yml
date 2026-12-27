@@ -1,0 +1,49 @@
+name: Compile check
+
+# Only compiles the app and lists every error, on Macs that are free more often
+# than the ones that make releases. Push a test branch to kestrel-check to run it.
+on:
+  push:
+    branches: [ kestrel-check ]
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: ${{ matrix.mac }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [ macos-15-intel ]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          ref: ${{ github.ref }}
+      - name: Newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE="$(ls -d /Applications/Xcode_2[67]*.app | grep -v -i beta | sort -V | tail -n 1)"
+          sudo xcode-select -s "$XCODE/Contents/Developer"; xcodebuild -version
+      - name: Fetch the pinned ZCJIT sources
+        run: |
+          COMMIT="$(awk '$1 == "commit" { print $2 }' Scripts/zc/zcjit-pin.txt)"
+          mkdir -p ZCJIT
+          for f in ZCJIT.swift ZCJIT-Bridging-Header.h ZCJIT.framework.module.json; do
+            curl -sSfL "https://raw.githubusercontent.com/Jonny-Zhou/LCTweaks/$COMMIT/ZCJIT/$f" -o "ZCJIT/$f"
+          done
+      - name: Compile
+        run: |
+          # This Xcode is a little older than the one that made StikJIT, and
+          # can't read Module::Name. The check doesn't need the difference.
+          find Dependencies -name '*.swiftinterface' -exec sed -i '' -E 's/[A-Za-z_]+:://g' {} +
+          xcodebuild build -IDEBuildingContinueBuildingAfterErrors=YES -scheme LiveContainer -project LiveContainer.xcodeproj -sdk iphoneos -arch arm64 \
+            -configuration Release -derivedDataPath dd -skipPackagePluginValidation -skipMacroValidation \
+            ENABLE_MODULE_VERIFIER=NO CODE_SIGNING_ALLOWED=NO > build.log 2>&1 && echo "COMPILED" || touch failed
+          grep -E "(error|warning): " build.log | grep -E "error:|Kestrel|Home/|LiveContainerList" | sed "s#$PWD/##g" | sort -u | head -300
+          grep -E "\*\* BUILD|Undefined symbol|ld: " build.log | sort -u | head -20
+          sed -n '/The following build commands failed/,$p' build.log | cut -c1-400 | head -30
+          grep -n -A12 "in target 'SwiftTerm'" build.log | grep -v "^--" | grep -iE "error|cannot|missing|metal" | sort -u | cut -c1-300 | head -20
+          test ! -f failed

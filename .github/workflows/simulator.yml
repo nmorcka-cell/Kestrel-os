@@ -1,0 +1,55 @@
+name: Simulator pictures
+
+# Runs Kestrel OS in an iPad simulator and puts pictures of its pages on the
+# branch kestrel-shots. Push a test branch to kestrel-sim to run it.
+on:
+  push:
+    branches: [ kestrel-sim ]
+
+permissions:
+  contents: write
+
+jobs:
+  pictures:
+    runs-on: macos-15-intel
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v6
+        with: { submodules: recursive }
+      - name: Newest Xcode
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_2[67]*.app | grep -v -i beta | sort -V | tail -n 1)/Contents/Developer"
+          xcrun simctl list devices available | grep -E "^--|iPad" | tail -n 20
+      - name: Linux engine
+        run: |
+          brew install --quiet llvm lld meson ninja 2>&1 | tail -n 2
+          KESTREL_ARCH=x86_64 Linux/build.sh iphonesimulator linux-out > linux.log 2>&1 || { tail -n 40 linux.log; exit 1; }
+          Linux/rootfs.sh linux-out/KestrelLinux.framework/alpine.tar.gz
+        continue-on-error: true
+      - name: Build
+        run: |
+          find Dependencies -name '*.swiftinterface' -exec sed -i '' -E 's/[A-Za-z_]+:://g' {} +
+          COMMIT="$(awk '$1 == "commit" { print $2 }' Scripts/zc/zcjit-pin.txt)"; mkdir -p ZCJIT
+          for f in ZCJIT.swift ZCJIT-Bridging-Header.h ZCJIT.framework.module.json; do
+            curl -sSfL "https://raw.githubusercontent.com/Jonny-Zhou/LCTweaks/$COMMIT/ZCJIT/$f" -o "ZCJIT/$f"
+          done
+          UDID=$(xcrun simctl list devices available | grep -E "iPad Pro 1[13]|iPad Air" | tail -n 1 | grep -oE "[0-9A-F]{8}-[0-9A-F-]{27}")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcodebuild -project LiveContainer.xcodeproj -scheme LiveContainer -configuration Debug \
+            -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath dd -xcconfig xcconfigs/Simulator.xcconfig \
+            -skipPackagePluginValidation -skipMacroValidation CODE_SIGNING_ALLOWED=NO ONLY_ACTIVE_ARCH=YES build > build.log 2>&1 \
+            || { grep -E "error:|ld: |Undefined" build.log | sort -u | head -60; exit 1; }
+          APP=dd/Build/Products/Debug-iphonesimulator/LiveContainer.app
+          [ -d linux-out/KestrelLinux.framework ] && cp -R linux-out/KestrelLinux.framework "$APP/Frameworks/"
+          codesign --force --deep --sign - --timestamp=none "$APP"
+          xcrun simctl bootstatus "$UDID"
+          xcrun simctl install "$UDID" "$APP"
+          echo "BUNDLE_ID=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist")" >> "$GITHUB_ENV"
+      - name: Pictures
+        run: |
+          export ZC_SIM_BUNDLE_ID="$BUNDLE_ID"
+          bash Scripts/simulator/shots.sh shots
+          git config user.name preview; git config user.email preview@localhost
+          git checkout -q --orphan kestrel-shots; git rm -rfq --cached .
+          git add -f shots; git commit -qm "Pictures"; git push -qf origin kestrel-shots

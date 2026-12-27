@@ -26,6 +26,16 @@ iOS 26 feature and what an app can and can't do.
 - **Windows (iPad):** drag the title bar to move, the corner to resize, flick to an edge
   to tile, up for full screen, down to minimize. Hold the green button for tiling.
 
+- **Home menu:** choose zContainer's, Kestrel's own or LiveContainer's list in Settings > Home Screen.
+- **Lock:** a passcode, a doodle, a pattern or Face ID for Kestrel itself, in Settings > Lock Screen.
+
+## Terminal
+
+**Terminal** is a real Alpine Linux shell, emulated with [iSH](https://github.com/ish-app/ish). Install
+software with `apk add`, and find your Kestrel Files at `/mnt/kestrel`. It isn't a jailbreak: it can't touch
+iPadOS or other apps, and it's slower than a computer, because apps can't make machine code. The engine's source
+and build script are in [`Linux/`](Linux).
+
 ## Signing certificate
 
 Kestrel OS signs the apps you add with a .p12 certificate. **Any certificate works**,
@@ -53,7 +63,7 @@ Jailbreak apps that need root or system files may not open or may only partly wo
 - **Terminal:** Perch has a Terminal tab with built-in commands: `apt update`, `apt search`,
   `apt install <package> [--all | --app <id>]`, `apt remove`, `apt add-repo`, `apt apps`, and
   file commands (`ls`, `cd`, `cat`, `cp`, `mv`, `rm`, `mkdir`) inside Kestrel's own storage.
-  It isn't a full Unix shell: iOS doesn't let apps start other programs. Type `help`.
+  Any other command runs in Kestrel OS's Linux. Type `help`.
 - **Not supported:** tweaks for SpringBoard, the Lock Screen, Control Center, system
   daemons or Apple's own apps, themes, and anything else that needs a jailbroken device.
   Paid packages can't be bought or installed. Settings panes for the jailbreak Settings app

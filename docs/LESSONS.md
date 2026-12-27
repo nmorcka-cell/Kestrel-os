@@ -124,3 +124,17 @@ Each entry: **what you see** → why it happened → fix → how to avoid it nex
     nobody uses and shown 7 new days. Found by reading the refresh path after the release. Fix: hide
     the host from its lists (KSEngineID). Avoid: for each action a bundled engine offers, trace which
     bundle ID and app groups it sends, before the release and not after. (Dec 27 2026)
+
+32. **Node crashes on iSH's emulator in hot loops, and with `--jitless` still sometimes as it ends** →
+    it writes machine code as it goes, which the emulator can't always follow. Fix: `NODE_OPTIONS=--jitless`
+    in Linux/, QuickJS for running JavaScript, and say so in the app. Avoid: test a language with a loop that runs
+    long enough to be compiled, not with `6*7`. (Dec 27 2026)
+
+33. **A test build waited over an hour for a free Mac, with an old commit** → GitHub ran out of macOS arm64
+    machines while several branches were building. Fix: the checkout step takes the test branch's newest code
+    when the build's turn comes, so push with `[skip ci]` and keep one run queued. Avoid: starting a new run for
+    each push. tree-sitter-swift (`pip install tree-sitter tree-sitter-swift`) finds syntax errors here at once.
+    (Dec 27 2026)
+
+34. **SwiftTerm's `Color` clashes with SwiftUI's** → import it in one file only and give that view closures.
+    (Dec 27 2026)

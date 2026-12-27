@@ -1,3 +1,16 @@
+Kestrel OS 5.3: a real Linux terminal, a doodle lock, three home menus and new icons.
+
+- **Terminal:** a new app with real Alpine Linux inside. Install software with `apk add`, write and run code, use SSH and Git, and reach your Kestrel Files at `/mnt/kestrel`. The first tab takes a moment to set it up.
+- **Terminal apps you install:** apps like NewTerm couldn't start a shell in Kestrel. Now they get one in this Linux. Perch's Terminal runs Linux commands too.
+- **Lock Screen:** unlock Kestrel by drawing a doodle or joining dots, use Face ID, and give the passcode pad your own style. The passcode always works too. Set it up in Settings > Lock Screen.
+- **Home menu:** pick Kestrel's own, LiveContainer's list or zContainer's in Settings > Home Screen. Your apps are in all three.
+- **The original zContainer menu:** its widgets, widget gallery and opening animation are back, in place of the newer version's effects. Your icons, folders, wallpaper and widgets stay where they are. To add one of the widgets, tap Edit, then Add Widget.
+- **New apps:** Codepad for code, Dropzone to send files over Wi-Fi, Keyring for sign-in codes and passwords, and Pulse to see what the iPad is doing.
+- **New icons** for every Kestrel app.
+- **Files:** compress and uncompress archives.
+- **What it can't do:** this isn't a jailbreak. It can't change iPadOS, its Lock Screen or the iPad's passcode; the doodle locks Kestrel only. Linux is emulated, so big jobs are slow, and some programs, like Java and Node, can crash. Widgets that come with apps you install don't work inside Kestrel yet.
+- **Not tested on an iPad yet.** The Linux part passes its tests on a Mac.
+
 Kestrel OS 5.1.1: a fix for the new signer. Use this instead of 5.1.
 
 - **Refreshing Kestrel OS:** the signer in 5.1 listed Kestrel OS itself under My Apps and could say it was refreshed when it wasn't. It's no longer listed there. Keep refreshing Kestrel OS where you installed it from, like SideStore.
@@ -67,6 +80,6 @@ Kestrel OS 4.4: Kestrel Island in Kestrel OS, the Tinker tweak app, page-turn ef
 - **One Settings:** zContainer's own settings pages now sit inside Kestrel Settings under Apps Engine, and the Settings sidebar is grouped into sections.
 - **What can't be done in an app:** tools that change iPadOS itself (the system status bar, the system Dynamic Island on other devices, SpringBoard and Lock Screen settings) restore a modified backup from a computer over USB. No app can do that on the iPad, so Tinker explains it instead of pretending.
 
-The numbered list is in docs/CHANGELOG.md: 35 new in 4.8, 41 new in 4.9, 45 new in 5.0, 17 new in 5.1, 379 in all.
+The numbered list is in docs/CHANGELOG.md: COUNTS
 
-The .ipa needs one app ID. Kestrel OS runs real .ipa apps with zContainer (https://github.com/Jonny-Zhou/zContainer) by Jonny, whose desktop comes from Zeus's zContainer, built on LiveContainer (https://github.com/LiveContainer/LiveContainer) by Duy Tran Khanh, hugeBlack and contributors. All under the GNU AGPL v3.0. Built-in JIT uses StikJIT (MPL-2.0). The signer is SideStore (https://github.com/SideStore/SideStore, AGPL v3.0), built by LiveContainer.
+The .ipa needs one app ID. Kestrel OS runs real .ipa apps with zContainer (https://github.com/Jonny-Zhou/zContainer) by Jonny, whose desktop comes from Zeus's zContainer, built on LiveContainer (https://github.com/LiveContainer/LiveContainer) by Duy Tran Khanh, hugeBlack and contributors. All under the GNU AGPL v3.0. Built-in JIT uses StikJIT (MPL-2.0). The signer is SideStore (https://github.com/SideStore/SideStore, AGPL v3.0), built by LiveContainer. Terminal runs on iSH (https://github.com/ish-app/ish, GPL v3.0) by Theodore Dubois and contributors, with Alpine Linux (https://alpinelinux.org) and SwiftTerm (https://github.com/migueldeicaza/SwiftTerm, MIT) by Miguel de Icaza. The source of the Linux emulator is at the commit named in Linux/pins.txt.

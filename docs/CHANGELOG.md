@@ -2,6 +2,66 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
+## 5.3
+
+Terminals and Linux
+
+1. Terminal, a new app: a real Alpine Linux shell, emulated inside Kestrel OS.
+2. Install Linux software with `apk`, or with one tap from the Software page.
+3. Tabs, each with its own shell.
+4. Your Kestrel Files inside Linux, at `/mnt/kestrel`.
+5. Terminal themes, fonts, text size and cursor styles.
+6. A row of extra keys: Esc, Ctrl, Alt, arrows and signs.
+7. Saved commands.
+8. Saved SSH servers.
+9. `open`, `edit` and `notify` in Linux open pages and files in Kestrel apps or post a Kestrel notification.
+10. Back up Linux to a file, restore it, or use another 32-bit x86 Linux.
+11. Terminal apps you install, like NewTerm, get a shell in this Linux when iPadOS refuses them one.
+12. Perch's Terminal runs any Linux command, pipes included, beside its own.
+
+Lock Screen
+
+13. Doodle: unlock Kestrel by drawing. You draw it three times to set it, and choose how exact it has to be.
+14. Pattern: join dots on a grid of 3, 4 or 5.
+15. Passcodes of 4 digits, 6 digits, any length, or letters.
+16. Eight ready-made passcode styles.
+17. Your own passcode style: key shape, look, color, numbers, letters, entry dots and press effect.
+18. Passcode layouts: middle, dial, left thumb or right thumb.
+19. Mix up the numbers each time.
+20. Your own words above the keys.
+21. Ink styles and colors for doodles.
+22. Face ID or Touch ID on Kestrel's Lock Screen.
+23. Lock by itself after you leave Kestrel, at once or after a while.
+24. A growing wait after wrong tries.
+
+Home
+
+25. Choose the home menu: zContainer's, Kestrel's own or LiveContainer's list.
+26. Kestrel's own home menu, with your apps in any order, a dock and widgets.
+27. LiveContainer's app list as a home menu, with its search, sorting and app settings.
+28. The original zContainer's widgets are back: Calendar, Maps, News, Photos and Reminders.
+29. Three sizes for each, changed from its menu.
+30. Stacks: several of those widgets in one place.
+31. The original widget gallery.
+32. The original opening animation, where an app grows out of its icon.
+
+New apps and tools
+
+33. Codepad, a code editor with colored code for many languages.
+34. Run a file from Codepad in Linux.
+35. See web pages and Markdown from Codepad as you write them.
+36. Find and replace, go to line, and comment lines in Codepad.
+37. Dropzone: send files between Kestrel and any computer or phone on your Wi-Fi, with a PIN.
+38. Send text to Kestrel from Dropzone's page.
+39. Keyring: two-factor codes, from a QR code, a picture or a setup key.
+40. Passwords in Keyring, locked with Face ID or your Kestrel passcode, with a password maker.
+41. Pulse: processor, memory, storage, network and battery, live.
+42. Pulse lists what runs in Linux and can end it.
+43. Files: compress and uncompress .zip, .tar.gz, .7z and more.
+44. Files: open a folder in Terminal, and text and code in Codepad.
+
+Also changed, not counted: all of Kestrel's app icons are redrawn, and there are five for new apps. The home screen no longer has zContainer's newer push-in effect, particle animations or update banner.
+
 ## 5.1.1
 
 No new features. Fixes for 5.1: the signer no longer lists Kestrel OS itself, because refreshing it there reported success without doing it, and only the chosen anisette server is tested when the list opens.
