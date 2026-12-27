@@ -2,6 +2,28 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
+## 5.1
+
+1. Kestrel Sign > Home Screen: put an .ipa on the iPad's own Home Screen, outside Kestrel OS.
+2. Sign in with an Apple Account, with a two-factor code from a trusted device, a text or a call.
+3. A list of anisette servers to pick from.
+4. Add your own anisette server, checked before it's kept.
+5. Test how fast each server answers.
+6. Get SideStore's public server list again, keeping your own.
+7. Make anisette on the iPad instead of asking a server.
+8. A switch for trying other servers when yours fails.
+9. What an anisette server gets, in plain words.
+10. Reset anisette data.
+11. A setup list that ticks itself off: LocalDevVPN, pairing file, anisette and certificate.
+12. Import a pairing file for the signer, or use the one from JIT.
+13. Use Kestrel Sign's certificate in the signer, so none has to be made or revoked.
+14. A warning before signing in about what can happen to certificates.
+15. Your Home Screen apps with rings that count down to their refresh.
+16. Reminders before a Home Screen app runs out.
+17. Sign Out, which clears the account, session and certificate copy from the Keychain.
+
+Also changed, not counted: the signer is SideStore's engine, which was in the source since 4.0 but never in the app. No tweaks load into it, its log leaves sign-in details out, the device's UDID is no longer handed to apps, and its update feed is Kestrel's instead of zContainer's. JIT messages that were in Chinese are in English, and say that built-in JIT needs an extension the 1 App ID version leaves out.
+
 ## 5.0
 
 1. Any color you like as the accent.

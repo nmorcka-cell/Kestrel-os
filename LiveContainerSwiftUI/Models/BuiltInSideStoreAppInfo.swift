@@ -18,6 +18,10 @@ enum ZCSideStoreSupport {
         FileManager.default.fileExists(atPath: frameworkURL.path)
     }
 
+    /// Whether the engine has an icon of its own. In Kestrel OS it hasn't: it
+    /// opens from Kestrel Sign, so there is one signing app.
+    static let showsIcon = false
+
     /// 内置 SideStore 框架的位置。
     static var frameworkURL: URL {
         Bundle.main.bundleURL.appendingPathComponent("Frameworks/SideStoreApp.framework")

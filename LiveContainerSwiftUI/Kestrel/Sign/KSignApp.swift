@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Kestrel Sign: certificates, profiles, .ipa files and signing in one app.
+/// Kestrel Sign: certificates, profiles, .ipa files, signing and the iPad's own
+/// Home Screen in one app.
 @available(iOS 26.0, *)
 struct KSignApp: View {
-    enum Page: Hashable { case dashboard, apps, certificates, activity, options }
+    enum Page: Hashable { case dashboard, apps, sideload, certificates, activity, options }
 
     @Environment(\.kPayload) private var payload
     @State private var page: Page = .dashboard
@@ -14,7 +15,10 @@ struct KSignApp: View {
                 NavigationStack { KSignDashboard(page: $page) }
             }
             Tab("Apps", systemImage: "square.stack.3d.down.right.fill", value: .apps) {
-                NavigationStack { KIPAManager() }
+                NavigationStack { KIPAManager { page = .sideload } }
+            }
+            Tab("Home Screen", systemImage: "apps.ipad", value: .sideload) {
+                NavigationStack { KSideloadPage() }
             }
             Tab("Certificates", systemImage: "checkmark.seal.fill", value: .certificates) {
                 NavigationStack { KCertificatesPage() }
@@ -32,6 +36,7 @@ struct KSignApp: View {
             switch payload {
             case "certificates": page = .certificates
             case "apps": page = .apps
+            case "sideload": page = .sideload
             default: break
             }
         }

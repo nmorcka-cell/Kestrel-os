@@ -1,7 +1,7 @@
 # Kestrel OS handover (for an AI agent picking up this repo)
 
-Last updated: 2026-12-26, at Kestrel OS 5.0. Written by the Claude
-session that built 4.0 to 5.0, for the next agent. Read this file, then
+Last updated: 2026-12-27, at Kestrel OS 5.1. Written by the Claude
+sessions that built 4.0 to 5.1, for the next agent. Read this file, then
 [`docs/CHANGELOG.md`](CHANGELOG.md) and [`docs/iOS26-FEATURES.md`](iOS26-FEATURES.md).
 
 ## What this is
@@ -30,7 +30,7 @@ like iOS 26.
   `RELEASE_NOTES.md` and `docs/CHANGELOG.md` for every new version.
 - `N` is the newest release's number plus one. Test builds keep the newest release's number.
 - Kestrel updates itself through SideStore (`KUpdater` in `KestrelSoftwareUpdate.swift`): it gets
-  the short-lived download link of the private release and opens `sidestore://install?url=...`.
+  the download link of the release and opens `sidestore://install?url=...`.
 - `build.yml` also accepts `workflow_call` with `ref` and `release` inputs, and writes a
   `KestrelBuild` number into `Info.plist`.
 - `auto-update.yml` runs weekly (and by hand). It diffs upstream `Jonny-Zhou/zContainer`
@@ -42,7 +42,8 @@ like iOS 26.
 - Build logs keep only error lines. To find errors in a failed run:
   `grep -oE "[A-Za-z+/_]+\.(swift|m):[0-9]+:[0-9]+: error: .*"`. A linker failure only
   shows "linker command failed".
-- The repo must stay **private**. Never embed a GitHub token in the app.
+- The owner made the repo **public** on 2026-12-27, so Mac builds are free. Nothing private may go in
+  it: no keys, certificates, pairing files, account names or device IDs. Never embed a GitHub token in the app.
 
 ## Where the code is
 
@@ -73,6 +74,8 @@ like iOS 26.
     time and reads it from the app group, so the one in use is copied there with its password;
     the rest stay in the Keychain. Don't remove that copy, or apps stop opening. Guest apps
     run inside Kestrel's process and don't use provisioning profiles of their own.
+  - `Sign/KSigner.swift` and `Sign/KSideloadPage.swift` (5.1): the signer for the iPad's own Home
+    Screen. See "The signer" below.
   - `OS/KLook.swift` has the shared look: `kCard()` for content, `KSymbolTile`, `KPageHeader`
     and `KBackdropArt`. Glass is only for things that float. Put `.kPage()` on each page inside
     a navigation stack or the backdrop is hidden; sheets use `.scrollContentBackground(.visible)`.
@@ -108,9 +111,9 @@ like iOS 26.
 - Settings are mostly `UserDefaults` keys with prefixes `os.`, `tinker.`, `studio.`,
   `display.`, `tool.`, `app.`, `kestrel.`, `store.`. Tinker's backup/restore exports these.
 
-## Main features as of 5.0
+## Main features as of 5.1
 
-362 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
+379 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
 
 - Kestrel desktop on zContainer's Home Screen: folders, jiggle editing, dock, App Library,
   Kestrel widgets and a custom widget maker, page-turn effects (10, Cylinder-style).
@@ -147,6 +150,27 @@ like iOS 26.
   `KestrelHost.swift`). If the real zContainer or LiveContainer is also installed, iPadOS
   decides which app gets those links.
 
+## The signer (5.1)
+
+- It is SideStore itself: `Resources/Frameworks/SideStoreApp.framework`, LiveContainer's build of
+  commit `6c257acf` turned into a library. `build.yml` checks its checksum and copies it into the app.
+  `Scripts/signer_provenance.py` (workflow "Check the signer's origin") compares it with LiveContainer's
+  own release. Don't edit the binary: `SSBootShim` calls into it at fixed addresses.
+- It runs as a guest (`selected=builtinSideStore`) in classic mode: Kestrel's process ends and
+  starts again as the engine. Its home is `Documents/SideStore`, its database is in Kestrel's app
+  group. `SideStoreSupport/SideStoreHooks.m` adapts it; `KSigner.swift` hands it the .ipa, the pairing
+  file, the certificate and the anisette choice (`kestrel.signer.anisette`, applied at its start).
+- Keep these as they are, each was a real hazard: its source feed is `docs/signer-source.json`
+  (zContainer's feed has the same bundle ID and would replace Kestrel), and the version in it must equal
+  `CFBundleShortVersionString`; no window mode without `LiveProcess.appex` (launch loop); no tweaks or
+  translator in its process (the password is typed there); `KSLogSafeLine` before anything is logged;
+  detailed logging off at every start; no UDID for guest apps; no `sidestore` URL scheme (it belongs to
+  the owner's own SideStore, which Kestrel's updater opens); no icon of its own (`showsIcon`).
+- `docs/signer-source.json` points at a release file. Update its download link with each release.
+- The 1 App ID version has no `LiveProcess`, so the signer can't refresh in the background, and
+  built-in JIT can't run either (`ZCJITSpawner` needs the same extension).
+- Never test with a real Apple Account, and never ask the owner for the password or a code.
+
 ## What cannot work inside an app (and was told to the owner)
 
 - Nugget's system tweaks and its "restore": they change iPadOS by restoring a modified
@@ -162,7 +186,7 @@ like iOS 26.
   show its own versions.
 - SourceBox itself stays in Chinese: its source is not public and has no license, so it was
   not modified.
-- Nothing in 4.0 to 5.0 has been tested on a real device by the agents; only CI builds pass.
+- Nothing in 4.0 to 5.1 has been tested on a real device by the agents; only CI builds pass.
   The owner tests on his iPad and reports bugs.
 
 ## Credits and license (keep these)
@@ -172,6 +196,7 @@ like iOS 26.
 - **LiveContainer** by Duy Tran Khanh ([@khanhduytran0](https://github.com/khanhduytran0)),
   SwiftUI interface by [@hugeBlack](https://github.com/hugeBlack), and contributors.
 - **SourceBox** by Jonny (external app; Kestrel only accepts its links).
+- **SideStore** (AGPL v3.0) by the SideStore team, based on AltStore by Riley Testut: the signer.
 - StikJIT (MPL 2.0), SideStore support code, OpenSSL, ElleKit's CydiaSubstrate, zsign,
   litehook.
 - The whole project is **AGPL v3.0** (`LICENSE`). The in-app Credits app must stay.
@@ -182,4 +207,4 @@ like iOS 26.
 - The owner (Nicholas) writes short, excited requests and tests each build on his iPad.
   Keep replies plain and short, release a build for each round, and give an honest feature
   count (he asked for "300+ features"; count only real, distinct ones).
-- Do not make the repo public, invite anyone or change account settings.
+- Do not change who can see the repo, invite anyone or change account settings.

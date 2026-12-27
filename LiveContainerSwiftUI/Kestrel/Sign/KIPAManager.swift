@@ -6,6 +6,9 @@ import UniformTypeIdentifiers
 struct KIPAManager: View {
     private enum Shown: Hashable { case imported, installed }
 
+    /// Goes to the page that installs on the iPad's own Home Screen.
+    let showHomeScreen: () -> Void
+
     @ObservedObject private var library = KIPALibrary.shared
     @ObservedObject private var queue = KSignQueue.shared
     @ObservedObject private var store = KCertificateStore.shared
@@ -78,7 +81,7 @@ struct KIPAManager: View {
             case .failure(let error): problems = [error.localizedDescription]
             }
         }
-        .sheet(item: $detail) { KIPADetail(ipa: $0) }
+        .sheet(item: $detail) { KIPADetail(ipa: $0, showHomeScreen: showHomeScreen) }
         .alert("Some files need a look", isPresented: Binding(get: { !problems.isEmpty }, set: { if !$0 { problems = [] } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -214,6 +217,7 @@ struct KIPAManager: View {
 @available(iOS 26.0, *)
 struct KIPADetail: View {
     let ipa: KIPA
+    let showHomeScreen: () -> Void
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var store = KCertificateStore.shared
     @ObservedObject private var queue = KSignQueue.shared
@@ -260,9 +264,15 @@ struct KIPADetail: View {
                 }
                 .textSelection(.enabled)
                 Section {
+                    if status != .encrypted {
+                        Button("Install on the iPad's Home Screen", systemImage: "apps.ipad") {
+                            dismiss()
+                            showHomeScreen()
+                        }
+                    }
                     ShareLink(item: ipa.url) { Label("Open With SideStore or Share", systemImage: "square.and.arrow.up") }
                 } footer: {
-                    Text("To put the app on the iPad's own Home Screen instead, pick SideStore here. SideStore signs and installs it with your Apple Account.")
+                    Text("The first signs it with your Apple Account and puts it outside Kestrel OS, under Kestrel Sign > Home Screen. There it needs a refresh every 7 days with a free account.")
                 }
             }
             .navigationTitle("App Details")

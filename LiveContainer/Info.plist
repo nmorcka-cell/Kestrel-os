@@ -57,6 +57,14 @@
 				<string>livecontainer</string>
 			</array>
 		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.kestrelos.app.signerbackup</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>sidestore-app.reiko.zcontainer</string>
+			</array>
+		</dict>
 	</array>
 	<key>CFBundleVersion</key>
 	<string>2.0.0.123</string>
@@ -216,7 +224,7 @@
 	<key>NSIdentityUsageDescription</key>
 	<string>The guest app is requesting for this permission.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>客体应用正在请求本地网络权限，用于发现配对与设备服务。</string>
+	<string>Kestrel Sign talks to this device itself over the local network to pair with it and install apps. Apps you run in Kestrel OS may ask for it too.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>The guest app is requesting for this permission.</string>
 	<key>NSLocationDefaultAccuracyReduced</key>

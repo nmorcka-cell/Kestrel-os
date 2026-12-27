@@ -423,10 +423,10 @@ static void ZCJITSweepStaleResults(NSString *zcjitDir) {
             [NSThread sleepForTimeInterval:1.0];
             error = [self attachOnceToPID:pid scriptBase64:scriptBase64 forceScript:forceScript interactive:interactive prepareOnly:NO interrupted:&interrupted progress:progress];
             if (error && ([error containsString:@"vAttach"] || [error containsString:@"E96"])) {
-                error = @"JIT 附加失败（E96）：调试通道被占用或客体状态异常，已重试一次仍失败。请重新打开应用再试。";
+                error = @"JIT couldn't attach (E96), even after a second try. Open the app again.";
             }
         } else {
-            error = @"JIT 附加失败（E96）：客体进程已退出，附加无从进行。重新打开应用即可。";
+            error = @"JIT couldn't attach (E96) because the app had already quit. Open it again.";
         }
     }
     return error;
@@ -460,20 +460,20 @@ static void ZCJITSweepStaleResults(NSString *zcjitDir) {
     if (interrupted) *interrupted = NO;
     if (@available(iOS 17.4, *)) {
     } else {
-        return @"StikJIT 需要 iOS 17.4 或更高版本，可切回 StikDebug。";
+        return @"Built-in JIT needs iOS 17.4 or later.";
     }
     if (!prepareOnly && pid <= 0) {
-        return @"StikJIT 目标 PID 无效。";
+        return @"JIT couldn't find the app to attach to.";
     }
     if (![self moduleAvailable]) {
         return [self moduleDisabled]
-            ? @"StikJIT 模块已禁用。请在 JIT 设置里启用 StikJIT，或切回 StikDebug。"
-            : @"StikJIT 模块不存在。请在 JIT 设置页恢复StikJIT 模块，或切回 StikDebug。";
+            ? @"Built-in JIT is turned off. Turn it on in Settings > JIT."
+            : @"The JIT module is missing. Turn Built-in JIT off and on again in Settings > JIT.";
     }
     NSString *pairingSource = nil;
     NSString *pairingPath = [self pairingFilePathWithSource:&pairingSource];
     if (!pairingPath) {
-        return @"未找到配对文件。请先在 SideStore 里完成配对，或在 JIT 设置页导入配对文件。";
+        return @"There is no pairing file. Import one in Settings > JIT or in Kestrel Sign.";
     }
 
     NSFileManager *fm = NSFileManager.defaultManager;
@@ -485,12 +485,12 @@ static void ZCJITSweepStaleResults(NSString *zcjitDir) {
 
     NSString *liveProcessID = [self liveProcessBundleIdentifier];
     if (!liveProcessID.length) {
-        return @"未找到 LiveProcess 扩展，StikJIT 无法启动。请保留扩展重装 zContainer。";
+        return @"Built-in JIT needs a helper extension that the 1 App ID version of Kestrel OS leaves out, so it can't run in this version.";
     }
     NSError *extError = nil;
     NSExtension *ext = [NSExtension extensionWithIdentifier:liveProcessID error:&extError];
     if (!ext) {
-        return [NSString stringWithFormat:@"LiveProcess 扩展加载失败：%@。可切回 StikDebug。", extError.localizedDescription ?: @"未知错误"];
+        return [NSString stringWithFormat:@"The JIT helper didn't load: %@.", extError.localizedDescription ?: @"unknown error"];
     }
 
     NSMutableArray<NSData *> *bookmarks = [NSMutableArray array];
@@ -501,7 +501,7 @@ static void ZCJITSweepStaleResults(NSString *zcjitDir) {
         }
     }
     if (!bookmarks.count) {
-        return @"StikJIT 无法取得模块目录的访问书签。可切回 StikDebug。";
+        return @"JIT couldn't read its own folder.";
     }
 
     // Result files are per-attach scratch: sweep stale ones
@@ -623,7 +623,7 @@ static void ZCJITSweepStaleResults(NSString *zcjitDir) {
             }
         }
         NSError *interruptErr = [NSError errorWithDomain:@"ZCJIT" code:2
-                                                userInfo:@{NSLocalizedDescriptionKey: @"StikJIT 辅助进程意外退出。可切回 StikDebug。"}];
+                                                userInfo:@{NSLocalizedDescriptionKey: @"The JIT helper quit unexpectedly."}];
         if (interrupted) *interrupted = YES;
         ZCJITLog(@"helper interrupted pid=%d", pid);
         signalDone(nil, interruptErr);
@@ -633,7 +633,7 @@ static void ZCJITSweepStaleResults(NSString *zcjitDir) {
     [ext beginExtensionRequestWithInputItems:@[item] completion:^(NSUUID *uuid) {
         if (!uuid) {
             NSError *startErr = [NSError errorWithDomain:@"ZCJIT" code:3
-                                                userInfo:@{NSLocalizedDescriptionKey: @"StikJIT 辅助进程启动失败。可切回 StikDebug。"}];
+                                                userInfo:@{NSLocalizedDescriptionKey: @"The JIT helper didn't start."}];
             signalDone(nil, startErr);
         }
     }];
@@ -689,19 +689,19 @@ static void ZCJITSweepStaleResults(NSString *zcjitDir) {
         // attach's sweep bounds it.
         ZCJITCleanupResultFiles(resultPath);
         return stalled
-            ? @"StikJIT 附着无响应（隧道或本地网络可能未通）。请确认回环/VPN 已连接、开发者模式已开启后重试，或切回 StikDebug。"
-            : @"StikJIT 附着超时。请确认 LocalDevVPN 已连接、开发者模式已开启，或切回 StikDebug。";
+            ? @"JIT got no answer. Check that LocalDevVPN is connected and Developer Mode is on, then try again."
+            : @"JIT took too long. Check that LocalDevVPN is connected and Developer Mode is on.";
     }
     if (completedResult) {
         if ([completedResult[@"success"] boolValue]) {
             ZCJITLog(@"attach ok pid=%d stage=%@", pid, completedResult[@"stage"] ?: @"?");
             return nil;
         }
-        NSString *error = [completedResult[@"error"] isKindOfClass:NSString.class] ? completedResult[@"error"] : @"StikJIT 失败。";
+        NSString *error = [completedResult[@"error"] isKindOfClass:NSString.class] ? completedResult[@"error"] : @"JIT didn't work.";
         ZCJITLog(@"attach failed pid=%d stage=%@ error=%@", pid, completedResult[@"stage"] ?: @"?", error);
         return error;
     }
-    NSString *error = completedError.localizedDescription ?: @"StikJIT 失败。";
+    NSString *error = completedError.localizedDescription ?: @"JIT didn't work.";
     ZCJITLog(@"attach failed pid=%d error=%@", pid, error);
     return error;
 }

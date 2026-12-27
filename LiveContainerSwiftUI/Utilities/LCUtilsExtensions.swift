@@ -825,6 +825,7 @@ extension LCUtils {
         }
         openingSideStore = true
         defer { openingSideStore = false }
+        if #available(iOS 26.0, *) { KSigner.prepare() }
         ZCSideStoreSupport.verifyHostTeam()
         ZCSideStoreSupport.log("openSideStore url=\(urlStr ?? "(none)")")
         // 全局模块先签名再进客体：全局模块在 SS 客体里由宿主
@@ -840,7 +841,10 @@ extension LCUtils {
         // 宿主进程不死，打开与关闭都不再闪系统桌面。设置→高级
         // 可切回经典启动交接。单实例仲裁：窗口 SS 与后台刷新 SS
         // 不能同跑，进窗口前先收后台实例；走经典前先关窗口。
-        let windowMode = LCUtils.appGroupUserDefault.object(forKey: "ZCSSWindowMode") as? Bool ?? true
+        // Kestrel OS: a window needs the LiveProcess extension, which the
+        // 1 App ID version leaves out.
+        let windowMode = LCUtils.liveProcessBundleIdentifier() != nil
+            && (LCUtils.appGroupUserDefault.object(forKey: "ZCSSWindowMode") as? Bool ?? true)
         do {
             if windowMode {
                 await prepareForForegroundSideStore()
@@ -862,6 +866,7 @@ extension LCUtils {
             }
         } catch {
             ZCSideStoreSupport.log("openSideStore failed: \(error.localizedDescription)")
+            (delegate as? AppLaunchCoordinator)?.errorMessage = error.localizedDescription
         }
     }
 

@@ -6,7 +6,7 @@ name: Build Kestrel OS
 
 on:
   push:
-    branches: [ main, kestrel-zcontainer, perch-store, kestrel-4 ]
+    branches: [ main, kestrel-zcontainer, perch-store, kestrel-4, kestrel-sideload ]
   workflow_dispatch:
   # The weekly auto-update calls this with the branch it made.
   workflow_call:
@@ -111,6 +111,12 @@ jobs:
           # One app ID: no extensions (window mode, share sheet and launch
           # extension), so it fits a free account.
           rm -rf Payload/LiveContainer.app/PlugIns Payload/LiveContainer.app/Extensions
+          # Kestrel Sign's engine: SideStore, as LiveContainer builds it (see
+          # Scripts/signer_provenance.py). The checksum stops a changed file.
+          ENGINE=Resources/Frameworks/SideStoreApp.framework
+          echo "3c92a0f72cd5782ad6969d4be83c12ebfd808b139236b87730268bc8e9d9da31  $ENGINE/SideStore" | shasum -a 256 -c -
+          cp -R "$ENGINE" Payload/LiveContainer.app/Frameworks/
+          chmod 755 Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
           zip -qr "$IPA" Payload -x "._*" -x ".DS_Store" -x "__MACOSX"
           ls -lh "$IPA"
 
@@ -121,6 +127,11 @@ jobs:
           grep -q "Frameworks/LiveContainerSwiftUI.framework/LiveContainerSwiftUI$" layout.txt
           test "$(grep -c 'LiveContainerSwiftUI.framework/KArt-' layout.txt)" -eq 56
           ! grep -q "\.appex/" layout.txt
+          grep -q "Frameworks/SideStoreApp.framework/SideStore$" layout.txt
+          grep -q "Frameworks/SideStoreSupport.framework/SideStoreSupport$" layout.txt
+          ! grep -q "SideStoreTranslator" layout.txt
+          # The engine's feed must not offer another app as an update.
+          test "$(python3 -c 'import json;print(json.load(open("docs/signer-source.json"))["apps"][0]["versions"][0]["version"])')" = "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/LiveContainer.app/Info.plist)"
           /usr/libexec/PlistBuddy -c "Print :KestrelVersion" -c "Print :KestrelBuild" Payload/LiveContainer.app/Info.plist
           codesign -d --entitlements - Payload/LiveContainer.app 2>/dev/null | grep -c "app.reiko.zcontainer.shared" || true
           echo "Layout OK"

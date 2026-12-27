@@ -224,7 +224,7 @@ struct HomeAddAppSheet: View {
             if !sourceBoxRunning {
                 entries.append(.sourcebox)
             }
-            if ZCSideStoreSupport.isAvailable,
+            if ZCSideStoreSupport.showsIcon,
                !MultitaskManager.isUsing(container: "builtinSideStore"),
                !(dock?.hasWindow(container: "builtinSideStore") ?? false) {
                 entries.append(.sidestore)
