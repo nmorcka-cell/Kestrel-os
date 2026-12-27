@@ -1,0 +1,39 @@
+name: Windows engine
+
+# Builds the part of Kestrel OS that runs Windows programs (.exe): Wine, FEX
+# and DXMT from the open project Madeira (https://github.com/willfaust/Madeira,
+# GPL v3.0 or later), with Kestrel's own front end. Kestrel downloads the
+# result as a separate file, so the Kestrel .ipa stays small.
+
+on:
+  push:
+    branches: [ kestrel-windows ]
+    paths: [ .github/workflows/windows-engine.yml, 'WindowsEngine/**' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-engine-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  look:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - name: What this Mac has
+        run: |
+          sw_vers; sysctl -n hw.ncpu hw.memsize; df -h /
+          ls -d /Applications/Xcode*; xcodebuild -version
+          for x in /Applications/Xcode*.app; do [ -L "$x" ] && continue; echo "== $x"; DEVELOPER_DIR="$x/Contents/Developer" xcrun --sdk iphoneos --show-sdk-version || true; DEVELOPER_DIR="$x/Contents/Developer" xcrun metal --version 2>&1 | head -2 || true; done
+          for t in cmake ninja meson pkg-config autoconf automake libtool glibtool bison flex 7zz protoc llvm-objcopy rustc cargo; do printf '%s: ' "$t"; command -v "$t" || echo none; done
+          brew list --versions
+          ls "$(brew --prefix)/opt" | grep -i 'llvm\|bison' || true
+      - name: What Madeira's own release holds
+        run: |
+          mkdir -p "$RUNNER_TEMP/m"
+          curl -sSfL https://github.com/willfaust/Madeira/releases/download/v0.3.23/Madeira-0.3.23.ipa -o "$RUNNER_TEMP/m/m.ipa"
+          shasum -a 256 "$RUNNER_TEMP/m/m.ipa"; stat -f %z "$RUNNER_TEMP/m/m.ipa"
+          unzip -l "$RUNNER_TEMP/m/m.ipa" | awk '{n=split($4,p,"/"); if(n>=3){s[p[3]]+=$1;c[p[3]]++}} END{for(k in s)printf "%d %d %s\n",s[k],c[k],k}' | sort -rn | head -60
