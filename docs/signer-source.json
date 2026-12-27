@@ -1,0 +1,38 @@
+{
+  "name": "Kestrel OS",
+  "identifier": "com.kestrelos.signer.source",
+  "subtitle": "Kestrel OS itself, for the signer inside Kestrel Sign",
+  "website": "https://github.com/nmorcka-cell/Kestrel-os",
+  "apps": [
+    {
+      "name": "Kestrel OS",
+      "bundleIdentifier": "app.reiko.zcontainer",
+      "developerName": "Kestrel OS",
+      "subtitle": "An iPad OS of its own that runs real apps",
+      "localizedDescription": "Kestrel OS keeps itself up to date in Settings > Software Update. This entry lets the signer in Kestrel Sign refresh it.",
+      "iconURL": "https://raw.githubusercontent.com/nmorcka-cell/Kestrel-os/main/Resources/Assets.xcassets/ZCAppIcon.appiconset/AppIcon1024.png",
+      "tintColor": "#3478F6",
+      "category": "utilities",
+      "version": "2.0.0.123",
+      "versionDate": "2026-12-27",
+      "versionDescription": "Get new versions in Settings > Software Update.",
+      "size": 80000000,
+      "downloadURL": "https://github.com/nmorcka-cell/Kestrel-os/releases/download/build-57/KestrelOs.5.1.ipa",
+      "versions": [
+        {
+          "version": "2.0.0.123",
+          "date": "2026-12-27",
+          "localizedDescription": "Get new versions in Settings > Software Update.",
+          "size": 80000000,
+          "downloadURL": "https://github.com/nmorcka-cell/Kestrel-os/releases/download/build-57/KestrelOs.5.1.ipa",
+          "minOSVersion": "26.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}

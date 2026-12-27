@@ -637,7 +637,7 @@ struct HomeLayout: Codable, Equatable, Sendable {
             case .sourcebox:
                 placed.insert(item).inserted
             case .sidestore:
-                ZCSideStoreSupport.isAvailable && placed.insert(item).inserted
+                ZCSideStoreSupport.showsIcon && placed.insert(item).inserted
             case .kestrel(let id):
                 KestrelHomeApps.shown.contains(id) && placed.insert(item).inserted
             case .folder, .widget:
@@ -653,7 +653,7 @@ struct HomeLayout: Codable, Equatable, Sendable {
             case .sourcebox:
                 return placed.insert(item).inserted
             case .sidestore:
-                return ZCSideStoreSupport.isAvailable && placed.insert(item).inserted
+                return ZCSideStoreSupport.showsIcon && placed.insert(item).inserted
             case .kestrel(let id):
                 return KestrelHomeApps.shown.contains(id) && placed.insert(item).inserted
             case .widget(let id) where KestrelHomeApps.isKestrelWidget(id):
@@ -665,7 +665,7 @@ struct HomeLayout: Codable, Equatable, Sendable {
                 // In the combined build it stays only while
                 // the Widget app is installed (2.0.0.51);
                 // its key carries its bundle ID.
-                return ZCSideStoreSupport.isAvailable
+                return ZCSideStoreSupport.showsIcon
                     && shown.contains { $0.hasPrefix("com.jonny.widget:") }
                     && placed.insert(item).inserted
             case .folder(let id):
@@ -722,7 +722,7 @@ struct HomeLayout: Codable, Equatable, Sendable {
         // Settings comes back when it went missing. Existing layouts
         // gain it on their next reconcile; where the user moves it
         // after that is kept, as `placed` then holds it.
-        if ZCSideStoreSupport.isAvailable, !placed.contains(.sidestore) {
+        if ZCSideStoreSupport.showsIcon, !placed.contains(.sidestore) {
             if dock.count < Self.dockCapacity {
                 dock.append(.sidestore)
             } else {

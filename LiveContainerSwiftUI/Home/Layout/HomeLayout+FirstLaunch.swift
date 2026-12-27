@@ -15,7 +15,7 @@ extension HomeLayout {
     /// apps like any other here and sort onto the pages.
     @MainActor
     static func firstLaunch(apps: [LCAppModel]) -> HomeLayout {
-        let dock: [HomeItem] = ZCSideStoreSupport.isAvailable
+        let dock: [HomeItem] = ZCSideStoreSupport.showsIcon
             ? [.sidestore, .settings, .sourcebox]
             : [.settings, .sourcebox]
         var layout = HomeLayout(dock: dock)

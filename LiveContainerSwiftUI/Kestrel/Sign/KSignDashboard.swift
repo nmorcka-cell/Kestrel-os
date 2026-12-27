@@ -107,7 +107,7 @@ struct KSignDashboard: View {
                     KExpiryRing(starts: profile.created, expires: profile.expires, size: 64)
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Kestrel OS itself").font(.headline)
-                        Text("Refresh it in SideStore before this runs out.").font(.caption).foregroundStyle(.secondary)
+                        Text("Refresh it in SideStore or under Home Screen before this runs out.").font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer(minLength: 0)
                 }
@@ -126,6 +126,7 @@ struct KSignDashboard: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 16) {
             tile("Installed Apps", "\(shared.apps.count)", "square.grid.2x2.fill", .blue, .apps)
             tile("Imported IPAs", "\(library.items.count)", "shippingbox.fill", .purple, .apps)
+            tile("On the Home Screen", "\(SigningWidgetState.shared.apps.count)", "apps.ipad", .teal, .sideload)
             tile("Signed", "\(queue.history.filter(\.succeeded).count)", "signature", .green, .activity)
             tile("Storage", storage?.total.formatted(.byteCount(style: .file)) ?? "…", "internaldrive.fill", .orange, .options)
         }

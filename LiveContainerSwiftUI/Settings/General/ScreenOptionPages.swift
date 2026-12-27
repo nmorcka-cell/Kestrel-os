@@ -45,7 +45,7 @@ struct KeepScreenAwakeSettingsView: View {
                                         .frame(width: 29, height: 29)
                                         .clipShape(RoundedRectangle(cornerRadius: 6.5, style: .continuous))
                                 }
-                                Text("SideStore")
+                                Text("Kestrel Sign's signer")
                             }
                         }
                     }
@@ -180,7 +180,7 @@ struct ScreenOrientationLockSettingsView: View {
                                         .frame(width: 29, height: 29)
                                         .clipShape(RoundedRectangle(cornerRadius: 6.5, style: .continuous))
                                 }
-                                Text("SideStore")
+                                Text("Kestrel Sign's signer")
                             }
                         }
                     }

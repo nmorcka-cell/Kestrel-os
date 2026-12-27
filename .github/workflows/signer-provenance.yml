@@ -1,0 +1,25 @@
+name: Check the signer's origin
+
+# Compares the packed SideStore engine with LiveContainer's own build of it.
+# It downloads that build and reads it. It runs nothing from it.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, kestrel-sideload ]
+    paths: [ Scripts/signer_provenance.py, .github/workflows/signer-provenance.yml, Resources/Frameworks/SideStoreApp.framework/** ]
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          mkdir -p "$RUNNER_TEMP/theirs"
+          curl -sSfL https://github.com/LiveContainer/SideStore/releases/download/nightly/SideStore.ipa -o "$RUNNER_TEMP/theirs/SideStore.ipa"
+          python3 -I Scripts/signer_provenance.py Resources/Frameworks/SideStoreApp.framework "$RUNNER_TEMP/theirs/SideStore.ipa"

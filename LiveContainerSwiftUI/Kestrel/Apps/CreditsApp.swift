@@ -16,6 +16,8 @@ enum KestrelCredits {
     static let zContainerVersion = "2.0.0.123 (commit 7562068, Dec 25 2026)"
     static let liveContainerRepo = URL(string: "https://github.com/LiveContainer/LiveContainer")!
     static let liveContainerDocs = URL(string: "https://livecontainer.github.io/docs/intro")!
+    static let sideStoreRepo = URL(string: "https://github.com/SideStore/SideStore")!
+    static let sideStoreBuildRepo = URL(string: "https://github.com/LiveContainer/SideStore")!
     static let license = URL(string: "https://github.com/LiveContainer/LiveContainer/blob/main/LICENSE")!
     static let liveContainerVersion = "Included in zContainer 2.0.0.123"
 
@@ -34,7 +36,10 @@ enum KestrelCredits {
     ]
 
     static let thirdParty: [(String, String)] = [
-        ("SideStore support code by the SideStore team", "GNU AGPL v3.0"),
+        ("SideStore by the SideStore team, the signer in Kestrel Sign (LiveContainer's build of 0.7.0, commit 6c257acf, unchanged)", "GNU AGPL v3.0"),
+        ("AltStore by Riley Testut, which SideStore is based on", "GNU AGPL v3.0"),
+        ("SideSign, AnisetteKit and CodeSignKit by Magesh K, part of SideStore", "Sign-in, anisette and signing in the signer"),
+        ("minimuxer and idevice by jkcoxson and the SideStore team, part of SideStore", "Installing on the device itself"),
         ("OpenSSL", "Apache License 2.0"),
         ("CydiaSubstrate from ElleKit by Évelyne Bélanger", "BSD License"),
         ("zsign by zhlynn (Feather version)", "Code signing on the device"),
@@ -111,6 +116,15 @@ struct CreditsApp: View {
                     Text("…and everyone else who has contributed code and translations to LiveContainer.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
+                }
+
+                Section {
+                    linkRow("SideStore on GitHub", "SideStore/SideStore", KestrelCredits.sideStoreRepo)
+                    linkRow("Source of the build inside Kestrel OS", "LiveContainer/SideStore", KestrelCredits.sideStoreBuildRepo)
+                } header: {
+                    Text("SideStore")
+                } footer: {
+                    Text("Kestrel Sign > Home Screen signs and installs apps with SideStore's engine. The way it is hosted inside another app comes from LiveContainer and zContainer.")
                 }
 
                 Section("Also includes") {

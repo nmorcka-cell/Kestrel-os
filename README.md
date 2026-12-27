@@ -5,7 +5,7 @@
 > is, what can't work inside an app, and the credits that must stay. The full numbered
 > feature list is in [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
-Current release: **Kestrel OS 5.0**, 362 features.
+Current release: **Kestrel OS 5.1**, 379 features.
 
 Kestrel OS is an iPad and iPhone app with its own original design that feels like
 iOS 26 and iPadOS 26: Liquid Glass, a lock screen, Notification Center, Control
@@ -100,6 +100,10 @@ back.
   **Duy Tran Khanh ([@khanhduytran0](https://github.com/khanhduytran0))**, with its SwiftUI
   interface by **[@hugeBlack](https://github.com/hugeBlack)** and work from many contributors,
   is the engine zContainer is built on. See `LIVECONTAINER-README.md`.
+- The signer in Kestrel Sign is [SideStore](https://github.com/SideStore/SideStore) (AGPL v3.0), in the
+  build LiveContainer makes for use inside another app
+  ([LiveContainer/SideStore](https://github.com/LiveContainer/SideStore), commit `6c257acf`), unchanged.
+  It is based on AltStore by Riley Testut and includes minimuxer, idevice, SideSign and AnisetteKit.
 - zContainer also includes SideStore support code (SideStore team), OpenSSL (Apache 2.0),
   CydiaSubstrate from ElleKit (BSD), zsign by zhlynn, StikJIT (MPL 2.0) and litehook (MIT).
 

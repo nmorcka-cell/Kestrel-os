@@ -98,3 +98,23 @@ Each entry: **what you see** → why it happened → fix → how to avoid it nex
     the code only looked for it in `onChange(of: scenePhase)`, which doesn't fire for the
     window's first `.active`. Fix: also check in `.task`/`onAppear`. Avoid: anything that must
     run "when Kestrel comes back" must also run on a cold launch. (branch kestrel-bugfix, unbuilt)
+
+28. **Build fails with no steps; annotation "The job was not acquired by Runner of type hosted
+    even after multiple attempts"** → GitHub had no free macOS arm64 machine (capacity), not a
+    code or billing problem. Fix: start it again (`gh api -X POST .../actions/workflows/build.yml/dispatches -f ref=<branch>`);
+    the second try ran. Avoid: read the annotation before touching code; a branch not in
+    build.yml's push list (e.g. kestrel-bugfix) only builds by dispatch. (Dec 27 2026, runs 52060752492, 52063304038)
+
+29. **A bundled engine (SideStore) brings its host's habits with it** → packing it as is would have
+    offered zContainer's own .ipa as Kestrel's "update", relaunched Kestrel in a loop, written
+    sign-in details to a log, handed the UDID to apps and loaded tweaks into the process that holds
+    the Apple Account. Fix: hooks in SideStoreSupport/SideStoreHooks.m and checks in LCBootstrap.m;
+    see "The signer (5.1)" in HANDOVER. Avoid: before packing any third-party binary, list its
+    URLs, logs, Keychain use, app groups and launch behavior, pin its sha256 in build.yml, and
+    compare it with the upstream build (Scripts/signer_provenance.py). (Dec 27 2026)
+
+30. **"It's in the repo" isn't "it's in the app"** → the SideStore engine sat in
+    Resources/Frameworks since 4.0, but build.yml never copied it, so its icon led nowhere. Fix:
+    copy it, and check for it in the Layout step. Avoid: for every bundled part, add a layout check.
+    Built-in JIT has the same shape: it needs an extension the 1 App ID version leaves out.
+    (Dec 27 2026)

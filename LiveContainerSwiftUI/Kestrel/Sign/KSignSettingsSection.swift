@@ -16,6 +16,7 @@ struct KSignSettingsSection: View {
                 }
             }
             Button("Install an App (.ipa)", systemImage: "square.and.arrow.down.on.square") { OSState.shared.open(.sign, payload: "apps") }
+            Button("Install on the iPad's Home Screen", systemImage: "apps.ipad") { OSState.shared.open(.sign, payload: "sideload") }
             Button("Certificates and Profiles", systemImage: "checkmark.seal") { OSState.shared.open(.sign, payload: "certificates") }
         } header: {
             Text("Kestrel Sign")

@@ -273,7 +273,7 @@ final class AppLaunchCoordinator {
             await startInstallApp(url)
             batchInstallDone += 1
             if let message = errorMessage {
-                failures.append("\(url.lastPathComponent)：\(message)")
+                failures.append("\(url.lastPathComponent): \(message)")
                 errorMessage = nil
             }
             LCUtils.zcLog("[ZC] batch install \(batchInstallDone)/\(batchInstallTotal) \(url.lastPathComponent)")
@@ -283,7 +283,7 @@ final class AppLaunchCoordinator {
         batchInstallDone = 0
         batchStopRequested = false
         if !failures.isEmpty {
-            errorMessage = "批量安装\(stopped ? "已停止" : "完成")，\(failures.count) 个失败：\n" + failures.joined(separator: "\n")
+            errorMessage = "\(stopped ? "Installing stopped." : "Installing is done.") These didn't work:\n" + failures.joined(separator: "\n")
         }
     }
     /// How far unpacking and signing the current IPA has come, from 0 to 1.
@@ -1692,6 +1692,12 @@ final class AppLaunchCoordinator {
     func openSideStore(urlStr: String? = nil, willLaunch: (@MainActor () async -> Void)? = nil) async {
         guard !isInstalling else {
             errorMessage = "zc.install.busy".loc
+            return
+        }
+        // Kestrel OS: the first time, Kestrel Sign says what signing in can do
+        // to certificates, whichever way the signer was asked for.
+        if #available(iOS 26.0, *), !KSigner.hasWarned {
+            OSState.shared.open(.sign, payload: "sideload")
             return
         }
         await LCUtils.openSideStore(delegate: self, urlStr: urlStr, willLaunch: willLaunch)

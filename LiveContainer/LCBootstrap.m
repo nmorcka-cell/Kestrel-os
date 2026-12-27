@@ -95,6 +95,7 @@ bool sideStoreExist = false;
 }
 @end
 
+// Modified for Kestrel OS on 2026-12-27 (the signing engine in Kestrel Sign).
 // 原始 JIT 能力：只看进程本身（越狱或 CS_DEBUGGED），与「忽略
 // JIT」开关无关。库验证绕过与 32 位模拟的门控用它——开关开着
 // 时调试器真附着了，JIT 就是可用的，不该被开关一票否决。
@@ -533,124 +534,6 @@ static BOOL ZCIsSignatureRefusal(const char *error) {
         if (strcasestr(error, markers[i])) return YES;
     }
     return NO;
-}
-
-// Loads the built-in SideStoreTranslator into the SS guest
-// (2.0.0.29): the payload is the bundled Frameworks copy the
-// install signed with the host team, loaded directly by the
-// host assist — no Tweaks module file stands between. The
-// Settings > General toggle (zc.translatorEnabled, on unless
-// turned off) gates it, and the same quarantine as the
-// global modules applies, so a translator that ever killed
-// this guest is skipped on the next launch and SideStore
-// still opens (renewal first). The table still comes from
-// Documents; only the payload's home changed.
-static void ZCLoadBuiltInTranslatorIntoSideStoreGuest(void) {
-    id enabled = [lcUserDefaults objectForKey:@"zc.translatorEnabled"];
-    if (enabled && ![enabled boolValue]) {
-        ZCSSLog(@"[ZC] translator builtin skipped (disabled in settings)");
-        return;
-    }
-    NSFileManager *fm = NSFileManager.defaultManager;
-    NSString *modulePath = [ZCHostFrameworksPath() stringByAppendingPathComponent:@"SideStoreTranslator.dylib"];
-    if (![fm fileExistsAtPath:modulePath]) {
-        ZCSSLog(@"[ZC] translator builtin missing at Frameworks/SideStoreTranslator.dylib, skipped");
-        return;
-    }
-    NSString *identity = ZCModuleFileIdentity(modulePath);
-    NSString *markerPath = ZCModuleAttemptMarkerPath(@"SideStoreTranslator");
-    NSString *attempted = markerPath ? [NSString stringWithContentsOfFile:markerPath encoding:NSUTF8StringEncoding error:nil] : nil;
-    if (identity && attempted && [attempted isEqualToString:identity]) {
-        ZCSSLog([NSString stringWithFormat:@"[ZC] module quarantine: skipped SideStoreTranslator.dylib (previous attempt did not complete) identity=%@", identity]);
-        return;
-    }
-    if (identity && markerPath) {
-        [identity writeToFile:markerPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
-    }
-    void *existing = dlopen(modulePath.UTF8String, RTLD_LAZY|RTLD_NOLOAD);
-    void *handle = dlopen(modulePath.UTF8String, RTLD_LAZY|RTLD_GLOBAL);
-    const char *dlError = handle ? NULL : dlerror();
-    ZCSSLog([NSString stringWithFormat:@"[ZC] module inject guest=builtinSideStore module=SideStoreTranslator.dylib builtin=1 preloaded=%d dlopen=%@%@",
-             existing ? 1 : 0, handle ? @"ok" : @"failed",
-             dlError ? [NSString stringWithFormat:@" err=%s", dlError] : @""]);
-    if (!handle && markerPath) {
-        [fm removeItemAtPath:markerPath error:nil];
-    }
-}
-
-// Loads the user's global modules into the SS guest. The SS
-// guest carries dontInjectTweakLoader=YES, so TweakLoader
-// skips global modules and the classic-launch preload chain
-// misses LiveProcess / multitasking launches; the host assist
-// loads them explicitly, each under the quarantine above.
-// Fail-closed per module: any failure just leaves that module
-// out of SideStore.
-static void ZCLoadGlobalModulesIntoSideStoreGuest(NSString *tweakFolder) {
-    if (!tweakFolder.length) return;
-    NSFileManager *fm = NSFileManager.defaultManager;
-    NSArray<NSString *> *entries = [[fm contentsOfDirectoryAtPath:tweakFolder error:nil]
-        sortedArrayUsingSelector:@selector(localizedStandardCompare:)];
-    for (NSString *entry in entries) {
-        NSString *modulePath = nil;
-        NSString *moduleName = nil;
-        if ([entry hasSuffix:@".dylib"]) {
-            modulePath = [tweakFolder stringByAppendingPathComponent:entry];
-            moduleName = entry.stringByDeletingPathExtension;
-        } else if ([entry hasSuffix:@".framework"]) {
-            moduleName = entry.stringByDeletingPathExtension;
-            modulePath = [[tweakFolder stringByAppendingPathComponent:entry] stringByAppendingPathComponent:moduleName];
-        } else {
-            continue;
-        }
-        // The translator is built in (2.0.0.29) and loads
-        // from the bundle above; a same-named file someone
-        // copied into Tweaks must not load a second copy
-        // over it.
-        if ([entry isEqualToString:@"SideStoreTranslator.dylib"]) continue;
-        NSString *disabledPath = [[tweakFolder stringByAppendingPathComponent:entry] stringByAppendingString:@".disabled"];
-        if ([fm fileExistsAtPath:disabledPath]) continue;
-        if (![fm fileExistsAtPath:modulePath]) continue;
-        NSString *identity = ZCModuleFileIdentity(modulePath);
-        NSString *markerPath = ZCModuleAttemptMarkerPath(moduleName);
-        NSString *attempted = markerPath ? [NSString stringWithContentsOfFile:markerPath encoding:NSUTF8StringEncoding error:nil] : nil;
-        if (identity && attempted && [attempted isEqualToString:identity]) {
-            ZCSSLog([NSString stringWithFormat:@"[ZC] module quarantine: skipped %@ (previous attempt did not complete) identity=%@", entry, identity]);
-            continue;
-        }
-        if (identity && markerPath) {
-            [identity writeToFile:markerPath atomically:YES encoding:NSUTF8StringEncoding error:nil];
-        }
-        void *existing = dlopen(modulePath.UTF8String, RTLD_LAZY|RTLD_NOLOAD);
-        void *handle = dlopen(modulePath.UTF8String, RTLD_LAZY|RTLD_GLOBAL);
-        const char *dlError = handle ? NULL : dlerror();
-        ZCSSLog([NSString stringWithFormat:@"[ZC] module inject guest=builtinSideStore module=%@ preloaded=%d dlopen=%@%@",
-                 entry, existing ? 1 : 0, handle ? @"ok" : @"failed",
-                 dlError ? [NSString stringWithFormat:@" err=%s", dlError] : @""]);
-        if (!handle && ZCIsSignatureRefusal(dlError)) {
-            // The seeded copy carries the build team's
-            // signature until something re-signs it with the
-            // host team, and re-signing needs a certificate
-            // the host may not hold. The bundled copy in
-            // Frameworks/ was signed with the host team when
-            // the app was installed, so it loads in this
-            // appex either way (2.0.0.21). Same module bytes;
-            // the table still comes from Documents.
-            NSString *bundledPath = [ZCHostFrameworksPath() stringByAppendingPathComponent:entry];
-            if ([entry hasSuffix:@".framework"]) {
-                bundledPath = [bundledPath stringByAppendingPathComponent:moduleName];
-            }
-            if ([fm fileExistsAtPath:bundledPath]) {
-                handle = dlopen(bundledPath.UTF8String, RTLD_LAZY|RTLD_GLOBAL);
-                const char *fallbackError = handle ? NULL : dlerror();
-                ZCSSLog([NSString stringWithFormat:@"[ZC] module inject guest=builtinSideStore module=%@ fallback=bundled dlopen=%@%@",
-                         entry, handle ? @"ok" : @"failed",
-                         fallbackError ? [NSString stringWithFormat:@" err=%s", fallbackError] : @""]);
-            }
-        }
-        if (!handle && markerPath) {
-            [fm removeItemAtPath:markerPath error:nil];
-        }
-    }
 }
 
 // The launch cover windows (2.0.0.8, first-frame dismissal
@@ -1275,7 +1158,7 @@ static NSString* ZCBuiltInJITAttachIfNeeded(NSDictionary *guestInfo, NSString *s
         return nil;
     }
     if (![ZCJITSpawner moduleAvailable]) {
-        return @"StikJIT 模块不存在或已禁用。请在 JIT 设置页恢复StikJIT 模块，或切回 StikDebug。";
+        return @"The JIT module is missing or turned off. Turn Built-in JIT on again in Settings > JIT.";
     }
     NSString *script = guestInfo[@"jitLaunchScriptJs"];
     if (![script isKindOfClass:NSString.class]) {
@@ -1305,9 +1188,9 @@ static NSString* ZCBuiltInJITAttachIfNeeded(NSDictionary *guestInfo, NSString *s
         if (!rawJITDebugged()) {
             if (hostFailure.length) {
                 ZCSSLog([NSString stringWithFormat:@"[ZC] JITBuiltin window guest attach failed fast pid=%d: %@", getpid(), hostFailure]);
-                return [NSString stringWithFormat:@"StikJIT 附着失败：%@", hostFailure];
+                return [NSString stringWithFormat:@"JIT couldn't attach: %@", hostFailure];
             }
-            return @"StikJIT 未能附着到客体进程。请确认 LocalDevVPN 已连接、开发者模式已开启，或切回 StikDebug。详情见 ZCSS.log 的 [ZC] JITBuiltin 行。";
+            return @"JIT couldn't attach to the app. Check that LocalDevVPN is connected and Developer Mode is on.";
         }
         ZCSSLog([NSString stringWithFormat:@"[ZC] JITBuiltin window guest debugged pid=%d", getpid()]);
         return nil;
@@ -1320,10 +1203,10 @@ static NSString* ZCBuiltInJITAttachIfNeeded(NSDictionary *guestInfo, NSString *s
         ZCSSLog([NSString stringWithFormat:@"[ZC] JITBuiltin %@", line]);
     }];
     if (error) {
-        return [NSString stringWithFormat:@"StikJIT 附着失败：%@", error];
+        return [NSString stringWithFormat:@"JIT couldn't attach: %@", error];
     }
     if (!rawJITDebugged()) {
-        return @"StikJIT 附着后未确认调试状态，已停止启动。可切回 StikDebug。";
+        return @"JIT attached, but the app never reported it, so it wasn't opened.";
     }
     return nil;
 }
@@ -1797,16 +1680,14 @@ static NSString* invokeAppMain(NSString *selectedApp, NSString *selectedContaine
         void *tweakLoader = dlopen([ZCHostFrameworksPath() stringByAppendingPathComponent:@"TweakLoader.dylib"].UTF8String, RTLD_LAZY|RTLD_GLOBAL);
         ZCSSLog([NSString stringWithFormat:@"[ZC] module inject guest=builtinSideStore tweakloader=%@ liveprocess=%d",
                  tweakLoader ? @"ok" : @"failed", isLiveProcess ? 1 : 0]);
-        // Global modules load explicitly under quarantine
-        // (TweakLoader skips them for this guest). The
-        // built-in translator goes first, from the bundle
-        // (2.0.0.29).
-        ZCLoadBuiltInTranslatorIntoSideStoreGuest();
-        ZCLoadGlobalModulesIntoSideStoreGuest(tweakFolder);
+        // Kestrel OS loads no tweaks and no translator here: the person types
+        // their Apple Account password in this process, so only the engine and
+        // Kestrel's own code may run in it.
     }
 
     if(sideStoreExist) {
-        if (!isLiveProcess && (isSideStore || ![guestAppInfo[@"dontInjectTweakLoader"] boolValue])) {
+        // Other apps have no use for the engine's support code.
+        if (!isLiveProcess && isSideStore) {
             dlopen([lcMainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/SideStoreSupport.framework/SideStoreSupport"].UTF8String, RTLD_LAZY);
         } else if (isLiveProcess && isSideStore) {
             dlopen([lcMainBundle.bundlePath stringByAppendingPathComponent:@"../../Frameworks/SideStoreSupport.framework/SideStoreSupport"].UTF8String, RTLD_LAZY);
@@ -2047,6 +1928,10 @@ int LiveContainerMain(int argc, char *argv[]) {
     // framework, keeps the classic transform below, double
     // LS-open and all.
     BOOL ssWindowMode = [lcSharedDefaults objectForKey:@"ZCSSWindowMode"] ? [lcSharedDefaults boolForKey:@"ZCSSWindowMode"] : YES;
+    // Kestrel OS: with one app ID there is no LiveProcess extension, so a window
+    // can't open. Deferring to the desktop would only send the launch round in
+    // circles.
+    ssWindowMode = ssWindowMode && [NSFileManager.defaultManager fileExistsAtPath:[lcMainBundle.bundlePath stringByAppendingPathComponent:@"PlugIns/LiveProcess.appex"]];
     BOOL ssFrameworkExists = [NSFileManager.defaultManager fileExistsAtPath:[lcMainBundle.bundlePath stringByAppendingPathComponent:@"Frameworks/SideStoreApp.framework"]];
     if (!isLiveProcess && ssWindowMode && ssFrameworkExists && [selectedApp isEqualToString:@"builtinSideStore"]) {
         if (launchUrl) {

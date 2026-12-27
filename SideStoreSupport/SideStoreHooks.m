@@ -24,6 +24,61 @@
 #include <sys/stat.h>
 #include <dlfcn.h>
 
+// Modified for Kestrel OS on 2026-12-27: this engine now ships inside Kestrel
+// Sign. Its own source feed, a private data folder when the only app group is
+// the real SideStore's, sign-in details kept out of the log, no device UDID
+// for guest apps, Kestrel Sign's anisette choice, and English texts.
+
+/// The group name the engine's data goes by when Kestrel OS has no app group of
+/// its own. It is no real group: it leads to a folder in the engine's own data.
+static NSString *const KSPrivateGroup = @"group.app.reiko.zcontainer.signer";
+
+/// The app group the engine keeps its database and backups in. Never the one
+/// the SideStore on the real Home Screen uses: two signers writing to one
+/// database would damage it.
+static NSString *KSSignerGroup(void) {
+    NSString *group = LCSharedUtils.appGroupID;
+    if (!group.length || [group isEqualToString:@"Unknown"] || [group hasPrefix:@"group.com.SideStore.SideStore"]) {
+        return KSPrivateGroup;
+    }
+    return group;
+}
+
+/// A line of the engine's output as it may go in the log: nil when it could hold
+/// sign-in details, and with addresses, six-digit codes, device IDs, link
+/// queries and long encoded values taken out otherwise.
+static NSString *KSLogSafeLine(NSString *line) {
+    NSString *lower = line.lowercaseString;
+    for (NSString *word in @[@"password", @"passcode", @"token", @"dsid", @"cookie", @"authorization", @"secret",
+                             @"bearer", @"verification", @"security code", @"securitycode", @"2fa", @"base64", @"private key",
+                             @"privatekey", @"adi_pb", @"adipb", @"x-apple-i-md", @"sidestore-callback", @"certificate?"]) {
+        if ([lower containsString:word]) {
+            return nil;
+        }
+    }
+    static NSArray<NSArray *> *rules = nil;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSMutableArray *made = [NSMutableArray array];
+        for (NSArray<NSString *> *pair in @[
+            @[@"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", @"<address>"],
+            @[@"(?<=\\?)[^\\s]{8,}", @"<left out>"],
+            @[@"\\b[0-9A-Fa-f]{8}-[0-9A-Fa-f]{16}\\b", @"<device>"],
+            @[@"\\b\\d{6}\\b", @"<number>"],
+            @[@"[A-Za-z0-9+/=_-]{40,}", @"<value>"],
+        ]) {
+            NSRegularExpression *rule = [NSRegularExpression regularExpressionWithPattern:pair[0] options:0 error:nil];
+            if (rule) [made addObject:@[rule, pair[1]]];
+        }
+        rules = made;
+    });
+    NSMutableString *safe = [line mutableCopy];
+    for (NSArray *rule in rules) {
+        [rule[0] replaceMatchesInString:safe options:0 range:NSMakeRange(0, safe.length) withTemplate:rule[1]];
+    }
+    return safe;
+}
+
 // 诊断日志：Documents/Logs/ZCSS.log（与 LCBootstrap 的 ZCSSLog 同路径、
 // 同格式），真机失败时一份日志定位内嵌启动问题。256KB 轮转。
 // 批量写（功耗审计 P2）：常驻 O_APPEND fd + 串行队列 + formatter
@@ -384,9 +439,12 @@ static void SSInstallLaunchCover(void)
 - (NSURL*)ss_hook_containerURLForSecurityApplicationGroupIdentifier:(NSString *)groupIdentifier {
     if ([groupIdentifier isEqualToString:@"group.com.SideStore.SideStore"] ||
         [groupIdentifier hasPrefix:@"group.com.SideStore.SideStore."]) {
-        NSURL *url = [self ss_hook_containerURLForSecurityApplicationGroupIdentifier:LCSharedUtils.appGroupID];
-        ZCSSLog([NSString stringWithFormat:@"containerURL SideStore group %@ -> %@", groupIdentifier, url.path ?: @"(nil)"]);
-        return url;
+        groupIdentifier = KSSignerGroup();
+    }
+    if ([groupIdentifier isEqualToString:KSPrivateGroup]) {
+        NSURL *folder = [NSURL fileURLWithPath:[NSHomeDirectory() stringByAppendingPathComponent:@"SignerData"] isDirectory:YES];
+        [self createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:nil];
+        return folder;
     }
     return [self ss_hook_containerURLForSecurityApplicationGroupIdentifier:groupIdentifier];
 }
@@ -412,12 +470,7 @@ static void SSInstallLaunchCover(void)
 // stores」，所以这里绝不返回 nil 之外的空值——组 ID 取不到时
 // 返回 nil 并记日志，由启动前检在日志里留痕。
 - (NSString*)hook_altstoreAppGroup {
-    NSString *group = LCSharedUtils.appGroupID;
-    if (!group.length) {
-        ZCSSLog(@"altstoreAppGroup: zContainer app group unavailable");
-        return nil;
-    }
-    return group;
+    return KSSignerGroup();
 }
 
 + (NSString*)hook_baseAltStoreAppGroupID {
@@ -441,7 +494,9 @@ NSURL* SideStoreSource_hook_altStoreSourceURL(id self, SEL cmd) {
     static NSURL* sourceURL = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        sourceURL = [NSURL URLWithString:@"https://raw.githubusercontent.com/Jonny-Zhou/zContainer/release/zc-ss.json"];
+        // Kestrel's own feed. zContainer's has the same bundle ID and a higher
+        // version, so the engine would offer to replace Kestrel OS with it.
+        sourceURL = [NSURL URLWithString:@"https://raw.githubusercontent.com/nmorcka-cell/Kestrel-os/main/docs/signer-source.json"];
     });
     return sourceURL;
 }
@@ -457,12 +512,12 @@ void SideStoreMyAppsViewController_hook_viewDidload(UICollectionViewController* 
     // LaunchView (see SSLaunchCoverRaise); a no-op once it is down.
     SSLaunchCoverNoteMyAppsLoaded();
 
-    UIImage *escapeImage = [UIImage systemImageNamed:@"escape"];
-    UIBarButtonItem *escapeItem = [[UIBarButtonItem alloc] initWithImage:escapeImage
+    UIBarButtonItem *escapeItem = [[UIBarButtonItem alloc] initWithTitle:@"Kestrel OS"
                                                                    style:UIBarButtonItemStylePlain
                                                                   target:self
                                                                   action:@selector(escapeButtonTapped:)];
-    NSMutableArray* oldToolBarItems = [self.navigationItem.leftBarButtonItems mutableCopy];
+    escapeItem.accessibilityLabel = @"Back to Kestrel OS";
+    NSMutableArray* oldToolBarItems = [self.navigationItem.leftBarButtonItems mutableCopy] ?: [NSMutableArray array];
     [oldToolBarItems addObject:escapeItem];
     self.navigationItem.leftBarButtonItems = oldToolBarItems;
     SSIconPrefetchSources();
@@ -531,9 +586,7 @@ static void SSInstallVersionWindow(UIWindowScene *windowScene)
         return;
     }
 
-    NSString* ZCVersion = [NSString stringWithFormat:@"%@-%@",
-                         NSUserDefaults.lcMainBundle.infoDictionary[@"CFBundleShortVersionString"],
-                         NSUserDefaults.lcMainBundle.infoDictionary[@"LCVersionInfo"]];
+    NSString* ZCVersion = [NSString stringWithFormat:@"%@", NSUserDefaults.lcMainBundle.infoDictionary[@"KestrelVersion"] ?: @""];
 
     NSString* SSVersion = [NSBundle.mainBundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"];
 
@@ -546,7 +599,7 @@ static void SSInstallVersionWindow(UIWindowScene *windowScene)
     uname(&systemInfo);
 
     bool isPhone = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone;
-    NSString* allVersionString = [NSString stringWithFormat:isPhone ? @"ZC %@, SS %@\niOS %@ (%s), %s" : @"ZC %@, SS %@, iOS %@ (%s), %s", ZCVersion, SSVersion, osVersion, iosBuild, systemInfo.machine];
+    NSString* allVersionString = [NSString stringWithFormat:isPhone ? @"Kestrel Sign %@, SideStore engine %@\niOS %@ (%s), %s" : @"Kestrel Sign %@, SideStore engine %@, iOS %@ (%s), %s", ZCVersion, SSVersion, osVersion, iosBuild, systemInfo.machine];
 
     UILabel* versionLabel = [UILabel new];
     versionLabel.translatesAutoresizingMaskIntoConstraints = NO;
@@ -1000,6 +1053,10 @@ static void SSLogCapturedLine(NSString *line) {
     static NSUInteger droppedCount = 0;
     static NSTimeInterval lastDropSummary = 0;
 
+    line = KSLogSafeLine(line);
+    if (!line) {
+        return;
+    }
     if (SSLogLineIsImportant(line)) {
         if (debugRepeatCount > 0) {
             ZCSSLog([NSString stringWithFormat:@"[SS] (previous debug line repeated %lu times)", (unsigned long)debugRepeatCount]);
@@ -1248,7 +1305,7 @@ static void SSInstallPairingKeepalive(void) {
 static void SSPreflightStoreCheck(void) {
     NSBundle *mainBundle = NSBundle.mainBundle;
     id altAppGroups = [mainBundle objectForInfoDictionaryKey:@"ALTAppGroups"];
-    NSString *groupID = LCSharedUtils.appGroupID;
+    NSString *groupID = KSSignerGroup();
     NSURL *groupURL = groupID.length ? [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:groupID] : nil;
     ZCSSLog([NSString stringWithFormat:@"preflight mainBundle=%@ ALTAppGroups=%@ group=%@ groupURL=%@ home=%@",
         mainBundle.bundlePath, altAppGroups ?: @"(absent)", groupID ?: @"(nil)", groupURL.path ?: @"(nil)", NSHomeDirectory()]);
@@ -1811,6 +1868,9 @@ static void SSAnisetteInstallOrUpdate(UIViewController *vc, BOOL probe) {
 
 static void SSUIViewController_hook_viewWillAppear(UIViewController *self, SEL cmd, BOOL animated) {
     if (SSUIViewController_orig_viewWillAppear) SSUIViewController_orig_viewWillAppear(self, cmd, animated);
+    if ([NSStringFromClass(self.class) hasSuffix:@"AuthenticationViewController"]) {
+        self.navigationItem.prompt = @"Kestrel Sign, not an Apple page. Your password goes only to Apple.";
+    }
     SSAnisetteInstallOrUpdate(self, NO);
     SSAnisetteLatencySweep(self, NO, NO);
     // SwiftUI may set its title only after viewWillAppear; re-check
@@ -2130,7 +2190,7 @@ static void SSLatencyCancelProbes(void) {
         return;
     }
     if (![cached[@"ok"] boolValue]) {
-        self.label.text = @"超时";
+        self.label.text = @"Timed out";
         self.dot.backgroundColor = UIColor.systemRedColor;
         [self setNeedsLayout];
         return;
@@ -2793,11 +2853,11 @@ static void SSStripLogOnce(NSString *signature, NSString *message) {
 }
 
 /// The host defaults switch, mirroring zc.translatorEnabled:
-/// on unless explicitly turned off.
+/// off in Kestrel OS, where Kestrel Sign shows the server instead.
 static BOOL SSLatencyStripEnabled(void) {
     NSUserDefaults *defaults = NSUserDefaults.lcUserDefaults ?: NSUserDefaults.standardUserDefaults;
     id enabled = [defaults objectForKey:@"zc.ssLatencyStripEnabled"];
-    return !enabled || [enabled boolValue];
+    return [enabled boolValue];
 }
 
 static NSString *SSStripHostOf(NSString *address) {
@@ -3088,7 +3148,7 @@ static const void *SSStripDeferredKey = &SSStripDeferredKey;
     [self addSubview:self.spinner];
 
     UILabel *prefixLabel = [[UILabel alloc] init];
-    prefixLabel.text = @"当前服务器";
+    prefixLabel.text = @"Current server";
     prefixLabel.font = [UIFont systemFontOfSize:13 weight:UIFontWeightRegular];
     prefixLabel.textColor = UIColor.secondaryLabelColor;
     prefixLabel.translatesAutoresizingMaskIntoConstraints = NO;
@@ -3160,7 +3220,7 @@ static const void *SSStripDeferredKey = &SSStripDeferredKey;
     [self addGestureRecognizer:tap];
     self.isAccessibilityElement = YES;
     self.accessibilityTraits = UIAccessibilityTraitButton;
-    self.accessibilityHint = @"轻点重新测速";
+    self.accessibilityHint = @"Tap to test again";
     self.dot.isAccessibilityElement = NO;
     self.spinner.isAccessibilityElement = NO;
     prefixLabel.isAccessibilityElement = NO;
@@ -3285,12 +3345,12 @@ static const void *SSStripDeferredKey = &SSStripDeferredKey;
     NSString *currentSummary = nil;
     if (onDevice) {
         self.dot.backgroundColor = UIColor.systemGreenColor;
-        self.currentLabel.text = @"本机 Anisette";
-        currentSummary = @"本机 Anisette";
+        self.currentLabel.text = @"On-device anisette";
+        currentSummary = @"On-device anisette";
     } else if (!current) {
         self.dot.backgroundColor = UIColor.systemRedColor;
-        self.currentLabel.text = @"未选择服务器";
-        currentSummary = @"未选择服务器";
+        self.currentLabel.text = @"No server picked";
+        currentSummary = @"No server picked";
     } else {
         SSStripLatencyState state = [current[@"state"] integerValue];
         NSString *name = current[@"name"];
@@ -3319,7 +3379,7 @@ static const void *SSStripDeferredKey = &SSStripDeferredKey;
             self.currentLabel.attributedText = text;
         } else if (state == SSStripLatencyTimeout) {
             self.dot.backgroundColor = UIColor.systemRedColor;
-            self.currentLabel.text = [NSString stringWithFormat:@"%@ · 超时", name];
+            self.currentLabel.text = [NSString stringWithFormat:@"%@ · Timed out", name];
         } else {
             self.dot.backgroundColor = UIColor.systemGrayColor;
             self.currentLabel.text = [NSString stringWithFormat:@"%@ · …", name];
@@ -3353,15 +3413,15 @@ static const void *SSStripDeferredKey = &SSStripDeferredKey;
             latency = SSFormatLatency(ms);
             latencyColor = ms <= 2000 ? UIColor.systemGreenColor : UIColor.systemYellowColor;
         } else if (state == SSStripLatencyTimeout) {
-            latency = @"超时";
+            latency = @"Timed out";
             latencyColor = UIColor.systemRedColor;
         } else {
-            latency = onDevice ? @"—" : @"测速中";
+            latency = onDevice ? @"—" : @"Testing";
         }
         // The selected capsule says 当前 instead of the
         // name (2.0.0.76): the top row already names it,
         // and the green edge alone didn't say why.
-        label.attributedText = SSStripCapsuleText(selected ? @"当前" : entry[@"name"], latency, latencyColor);
+        label.attributedText = SSStripCapsuleText(selected ? @"Current" : entry[@"name"], latency, latencyColor);
         if (selected) {
             capsule.backgroundColor = [UIColor.systemGreenColor colorWithAlphaComponent:0.15];
             capsule.layer.borderWidth = 1.5;
@@ -3373,7 +3433,7 @@ static const void *SSStripDeferredKey = &SSStripDeferredKey;
         }
         [capsuleSummaries addObject:[NSString stringWithFormat:@"%@ %@", entry[@"name"], latency]];
     }
-    self.accessibilityLabel = [NSString stringWithFormat:@"当前服务器 %@，延迟：%@",
+    self.accessibilityLabel = [NSString stringWithFormat:@"Current server %@, latency %@",
         currentSummary ?: @"", [capsuleSummaries componentsJoinedByString:@"、"]];
 }
 
@@ -4465,7 +4525,7 @@ static NSMutableSet<NSString *> *SSIconSourcesOK = nil;
 static NSMutableSet<NSString *> *SSIconUnmatchedLogged = nil;
 
 static BOOL SSIconAllSourcesOK(void) {
-    return SSIconSourcesOK.count >= 2;
+    return SSIconSourcesOK.count >= 1;
 }
 static void (*SSAppIconImageView_orig_setImage)(UIImageView *self, SEL cmd, UIImage *image) = NULL;
 static void (*SSAppIconImageView_orig_didMoveToWindow)(UIView *self, SEL cmd) = NULL;
@@ -4537,8 +4597,7 @@ static void SSIconPrefetchSources(void) {
     SSIconSourcesFetching = YES;
     ZCSSLog([NSString stringWithFormat:@"icon fallback: cache dir=%@", SSIconCacheDirectory()]);
     NSDictionary<NSString *, NSString *> *sources = @{
-        @"zc-ss": @"https://raw.githubusercontent.com/Jonny-Zhou/zContainer/release/zc-ss.json",
-        @"jonny-apps": @"https://raw.githubusercontent.com/Jonny-Zhou/Source/release/apps.json",
+        @"kestrel": @"https://raw.githubusercontent.com/nmorcka-cell/Kestrel-os/main/docs/signer-source.json",
     };
     dispatch_group_t group = dispatch_group_create();
     for (NSString *name in sources) {
@@ -4597,7 +4656,7 @@ static void SSIconPrefetchSources(void) {
             static NSUInteger fetchAttempts = 0;
             fetchAttempts++;
             if (fetchAttempts < 3) {
-                ZCSSLog([NSString stringWithFormat:@"icon fallback: sources not all OK (%lu/2), retry %lu in 10s",
+                ZCSSLog([NSString stringWithFormat:@"icon fallback: sources not all OK (%lu/1), retry %lu in 10s",
                     (unsigned long)SSIconSourcesOK.count, (unsigned long)fetchAttempts]);
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(10.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
                     SSIconPrefetchSources();
@@ -4847,7 +4906,7 @@ static NSString *SSInstalledBundlePath(NSString *bundleID, UIView *cell) {
     NSMutableArray<NSString *> *roots = [NSMutableArray array];
     [roots addObject:[home stringByAppendingPathComponent:@"Documents"]];
     [roots addObject:[home stringByAppendingPathComponent:@"Library/Application Support"]];
-    NSString *groupID = LCSharedUtils.appGroupID;
+    NSString *groupID = KSSignerGroup();
     NSURL *groupURL = groupID.length ? [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:groupID] : nil;
     if (groupURL.path.length) {
         [roots addObject:groupURL.path];
@@ -5631,7 +5690,7 @@ static NSMutableDictionary<NSString *, id> *ZCSSBackgroundCouriers = nil;
 @implementation ZCSSBackgroundCourierDelegate
 
 - (void)urlSession:(NSURLSession *)session downloadTask:(NSURLSessionDownloadTask *)downloadTask didFinishDownloadingToURL:(NSURL *)location {
-    NSString *groupID = LCSharedUtils.appGroupID;
+    NSString *groupID = KSSignerGroup();
     NSURL *groupURL = groupID.length ? [NSFileManager.defaultManager containerURLForSecurityApplicationGroupIdentifier:groupID] : nil;
     if (!groupURL) {
         return;
@@ -5760,8 +5819,59 @@ static void ZCSSInstallBackgroundEventsHandler(void) {
     });
 }
 
+static NSString *const KSAnisetteKey = @"kestrel.signer.anisette";
+static NSString *const KSAnisetteStampKey = @"kestrel.signer.appliedStamp";
+
+/// Puts Kestrel Sign's anisette choice in the engine's own settings, once for
+/// each time it was changed there, so a change made in the engine stands until
+/// the next one. The engine's detailed logging, which can print session
+/// details, is turned off at every start.
+static void KSApplySignerSettings(void) {
+    NSUserDefaults *engine = NSUserDefaults.standardUserDefaults;
+    for (NSString *key in @[@"isSideStoreVerboseLoggingEnabled", @"isAltSignVerboseLoggingEnabled", @"isMinimuxerVerboseLoggingEnabled"]) {
+        [engine setBool:NO forKey:key];
+    }
+    NSDictionary *choice = [NSUserDefaults.lcUserDefaults dictionaryForKey:KSAnisetteKey];
+    NSNumber *stamp = choice[@"stamp"];
+    if (![stamp isKindOfClass:NSNumber.class] || [[engine objectForKey:KSAnisetteStampKey] isEqual:stamp]) {
+        return;
+    }
+    NSString *server = choice[@"server"];
+    if ([server isKindOfClass:NSString.class] && server.length) {
+        [engine setObject:server forKey:@"menuAnisetteURL"];
+    }
+    [engine setBool:[choice[@"onDevice"] boolValue] forKey:@"useOnDeviceAnisette"];
+    [engine setBool:![choice[@"tryOthers"] boolValue] forKey:@"disableAnisetteRotation"];
+    // Kestrel Sign keeps the server list file, so the engine's daily download
+    // mustn't drop a server the person added.
+    [engine setBool:YES forKey:@"AnisetteServersManager.isOfflineMode"];
+    [engine setObject:@"Kestrel Sign" forKey:@"AnisetteServersManager.importedFileName"];
+    [engine setObject:stamp forKey:KSAnisetteStampKey];
+    ZCSSLog(@"Kestrel Sign's anisette choice applied");
+}
+
+/// Tells Kestrel Sign what the engine uses now, as it leaves the screen.
+static void KSShareSignerSettings(void) {
+    NSUserDefaults *engine = NSUserDefaults.standardUserDefaults;
+    NSMutableDictionary *choice = [[NSUserDefaults.lcUserDefaults dictionaryForKey:KSAnisetteKey] mutableCopy];
+    if (!choice || ![[engine objectForKey:KSAnisetteStampKey] isEqual:choice[@"stamp"]]) {
+        return;
+    }
+    NSString *server = [engine stringForKey:@"menuAnisetteURL"];
+    if (server.length) choice[@"server"] = server;
+    choice[@"onDevice"] = @([engine boolForKey:@"useOnDeviceAnisette"]);
+    choice[@"tryOthers"] = @(![engine boolForKey:@"disableAnisetteRotation"]);
+    [NSUserDefaults.lcUserDefaults setObject:choice forKey:KSAnisetteKey];
+}
+
 void installSideStoreHooks(void) {
     ZCInstallCrashDiagnostics();
+    KSApplySignerSettings();
+    for (NSNotificationName name in @[UIApplicationWillResignActiveNotification, UIApplicationDidEnterBackgroundNotification]) {
+        [NSNotificationCenter.defaultCenter addObserverForName:name object:nil queue:NSOperationQueue.mainQueue usingBlock:^(__unused NSNotification *note) {
+            KSShareSignerSettings();
+        }];
+    }
 
     // 每个钩子都先验宿主接口存在，缺失则跳过并记日志。
     if ([NSBundle respondsToSelector:@selector(appbundleIdentifier)]) {
@@ -5804,7 +5914,7 @@ void installSideStoreHooks(void) {
     Method altStoreSourceURLMethod = sourceClass ? class_getClassMethod(sourceClass, @selector(altStoreSourceURL)) : NULL;
     if (altStoreSourceURLMethod) {
         method_setImplementation(altStoreSourceURLMethod, (IMP)SideStoreSource_hook_altStoreSourceURL);
-        ZCSSLog(@"source claim: altStoreSourceURL -> zc-ss apps.json");
+        ZCSSLog(@"source claim: altStoreSourceURL -> Kestrel signer-source.json");
     } else {
         ZCSSLog(@"Source.altStoreSourceURL missing, source claim skipped");
     }
@@ -5885,71 +5995,14 @@ void installSideStoreHooks(void) {
 }
 #pragma clang diagnostic pop
 
-// The device UDID channel (2.0.0.9): SideStore learns the UDID
-// from pairing and keeps it in its keychain. Guests that need
-// it (source apps filling the UDID for unlock flows) can't read
-// SideStore's keychain, so the value is republished to the app
-// group's defaults under ZCDeviceUDID, where any guest can read
-// it through the shared suite. Read-only and one-way: nothing
-// writes back into SideStore, and the value itself is never
-// logged. Security symbols resolve dynamically so the support
-// framework gains no new link dependency.
+// zContainer publishes the device's UDID to every guest app here. Kestrel OS
+// doesn't: it identifies the device for good, and nothing in Kestrel needs it.
+// A value an earlier version left behind is removed.
 static BOOL ZCPublishDeviceUDID(void) {
-    static NSString *lastPublished = nil;
-    @try {
-        void *copyMatching = dlsym(RTLD_DEFAULT, "SecItemCopyMatching");
-        if (!copyMatching) {
-            return NO;
-        }
-        CFStringRef (^constant)(const char *) = ^CFStringRef(const char *name) {
-            CFStringRef *slot = dlsym(RTLD_DEFAULT, name);
-            return slot ? *slot : NULL;
-        };
-        CFStringRef secClass = constant("kSecClass");
-        CFStringRef secClassGeneric = constant("kSecClassGenericPassword");
-        CFStringRef secService = constant("kSecAttrService");
-        CFStringRef secAccount = constant("kSecAttrAccount");
-        CFStringRef secReturnData = constant("kSecReturnData");
-        CFStringRef secMatchLimit = constant("kSecMatchLimit");
-        CFStringRef secMatchLimitOne = constant("kSecMatchLimitOne");
-        if (!secClass || !secClassGeneric || !secService || !secAccount ||
-            !secReturnData || !secMatchLimit || !secMatchLimitOne) {
-            return NO;
-        }
-        // No synchronizable-any clause (2.0.0.14): it drags
-        // the iCloud Keychain sync daemon into a plain local
-        // read and can stall the caller for seconds. The
-        // SideStore UDID item is device-local.
-        NSMutableDictionary *query = [NSMutableDictionary dictionaryWithObjectsAndKeys:
-            (__bridge id)secClassGeneric, (__bridge id)secClass,
-            @"com.SideStore.SideStore", (__bridge id)secService,
-            @"deviceUDID", (__bridge id)secAccount,
-            @YES, (__bridge id)secReturnData,
-            (__bridge id)secMatchLimitOne, (__bridge id)secMatchLimit,
-            nil];
-        CFTypeRef result = NULL;
-        OSStatus status = ((OSStatus (*)(CFDictionaryRef, CFTypeRef *))copyMatching)((__bridge CFDictionaryRef)query, &result);
-        if (status != errSecSuccess || !result) {
-            return NO;
-        }
-        NSString *udid = [[NSString alloc] initWithData:(__bridge_transfer NSData *)result encoding:NSUTF8StringEncoding];
-        if (udid.length < 20) {
-            return NO;
-        }
-        if ([udid isEqualToString:lastPublished]) {
-            return YES;
-        }
-        lastPublished = udid;
-        [NSUserDefaults.lcSharedDefaults setObject:udid forKey:@"ZCDeviceUDID"];
-        // Tell the host at once, so DeviceInfo.json refreshes
-        // without waiting for a Zeus query or a restart.
-        notify_post("com.kdt.livecontainer.udidPublished");
-        ZCSSLog(@"udid channel: device UDID published to shared defaults");
-        return YES;
-    } @catch (NSException *exception) {
-        ZCSSLog([NSString stringWithFormat:@"udid channel failed: %@", exception]);
-        return NO;
+    if ([NSUserDefaults.lcSharedDefaults objectForKey:@"ZCDeviceUDID"]) {
+        [NSUserDefaults.lcSharedDefaults removeObjectForKey:@"ZCDeviceUDID"];
     }
+    return NO;
 }
 
 void installSideStoreNotificationHooks(void) {

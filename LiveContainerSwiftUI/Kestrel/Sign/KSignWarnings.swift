@@ -7,6 +7,7 @@ import UserNotifications
 enum KSignWarnings {
     static let enabledKey = "kestrel.sign.warnings"
     private static let shownKey = "kestrel.sign.warnedDay"
+    private static let scheduledKey = "kestrel.sign.scheduled"
     private static let days = [7, 3, 1]
 
     private struct Deadline {
@@ -24,7 +25,10 @@ enum KSignWarnings {
             list.append(Deadline(id: "certificate", name: active.name, date: date, advice: "Add a new certificate in Kestrel Sign, then sign your apps again."))
         }
         if let profile = KProfileStore.shared.kestrels, let date = profile.expires {
-            list.append(Deadline(id: "kestrel", name: "Kestrel OS", date: date, advice: "Refresh Kestrel OS in SideStore, or it stops opening."))
+            list.append(Deadline(id: "kestrel", name: "Kestrel OS", date: date, advice: "Refresh Kestrel OS in SideStore or in Kestrel Sign > Home Screen, or it stops opening."))
+        }
+        for app in SigningWidgetState.shared.apps where app.id != Bundle.main.bundleIdentifier && !app.id.hasPrefix("app.reiko.zcontainer") {
+            list.append(Deadline(id: "app." + app.id, name: app.name, date: app.expirationDate, advice: "Refresh it in Kestrel Sign > Home Screen, or it stops opening."))
         }
         return list
     }
@@ -32,9 +36,12 @@ enum KSignWarnings {
     /// Sets the iOS notifications. It asks for permission, so it runs only
     /// after the person adds a certificate or turns warnings on.
     static func schedule() {
-        for id in ["certificate", "kestrel"] {
+        // An app that has left the signer's list isn't warned about any more.
+        let old = UserDefaults.standard.stringArray(forKey: scheduledKey) ?? []
+        for id in Set(["certificate", "kestrel"] + old) {
             for day in days { KLocalAlerts.cancel(id: "sign.\(id).\(day)") }
         }
+        UserDefaults.standard.set(deadlines.map(\.id), forKey: scheduledKey)
         guard isOn else { return }
         for deadline in deadlines {
             for day in days {
@@ -51,6 +58,7 @@ enum KSignWarnings {
     /// since SideStore gives Kestrel OS a new date each time it refreshes.
     static func check() async {
         await KCertificateStore.shared.refresh()
+        SigningWidgetState.shared.reload()
         if await UNUserNotificationCenter.current().notificationSettings().authorizationStatus == .authorized { schedule() }
         guard isOn else { return }
         let today = Date.now.formatted(.iso8601.year().month().day())
