@@ -67,8 +67,10 @@ enum KTroubleSetup {
         // A hidden app's name is nobody's business either.
         for app in DataManager.shared.model.hiddenApps { names += [app.displayName, app.bundleIdentifier] }
         // Words that aren't anyone's name and that the message needs.
-        let common = ["kestrel", "ipad", "iphone", "apple", "development", "team", "personal", "certificate"]
-        return names.filter { name in !common.contains { name.lowercased().contains($0) } }
+        let common: Set<String> = ["kestrel", "os", "ipad", "iphone", "pro", "air", "mini", "apple", "ios", "development", "developer", "distribution", "team", "personal", "certificate"]
+        return names.filter { name in
+            name.lowercased().split { !$0.isLetter }.contains { !common.contains(String($0)) }
+        }
     }
 }
 
