@@ -57,6 +57,8 @@ fi
 [ "$status" = 0 ] || exit "$status"
 
 out="$top/out/Debug-iphoneos/Madeira.app"
+mkdir -p "$out/first-program"
+cp "$top"/wine-parts/first-*.exe "$own/Test/first.c" "$out/first-program/"
 rm -rf "$out/PlugIns" "$out/Extensions" "$out/Frameworks/StikJIT.framework"
 # Debug information in the Windows files is not needed on the iPad.
 strip="$(brew --prefix llvm@20)/bin/llvm-strip"

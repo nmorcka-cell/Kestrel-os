@@ -45,6 +45,20 @@ enum Casement {
             if !fm.fileExists(atPath: url.path) { try? fm.createDirectory(at: url, withIntermediateDirectories: true) }
         }
         writeHelp()
+        addFirstProgram()
+    }
+
+    /// A small program to try first, put in C:\\Installers once.
+    private static func addFirstProgram() {
+        let key = "casement-first-program"
+        guard !UserDefaults.standard.bool(forKey: key),
+              let source = Bundle.main.resourceURL?.appendingPathComponent("first-program", isDirectory: true),
+              FileManager.default.fileExists(atPath: source.path) else { return }
+        let target = installers.appendingPathComponent("First program", isDirectory: true)
+        if !FileManager.default.fileExists(atPath: target.path) {
+            guard (try? FileManager.default.copyItem(at: source, to: target)) != nil else { return }
+        }
+        UserDefaults.standard.set(true, forKey: key)
     }
 
     /// C:\Some\Path for a file on the drive, or nil when it is not on it.

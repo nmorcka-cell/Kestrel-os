@@ -20,4 +20,8 @@ export PATH="$top/bin:$PATH"
 mkdir -p "$top/wine-parts"
 cp "$m"/app/Madeira/lib{wineserver,ntdll_unix,win32u_unix,gmp,nettle,hogweed,gnutls,avformat,avcodec,swresample,avutil}.a "$top/wine-parts/"
 cp "$m/wine/nls/icudtl.dat" "$top/wine-parts/"
+# Casement's own first program, 64-bit and 32-bit.
+cc="$m/toolchains/llvm-mingw-20260421-ucrt-macos-universal/bin"
+"$cc/x86_64-w64-mingw32-clang" -O2 -s -o "$top/wine-parts/first-64bit.exe" "$top/WindowsEngine/Test/first.c" -lgdi32 -luser32
+"$cc/i686-w64-mingw32-clang" -O2 -s -o "$top/wine-parts/first-32bit.exe" "$top/WindowsEngine/Test/first.c" -lgdi32 -luser32
 ls -l "$top/wine-parts"

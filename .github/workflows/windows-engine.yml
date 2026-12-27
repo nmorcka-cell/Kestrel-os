@@ -83,7 +83,7 @@ jobs:
           path: wine-parts
       - if: steps.cache.outputs.cache-hit != 'true'
         run: |
-          bash WindowsEngine/build/get-madeira.sh wine
+          bash WindowsEngine/build/get-madeira.sh wine dxmt
           bash WindowsEngine/build/build-wine-parts.sh
       - if: failure()
         run: find madeira/build -name '*.err' -size +0 -o -name 'err-*.txt' -size +0 | head -5 | while read -r f; do echo "== $f"; head -30 "$f"; done
