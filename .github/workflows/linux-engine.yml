@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        alpine: [ '3.19', '3.22', '3.23' ]
+        alpine: [ '3.23' ]
     steps:
       - uses: actions/checkout@v6
       - run: |
@@ -54,7 +54,5 @@ jobs:
           for p in macosx iphoneos iphonesimulator; do echo "== $p"; Linux/build.sh $p out-$p > $p.log 2>&1 || { tail -60 $p.log; exit 1; }; tail -20 $p.log; done
       - name: Test on this Mac
         run: |
-          B="https://dl-cdn.alpinelinux.org/alpine/v3.22/releases/x86"
-          F="$(curl -sSf "$B/latest-releases.yaml" | grep -o 'alpine-minirootfs-.*tar.gz' | head -1)"
-          curl -sSfL "$B/$F" -o rootfs.tar.gz
-          perl -e 'alarm 1800; exec @ARGV' ./out-macosx/kltest rootfs.tar.gz /tmp/klt --network
+          Linux/rootfs.sh rootfs.tar.gz
+          perl -e 'alarm 2400; exec @ARGV' ./out-macosx/kltest rootfs.tar.gz /tmp/klt --network

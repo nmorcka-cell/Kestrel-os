@@ -461,7 +461,7 @@ struct KTerminalAboutPage: View {
             Section {
                 line("xmark.circle.fill", .red, "Change iPadOS, its Lock Screen or its passcode. It isn't a jailbreak, and no app can do one here.")
                 line("xmark.circle.fill", .red, "See other apps' files, or your iPad outside Kestrel OS. Being root only counts inside Linux.")
-                line("xmark.circle.fill", .red, "Run Node.js, Java or other programs that write machine code as they go. The emulator doesn't support them.")
+                line("questionmark.circle.fill", .orange, "Run every program. A few, like Java and other programs that write machine code as they go, may crash on the emulator.")
                 line("xmark.circle.fill", .red, "Run iPad, Mac or Windows programs, or 64-bit Linux ones.")
                 line("xmark.circle.fill", .red, "Keep going while the iPad is locked, another app is in front, or you open an app from Kestrel's Home Screen.")
             } header: { Text("It can't") }

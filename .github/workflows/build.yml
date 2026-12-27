@@ -59,6 +59,23 @@ jobs:
             test "$want" = "$got" || { echo "Checksum mismatch for $f"; exit 1; }
           done
 
+      # The Linux engine behind Terminal (Linux/). It only depends on Linux/, so
+      # it is kept between builds.
+      - name: Keep the Linux engine
+        id: linux
+        uses: actions/cache@v5
+        with:
+          path: Linux/out
+          key: linux-engine-${{ hashFiles('Linux/**') }}
+
+      - name: Build the Linux engine
+        if: steps.linux.outputs.cache-hit != 'true'
+        run: |
+          brew install --quiet llvm lld meson ninja 2>&1 | tail -n 3
+          Linux/build.sh iphoneos Linux/out > linux.log 2>&1 || { tail -n 60 linux.log; exit 1; }
+          Linux/rootfs.sh Linux/out/KestrelLinux.framework/alpine.tar.gz
+          ls -l Linux/out/KestrelLinux.framework
+
       - name: Archive
         run: |
           set -o pipefail
@@ -117,6 +134,8 @@ jobs:
           echo "3c92a0f72cd5782ad6969d4be83c12ebfd808b139236b87730268bc8e9d9da31  $ENGINE/SideStore" | shasum -a 256 -c -
           cp -R "$ENGINE" Payload/LiveContainer.app/Frameworks/
           chmod 755 Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
+          # Terminal's Linux: iSH's engine and Alpine's own root filesystem.
+          cp -R Linux/out/KestrelLinux.framework Payload/LiveContainer.app/Frameworks/
           zip -qr "$IPA" Payload -x "._*" -x ".DS_Store" -x "__MACOSX"
           ls -lh "$IPA"
 
@@ -125,11 +144,13 @@ jobs:
           unzip -l "$IPA" > layout.txt
           grep -E "Payload/LiveContainer.app/(Info.plist|LiveContainer)$" layout.txt
           grep -q "Frameworks/LiveContainerSwiftUI.framework/LiveContainerSwiftUI$" layout.txt
-          test "$(grep -c 'LiveContainerSwiftUI.framework/KArt-' layout.txt)" -eq 56
+          test "$(grep -c 'LiveContainerSwiftUI.framework/KArt-' layout.txt)" -eq 66
           ! grep -q "\.appex/" layout.txt
           grep -q "Frameworks/SideStoreApp.framework/SideStore$" layout.txt
           grep -q "Frameworks/SideStoreSupport.framework/SideStoreSupport$" layout.txt
           ! grep -q "SideStoreTranslator" layout.txt
+          grep -q "Frameworks/KestrelLinux.framework/KestrelLinux$" layout.txt
+          grep -q "Frameworks/KestrelLinux.framework/alpine.tar.gz$" layout.txt
           # The engine's feed must not offer another app as an update.
           test "$(python3 -c 'import json;print(json.load(open("docs/signer-source.json"))["apps"][0]["versions"][0]["version"])')" = "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/LiveContainer.app/Info.plist)"
           /usr/libexec/PlistBuddy -c "Print :KestrelVersion" -c "Print :KestrelBuild" Payload/LiveContainer.app/Info.plist

@@ -1,5 +1,5 @@
 # What the Linux engine is built from. build.sh and rootfs.sh check these.
 ish_repo https://github.com/ish-app/ish
 ish_commit 35bf43d137364ebbbc155be7d1d7aa980b49333d
-alpine_url https://dl-cdn.alpinelinux.org/alpine/v3.22/releases/x86/alpine-minirootfs-3.22.2-x86.tar.gz
-alpine_sha256 unknown
+alpine_url https://dl-cdn.alpinelinux.org/alpine/v3.23/releases/x86/alpine-minirootfs-3.23.8-x86.tar.gz
+alpine_sha256 2e8ba8a8801fb74cd0d32ab8ba8bae3f6ba9f271ed6a086f5ce4cb0226ee4ed4

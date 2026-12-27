@@ -133,9 +133,13 @@ int main(int argc, char **argv) {
         run("python", "python3 -c 'import sys,json,ssl,sqlite3; print(sum(range(100)), sys.version_info[0])'", "4950 3", 120);
         run("https", "curl -sSI https://alpinelinux.org | head -n 1", "200", 60);
         run("git", "git --version && ssh -V", "git version", 60);
-        run("web server", "cd /mnt/kestrel; python3 -m http.server 8123 & sleep 6; curl -s http://127.0.0.1:8123/a.txt; kill $!", "hello", 60);
+        run("web server", "cd /mnt/kestrel; python3 -m http.server 8123 >/dev/null 2>&1 & for i in 1 2 3 4 5 6 7 8 9; do sleep 3; curl -s http://127.0.0.1:8123/a.txt && break; done; kill $!", "hello", 60);
         run("compiler", "apk add --no-progress build-base >/dev/null && printf '#include <stdio.h>\\nint main(){puts(\"compiled\");}' > /tmp/a.c && gcc -o /tmp/a /tmp/a.c && /tmp/a", "compiled", 900);
         run("node", "apk add --no-progress nodejs >/dev/null && node -e 'console.log(6*7)'", "42", 600);
+        run("node again", "for i in 1 2 3 4 5; do node -e 'let a=[];for(let i=0;i<20000;i++)a.push(i*i);console.log(a.length)' || exit 1; done", "20000", 600);
+        run("ruby, lua, perl", "apk add --no-progress ruby lua5.4 perl >/dev/null && ruby -e 'puts 6*7' && lua5.4 -e 'print(6*7)' && perl -e 'print 6*7'", "42", 600);
+        run("editors", "apk add --no-progress vim tmux htop mc jq sqlite 7zip bash >/dev/null && vim --version | head -n 1 && echo '{\"a\":5}' | jq .a && sqlite3 :memory: 'select 41+1' && bash -c 'echo ${BASH_VERSION%%.*}'", "42", 600);
+        run("pip", "apk add --no-progress py3-pip >/dev/null && python3 -m venv /tmp/v && /tmp/v/bin/pip install -q cowsay && /tmp/v/bin/python -c 'import cowsay; cowsay.cow(\"hi\")'", "hi", 900);
     }
     printf(failures ? "%d FAILED\n" : "ALL PASSED\n", failures);
     return failures != 0;

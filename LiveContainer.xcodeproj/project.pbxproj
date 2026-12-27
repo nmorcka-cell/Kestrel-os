@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		4B53545400000000000000A3 /* SwiftTerm in Frameworks */ = {isa = PBXBuildFile; productRef = 4B53545400000000000000A2 /* SwiftTerm */; };
 		2C51010D2E2C7913001B3B4C /* StikJIT.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = 2C51010F2E2C7913001B3B4C /* StikJIT.xcframework */; };
 		2C51010E2E2C7913001B3B4C /* StikJIT.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 2C51010F2E2C7913001B3B4C /* StikJIT.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		2C5101102E2C7913001B3B4C /* ZCJIT.framework in Copy ZCJIT Seed */ = {isa = PBXBuildFile; fileRef = 2C5101022E2C7913001B3B4C /* ZCJIT.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
@@ -411,6 +412,7 @@
 				E1946AD83041BFF8005CBEDD /* IOKit.framework in Frameworks */,
 				E16D95752E1CD2B90068EB63 /* LiveContainerShared.framework in Frameworks */,
 				174140D62D9C176F00F3F928 /* libarchive.tbd in Frameworks */,
+				4B53545400000000000000A3 /* SwiftTerm in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -640,6 +642,7 @@
 			);
 			name = LiveContainerSwiftUI;
 			packageProductDependencies = (
+				4B53545400000000000000A2 /* SwiftTerm */,
 			);
 			productName = LiveContainerSwiftUI;
 			productReference = 17413FB52D9C0BAE00F3F928 /* LiveContainerSwiftUI.framework */;
@@ -936,6 +939,7 @@
 			);
 			mainGroup = 17DCE9942C7067EC00731D42;
 			packageReferences = (
+				4B53545400000000000000A1 /* XCRemoteSwiftPackageReference "SwiftTerm" */,
 			);
 			preferredProjectObjectVersion = 56;
 			productRefGroup = 17DCE99E2C7067EC00731D42 /* Products */;
@@ -2233,6 +2237,25 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		4B53545400000000000000A1 /* XCRemoteSwiftPackageReference "SwiftTerm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/migueldeicaza/SwiftTerm";
+			requirement = {
+				kind = exactVersion;
+				version = 1.99.6;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		4B53545400000000000000A2 /* SwiftTerm */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4B53545400000000000000A1 /* XCRemoteSwiftPackageReference "SwiftTerm" */;
+			productName = SwiftTerm;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = 17DCE9952C7067EC00731D42 /* Project object */;
 }

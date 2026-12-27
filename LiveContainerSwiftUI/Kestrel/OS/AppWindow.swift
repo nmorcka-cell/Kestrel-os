@@ -48,6 +48,11 @@ extension AppID {
         case .library: EmptyView()
         case .sign: KSignApp()
         case .arcade: KArcadeApp()
+        case .terminal: KTerminalApp()
+        case .code: KCodeApp()
+        case .drop: KDropApp()
+        case .keys: KKeysApp()
+        case .pulse: KPulseApp()
         }
     }
 }
