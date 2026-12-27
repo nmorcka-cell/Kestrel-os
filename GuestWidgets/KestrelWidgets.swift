@@ -47,13 +47,24 @@ enum KWCatch {
     /// them behind the widget; outside it, SwiftUI leaves them out.
     static var backgrounds: [AnyView] = []
 
+    /// Tells the app's process that the widget's own code runs now, and its
+    /// bundle is the main one, or that it's over.
+    static var scope: ((Bool) -> Void)?
+
+    static func inside<T>(_ work: () -> T) -> T {
+        scope?(true)
+        defer { scope?(false) }
+        return work()
+    }
+
     static func add(_ widget: KWWidget) {
         if !widgets.contains(where: { $0.kind == widget.kind }) { widgets.append(widget) }
     }
 }
 
 /// Only waits so long for a provider, which may be asking the network.
-private func patient<T: Sendable>(_ seconds: Double, _ ask: @escaping (@escaping (T) -> Void) -> Void) async -> T? {
+@MainActor
+private func patient<T: Sendable>(_ seconds: Double, _ ask: @MainActor (@escaping (T) -> Void) -> Void) async -> T? {
     await withCheckedContinuation { continuation in
         let once = KWOnce { continuation.resume(returning: $0) }
         ask { once.finish($0) }
@@ -90,7 +101,7 @@ public func keepStatic<Content: View, Provider: TimelineProvider>(
 ) -> StaticConfiguration<Content> {
     KWCatch.add(KWWidget(kind: kind) { context in
         let timeline: KWBox<Timeline<Provider.Entry>>? = await patient(20) { finish in
-            provider.getTimeline(in: context) { finish(KWBox(value: $0)) }
+            KWCatch.inside { provider.getTimeline(in: context) { finish(KWBox(value: $0)) } }
         }
         return (timeline?.value.entries ?? []).map { entry in KWEntry(date: entry.date) { AnyView(content(entry)) } }
     })
@@ -104,7 +115,7 @@ public func keepIntent<Intent: INIntent, Content: View, Provider: IntentTimeline
 ) -> IntentConfiguration<Intent, Content> where Intent == Provider.Intent {
     KWCatch.add(KWWidget(kind: kind) { context in
         let timeline: KWBox<Timeline<Provider.Entry>>? = await patient(20) { finish in
-            provider.getTimeline(for: Intent(), in: context) { finish(KWBox(value: $0)) }
+            KWCatch.inside { provider.getTimeline(for: Intent(), in: context) { finish(KWBox(value: $0)) } }
         }
         return (timeline?.value.entries ?? []).map { entry in KWEntry(date: entry.date) { AnyView(content(entry)) } }
     })
@@ -294,7 +305,7 @@ enum KWJob {
         for type in types(in: header) {
             guard let widget = type as? any Widget.Type else { continue }
             log("widget type \(type)")
-            touch(widget)
+            KWCatch.inside { touch(widget) }
         }
         log("\(KWCatch.widgets.count) widgets")
         var list: [[String: Any]] = []
@@ -314,7 +325,7 @@ enum KWJob {
                 let first = entries.lastIndex { $0.date <= now } ?? 0
                 for (index, entry) in entries.dropFirst(first).prefix(12).enumerated() where entry.date.timeIntervalSince(now) < 86400 {
                     for isDark in [false, true] {
-                        guard let png = draw(entry, family: family, size: size, isDark: isDark) else { continue }
+                        guard let png = KWCatch.inside({ draw(entry, family: family, size: size, isDark: isDark) }) else { continue }
                         let name = "\(number)-\(mark)-\(index)\(isDark ? "-dark" : "").png"
                         try? png.write(to: folder.appendingPathComponent(name), options: .atomic)
                         if !isDark { pictures[mark, default: []].append(["date": entry.date.timeIntervalSince1970, "file": name]) }
@@ -336,10 +347,12 @@ enum KWJob {
 /// main thread; `done` gets how many widgets there were.
 @_cdecl("kestrel_widgets_draw")
 public func kestrelWidgetsDraw(_ header: UnsafeRawPointer, _ folder: UnsafePointer<CChar>, _ log: (@convention(c) (UnsafePointer<CChar>) -> Void)?,
-                               _ done: (@convention(c) (Int32) -> Void)?) {
+                               _ scope: (@convention(c) (Bool) -> Void)?, _ done: (@convention(c) (Int32) -> Void)?) {
     let folder = URL(fileURLWithPath: String(cString: folder), isDirectory: true)
     let header = KWBox(value: header)
     Task { @MainActor in
+        KWCatch.widgets = []
+        KWCatch.scope = { scope?($0) }
         let count = await KWJob.run(header: header.value, folder: folder) { text in text.withCString { log?($0) } }
         done?(Int32(count))
     }
