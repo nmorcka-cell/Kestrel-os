@@ -1,7 +1,7 @@
 # Kestrel OS handover (for an AI agent picking up this repo)
 
-Last updated: 2026-12-27, at Kestrel OS 5.2. Written by the Claude
-sessions that built 4.0 to 5.2, for the next agent. Read this file, then
+Last updated: 2026-12-27, at Kestrel OS 5.3. Written by the Claude
+sessions that built 4.0 to 5.3, for the next agent. Read this file, then
 [`docs/CHANGELOG.md`](CHANGELOG.md) and [`docs/iOS26-FEATURES.md`](iOS26-FEATURES.md).
 
 ## What this is
@@ -81,7 +81,7 @@ like iOS 26.
     a navigation stack or the backdrop is hidden; sheets use `.scrollContentBackground(.visible)`.
     The `ui-preview` branch has a workflow that builds the apps for the simulator and pushes
     screenshots to `ui-shots`.
-  - `Fix/`: the Troubleshooter (5.2). See "The Troubleshooter" below.
+  - `Fix/`: the Troubleshooter (5.3). See "The Troubleshooter" below.
   - `Colors/`: `KPalette` holds every color people can change and `KPaletteStore` keeps it. Read
     app colors through `palette.colors(for:)` and `palette.tint(for:in:)`, not `app.colors`.
   - `Arcade/`: the games. Their rules are plain Swift without SwiftUI, like `KRGB`, `KPalette`
@@ -112,9 +112,9 @@ like iOS 26.
 - Settings are mostly `UserDefaults` keys with prefixes `os.`, `tinker.`, `studio.`,
   `display.`, `tool.`, `app.`, `kestrel.`, `store.`. Tinker's backup/restore exports these.
 
-## Main features as of 5.2
+## Main features as of 5.3
 
-391 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
+396 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
 
 - Kestrel desktop on zContainer's Home Screen: folders, jiggle editing, dock, App Library,
   Kestrel widgets and a custom widget maker, page-turn effects (10, Cylinder-style).
@@ -171,12 +171,19 @@ like iOS 26.
   `SideStoreHooks.m`). The engine works out the host app's ID and app groups from the signed copy, so
   it would register `app.reiko.zcontainer.<team>` and `group.app.reiko.zeus.<team>.<team>`, then show
   a new date for an app it never refreshed. Kestrel OS is refreshed by whatever installed it.
+- Entitlements (5.2, `Sign/KEntitlements.swift`): the engine signs with what is in both Apple's profile
+  and the main program's own signature, so a choice only counts when it's in the signature before the
+  engine sees the file. `KSigner.handOver` writes a changed copy with an ad-hoc signature
+  (`LCUtils.adhocSignProgram`). Free teams get App groups and Inter-App Audio (`freeFeatures` in
+  SideSign's Feature.swift); Apple's own table of who gets what is at
+  developer.apple.com/help/account/reference/supported-capabilities-ios. Many paid feature names in
+  SideSign look like guesses, so the page promises only Game Center and push there.
 - `docs/signer-source.json` points at a release file. Update its download link with each release.
 - The 1 App ID version has no `LiveProcess`, so the signer can't refresh in the background, and
   built-in JIT can't run either (`ZCJITSpawner` needs the same extension).
 - Never test with a real Apple Account, and never ask the owner for the password or a code.
 
-## The Troubleshooter (5.2)
+## The Troubleshooter (5.3)
 
 **Report every error a person can see.** One call, from any thread:
 
@@ -225,7 +232,7 @@ Hidden apps are never named. Nothing is sent: only Copy and Share.
   show its own versions.
 - SourceBox itself stays in Chinese: its source is not public and has no license, so it was
   not modified.
-- Nothing in 4.0 to 5.2 has been tested on a real device by the agents; only CI builds pass.
+- Nothing in 4.0 to 5.3 has been tested on a real device by the agents; only CI builds pass.
   The owner tests on his iPad and reports bugs.
 
 ## Credits and license (keep these)
