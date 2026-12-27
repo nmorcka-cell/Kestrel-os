@@ -2,6 +2,7 @@
 #import "LCSharedUtils.h"
 #import "LCZeusCertificate.h"
 #import "FoundationPrivate.h"
+#import "KSRun.h"
 #import "UIKitPrivate.h"
 #import "utils.h"
 #import <objc/message.h>
@@ -524,6 +525,7 @@ static void ZCRemovePreLaunchCover(void) {
     // first completion, so the second launch stays
     // pending and FrontBoard relaunches the host.
     ZCClassicLaunchLog(@"relaunchHostProcess");
+    KSRunLeaving();
     [NSUserDefaults.standardUserDefaults removeObjectForKey:@"selected"];
     [NSUserDefaults.standardUserDefaults synchronize];
     _LSOpenConfiguration *configuration = [[PrivClass(_LSOpenConfiguration) alloc] init];
@@ -565,6 +567,7 @@ static void ZCRemovePreLaunchCover(void) {
     }
     ZCClassicLaunchLog([NSString stringWithFormat:@"launchToGuestAppWithClassicMode mode=%lu caller=%s",
         (unsigned long)classicMode, callerName]);
+    KSRunLeaving();
     // SideStore launches without the first-frame cover
     // (2.0.0.17): window mode needs none, and the classic
     // fallback hands over plainly.

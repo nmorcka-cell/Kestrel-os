@@ -418,6 +418,7 @@ final class OSState: ObservableObject {
             launchAnchor = .center
         }
         KRecents.shared.note(app)
+        KSRun.noteDoing("Using \(app.name) in Kestrel OS")
         withAnimation(appSpring) {
             closeOverlays()
             // Reuse the app's window unless a new one was asked for.
@@ -505,6 +506,7 @@ final class OSState: ObservableObject {
 
     /// Swipe up from the bottom: windows step aside so you see the home screen.
     func goHome() {
+        KSRun.noteDoing("On Kestrel OS's Home Screen")
         withAnimation(appSpring) {
             closeOverlays()
             if usesWindows {

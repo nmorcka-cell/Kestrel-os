@@ -82,6 +82,7 @@ struct KIPAManager: View {
             }
         }
         .sheet(item: $detail) { KIPADetail(ipa: $0, showHomeScreen: showHomeScreen) }
+        .reportsTrouble(.install, code: "IPA-IMPORT", problems.isEmpty ? nil : problems.joined(separator: "\n"), doing: "Adding .ipa files to Kestrel Sign")
         .alert("Some files need a look", isPresented: Binding(get: { !problems.isEmpty }, set: { if !$0 { problems = [] } })) {
             Button("OK", role: .cancel) {}
         } message: {

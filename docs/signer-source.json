@@ -17,14 +17,14 @@
       "versionDate": "2026-12-27",
       "versionDescription": "Get new versions in Settings > Software Update.",
       "size": 80000000,
-      "downloadURL": "https://github.com/nmorcka-cell/Kestrel-os/releases/download/build-59/KestrelOs.5.2.ipa",
+      "downloadURL": "https://github.com/nmorcka-cell/Kestrel-os/releases/download/build-61/KestrelOs.5.4.ipa",
       "versions": [
         {
           "version": "2.0.0.123",
           "date": "2026-12-27",
           "localizedDescription": "Get new versions in Settings > Software Update.",
           "size": 80000000,
-          "downloadURL": "https://github.com/nmorcka-cell/Kestrel-os/releases/download/build-59/KestrelOs.5.2.ipa",
+          "downloadURL": "https://github.com/nmorcka-cell/Kestrel-os/releases/download/build-61/KestrelOs.5.4.ipa",
           "minOSVersion": "26.0"
         }
       ],

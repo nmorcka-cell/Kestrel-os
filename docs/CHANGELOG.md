@@ -2,7 +2,7 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
-## 5.3
+## 5.4
 
 Terminals and Linux
 
@@ -61,6 +61,23 @@ New apps and tools
 44. Files: open a folder in Terminal, and text and code in Codepad.
 
 Also changed, not counted: all of Kestrel's app icons are redrawn, and there are five for new apps. The home screen no longer has zContainer's newer push-in effect, particle animations or update banner.
+
+## 5.3
+
+1. Settings > Troubleshooter: failed installs, signing errors, app crashes and other problems in one list, for 30 days.
+2. A plain explanation, the likely cause and steps to try for more than 40 kinds of errors. When Kestrel OS doesn't know the cause, it says so.
+3. Crashes are noticed: after an app or Kestrel OS closes by itself, the next start says which one it was and how it ended.
+4. A notification after a crash that opens the explanation.
+5. Fix buttons: sign the app again, open it again, ask for JIT, or go to the right screen.
+6. Turn off one app's tweaks from a problem, and turn them on again later.
+7. A checkup of the certificate, Kestrel OS's own signature, storage, internet and JIT.
+8. Copy for AI: a ready message for your AI chatbot with the exact error, the versions, your setup and a clear question. You see it and can change it first.
+9. Passwords, codes, email addresses, device numbers, certificate names and your own file names are taken out of the message and the log.
+10. Describe a Problem, for things that don't work but show no error.
+11. A longer log file to share.
+12. Get Help in error alerts.
+
+Also: it works in safe mode, from Settings there. Crash reports from iPadOS are added when iPadOS hands them over.
 
 ## 5.2
 

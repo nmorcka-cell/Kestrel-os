@@ -22,12 +22,22 @@ struct AppLaunchPresentations: ViewModifier {
         @Bindable var jitPrompt = coordinator.jitPrompt
 
         content
+            .onChange(of: coordinator.errorMessage) { _, message in
+                if let message { coordinator.reportTrouble(message) }
+            }
+            .onChange(of: coordinator.jitAttachFailure?.reason) { _, reason in
+                if let reason, let app = coordinator.jitAttachFailure?.app {
+                    let name = app.uiIsHidden ? nil : app.displayName
+                    KTrouble.report(.jit, code: "JIT-ATTACH", message: reason, app: name, bundleID: name == nil ? nil : app.bundleIdentifier, doing: "Opening \(name ?? "a hidden app") with JIT")
+                }
+            }
             .alert(
                 "lc.common.error".loc,
                 isPresented: Binding<Bool>.isPresented(for: $coordinator.errorMessage),
                 presenting: coordinator.errorMessage
             ) { message in
                 Button("lc.common.ok".loc) { }
+                KTroubleAlertButton(message: message)
                 Button("lc.common.copy".loc) {
                     UIPasteboard.general.string = message
                 }
@@ -42,6 +52,7 @@ struct AppLaunchPresentations: ViewModifier {
                 Button("zc.jit.retryOpen".loc) {
                     coordinator.retryJITAttachFailure()
                 }
+                KTroubleAlertButton(message: coordinator.jitAttachFailure?.reason)
                 Button("lc.common.ok".loc, role: .cancel) { }
             } message: { failure in
                 Text(failure.reason)

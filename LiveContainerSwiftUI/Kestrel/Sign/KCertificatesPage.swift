@@ -91,6 +91,7 @@ struct KCertificatesPage: View {
         .sheet(isPresented: $makingBackup) {
             KBackupPasswordSheet(title: "Back Up Certificates", isNew: true) { try await KCertificateBackup.make(password: $0) }
         }
+        .reportsTrouble(.signing, code: "CERTIFICATE", problem, doing: "Managing certificates in Kestrel Sign")
         .alert("Kestrel Sign", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -284,6 +285,7 @@ struct KCertificateDetail: View {
             } message: {
                 Text(isActive ? "Kestrel can't sign apps until you use another certificate." : "Its private key is deleted from this device.")
             }
+            .reportsTrouble(.signing, code: "CERTIFICATE", problem, doing: "Adding a certificate in Kestrel Sign")
             .alert("Couldn't use this certificate", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {

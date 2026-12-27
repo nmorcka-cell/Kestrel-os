@@ -8,6 +8,7 @@
 #define LiveContainerSwiftUI_Bridging_Header_h_h
 #include "LCAppInfo.h"
 #include "Shortcuts/ShortcutOpen.h"
+#include "../LiveContainer/KSRun.h"
 #include "../LiveContainer/LCSharedUtils.h"
 #include "../LiveContainer/LCZeusCertificate.h"
 #include "../LiveContainer/ZCJITSpawner.h"

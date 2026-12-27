@@ -5525,7 +5525,12 @@ static void SSInstallAlternateIcons(void) {
 static char ZCCrashLogPathBuffer[1024];
 static NSUncaughtExceptionHandler *ZCPreviousExceptionHandler = NULL;
 
+// Kestrel OS: the record its Troubleshooter reads. Looked up ahead, because a
+// signal handler can't.
+static void (*KSNoteSignal)(int, siginfo_t *, void *) = NULL;
+
 static void ZCCrashSignalHandler(int signalNumber) {
+    if (KSNoteSignal) KSNoteSignal(signalNumber, NULL, NULL);
     // Open per crash: the batched logger unlinks ZCSS.log
     // past 256KB, which would strand a long-lived FD on a
     // deleted inode and lose the crash line (2.0.0.12 logs
@@ -5557,6 +5562,7 @@ static void ZCInstallCrashDiagnostics(void) {
         if (path.length) {
             strlcpy(ZCCrashLogPathBuffer, path.fileSystemRepresentation, sizeof(ZCCrashLogPathBuffer));
         }
+        KSNoteSignal = dlsym(RTLD_DEFAULT, "KSRunRecordSignal");
         ZCPreviousExceptionHandler = NSGetUncaughtExceptionHandler();
         NSSetUncaughtExceptionHandler(ZCCrashExceptionHandler);
         // SIGTRAP covers Swift runtime traps (force-unwrap,

@@ -359,6 +359,7 @@ struct PerchPackageDetail: View {
             PerchInstallSheet(staged: staged)
                 .environmentObject(store)
         }
+        .reportsTrouble(.tweak, code: "TWEAK-GET", problem, doing: "Getting the tweak \(package.name) in Perch")
         .alert("Couldn't get this tweak", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -559,6 +560,7 @@ struct PerchInstallSheet: View {
             } message: {
                 Text((["Close and reopen the app to load \(staged.package.name)."] + (doneNotes ?? [])).joined(separator: "\n\n"))
             }
+            .reportsTrouble(.tweak, code: "TWEAK-INSTALL", problem, doing: "Installing the tweak \(staged.package.name) in Perch")
             .alert("Couldn't install", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -716,6 +718,7 @@ struct PerchSourcesView: View {
             } message: {
                 Text("Type the repo's address, the same one you'd add in Sileo or Cydia.")
             }
+            .reportsTrouble(.tweak, code: "TWEAK-SOURCE", problem, doing: "Adding a source in Perch")
             .alert("Source", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -831,6 +834,7 @@ struct PerchInstalledView: View {
                 message = (["Updated. Close and reopen your apps to load the new version."] + notes).joined(separator: "\n\n")
             } catch {
                 message = error.localizedDescription
+                KTrouble.report(.tweak, code: "TWEAK-UPDATE", message: error.localizedDescription, doing: "Updating the tweak \(id) in Perch")
             }
             busy = nil
         }
@@ -892,6 +896,7 @@ struct PerchLocalInstallButton: View {
             PerchInstallSheet(staged: staged)
                 .environmentObject(store)
         }
+        .reportsTrouble(.tweak, code: "TWEAK-FILE", problem, doing: "Adding a tweak from Files")
         .alert("Couldn't use that file", isPresented: Binding(get: { problem != nil }, set: { if !$0 { problem = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {

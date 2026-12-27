@@ -166,7 +166,7 @@ final class KUpdater: ObservableObject {
     /// The .ipa's short-lived download link, which works without the token.
     private func signedLink() async throws -> URL? {
         guard let asset = release?.assets.first(where: { $0.name.lowercased().hasSuffix(".ipa") }) else {
-            status = "This release has no .ipa file."
+            fail("UPDATE-NO-FILE", "This release has no .ipa file.")
             return nil
         }
         var address = asset.url
@@ -179,15 +179,22 @@ final class KUpdater: ObservableObject {
             guard let http = response as? HTTPURLResponse else { return nil }
             guard (300..<400).contains(http.statusCode), let location = http.value(forHTTPHeaderField: "Location"),
                   let target = URL(string: location), target.scheme == "https" else {
-                status = explain(http.statusCode)
+                fail("UPDATE-LINK", "\(explain(http.statusCode)) (error \(http.statusCode))")
                 return nil
             }
             // GitHub's API can point to itself first, after a repository is renamed.
             if target.host() != "api.github.com" { return target }
             address = location
         }
-        status = "GitHub didn't give a download link."
+        fail("UPDATE-LINK", "GitHub didn't give a download link.")
         return nil
+    }
+
+    /// Shows an error and tells the Troubleshooter. Checks that run by
+    /// themselves don't use it.
+    private func fail(_ code: String, _ text: String) {
+        status = text
+        KTrouble.report(.update, code: code, message: text, doing: "Updating Kestrel OS in Software Update")
     }
 
     /// Opens SideStore with the update. It installs over this copy.
@@ -205,10 +212,10 @@ final class KUpdater: ObservableObject {
                 triedBuild = build
                 status = "SideStore has the update. Tap Install there."
             } else {
-                status = "SideStore didn't open. Tap Download the File, then open it with SideStore."
+                fail("UPDATE-SIDESTORE", "SideStore didn't open. Tap Download the File, then open it with SideStore.")
             }
         } catch {
-            status = "Couldn't get the update: \(error.localizedDescription)"
+            fail("UPDATE-LINK", "Couldn't get the update: \(error.localizedDescription)")
         }
     }
 
@@ -220,7 +227,7 @@ final class KUpdater: ObservableObject {
             guard let link = try await signedLink() else { return }
             let (temp, response) = try await URLSession.shared.download(from: link)
             let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-            guard code == 200 else { status = explain(code); return }
+            guard code == 200 else { fail("UPDATE-DOWNLOAD", "\(explain(code)) (error \(code))"); return }
             let folder = URL.documentsDirectory.appending(path: "Kestrel/Files/Updates", directoryHint: .isDirectory)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
             let target = folder.appending(path: "KestrelOs-\(release?.tag_name ?? "update").ipa")
@@ -229,7 +236,7 @@ final class KUpdater: ObservableObject {
             downloaded = target
             status = "Downloaded. Tap Open with SideStore, then pick SideStore."
         } catch {
-            status = "Download failed: \(error.localizedDescription)"
+            fail("UPDATE-DOWNLOAD", "Download failed: \(error.localizedDescription)")
         }
     }
 

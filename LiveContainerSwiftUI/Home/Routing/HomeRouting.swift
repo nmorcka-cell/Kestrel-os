@@ -34,17 +34,26 @@ struct HomeRouting: ViewModifier {
                 presenting: router.launchProblem
             ) { problem in
                 Button("lc.common.ok".loc) { }
+                KTroubleAlertButton(message: problem)
                 Button("lc.common.copy".loc) {
                     UIPasteboard.general.string = problem
                 }
             } message: { problem in
                 Text(problem)
             }
+            .onChange(of: router.launchProblem) { _, problem in
+                if let problem { KTrouble.report(KProblemArea.guess(problem), code: "LAUNCH-CHECK", message: problem) }
+            }
+            .onChange(of: router.isShowingCrashReport) { _, isShowing in
+                if isShowing { KTrouble.reportLaunch(router.crashReport) }
+            }
             .certificateImportPresentation(router)
             .sheet(isPresented: $router.isShowingCrashReport) {
                 LaunchErrorReportView(report: router.crashReport)
             }
             .task {
+                // Kestrel OS: before the launch checks, which clear the last error.
+                if #available(iOS 26.0, *) { KProblemStore.shared.start() }
                 await router.start(in: sceneDelegate.window?.windowScene)
                 // Kestrel OS: after a store inside Kestrel relaunches it, the
                 // window starts already active, so the phase change below

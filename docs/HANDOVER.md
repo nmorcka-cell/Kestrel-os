@@ -1,7 +1,7 @@
 # Kestrel OS handover (for an AI agent picking up this repo)
 
-Last updated: 2026-12-27, at Kestrel OS 5.2. Written by the Claude
-sessions that built 4.0 to 5.1, for the next agent. Read this file, then
+Last updated: 2026-12-27, at Kestrel OS 5.4. Written by the Claude
+sessions that built 4.0 to 5.4, for the next agent. Read this file, then
 [`docs/CHANGELOG.md`](CHANGELOG.md) and [`docs/iOS26-FEATURES.md`](iOS26-FEATURES.md).
 
 ## What this is
@@ -81,6 +81,7 @@ like iOS 26.
     a navigation stack or the backdrop is hidden; sheets use `.scrollContentBackground(.visible)`.
     The `ui-preview` branch has a workflow that builds the apps for the simulator and pushes
     screenshots to `ui-shots`.
+  - `Fix/`: the Troubleshooter (5.3). See "The Troubleshooter" below.
   - `Colors/`: `KPalette` holds every color people can change and `KPaletteStore` keeps it. Read
     app colors through `palette.colors(for:)` and `palette.tint(for:in:)`, not `app.colors`.
   - `Arcade/`: the games. Their rules are plain Swift without SwiftUI, like `KRGB`, `KPalette`
@@ -89,13 +90,13 @@ like iOS 26.
     lists what the island can show, in order.
   - `Home/`: Kestrel items on zContainer's Home Screen (`KestrelHomeApps.swift` lists which
     Kestrel apps appear), custom widgets, page-turn effects.
-  - `Terminal/` (5.3): see "Terminal and Linux" below. `KTerminalScreen.swift` is the only file that
+  - `Terminal/` (5.4): see "Terminal and Linux" below. `KTerminalScreen.swift` is the only file that
     imports SwiftTerm (its `Color` clashes with SwiftUI's) and it isn't tied to Linux: give it `feed` and
     `onType` to use it for something else.
-  - `LockScreen/KLockCode.swift` (5.3): the passcode, doodle and pattern. `KDoodle.swift` compares
+  - `LockScreen/KLockCode.swift` (5.4): the passcode, doodle and pattern. `KDoodle.swift` compares
     drawings, `KPadStyle.swift` is the look, `KLockPad.swift` the screen, `KLockCodePage.swift` the settings.
-  - `HomeMenus/` (5.3): the three home menus. See "Home menus" below.
-  - `Extra/` (5.3): Codepad, Dropzone, Keyring, Pulse and archives.
+  - `HomeMenus/` (5.4): the three home menus. See "Home menus" below.
+  - `Extra/` (5.4): Codepad, Dropzone, Keyring, Pulse and archives.
   - `Perch/`: the Sileo-style tweak store and its Terminal.
 - To add a Kestrel app: add a case to `AppID` in `OSState.swift` and to each of its switches
   (name, symbol, colors, category), add it to `AppID.content` in `AppWindow.swift`, and to
@@ -118,9 +119,9 @@ like iOS 26.
 - Settings are mostly `UserDefaults` keys with prefixes `os.`, `tinker.`, `studio.`,
   `display.`, `tool.`, `app.`, `kestrel.`, `store.`. Tinker's backup/restore exports these.
 
-## Main features as of 5.2
+## Main features as of 5.4
 
-384 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
+440 features are numbered in `docs/CHANGELOG.md`, with no duplicates counted. Highlights:
 
 - Kestrel desktop on zContainer's Home Screen: folders, jiggle editing, dock, App Library,
   Kestrel widgets and a custom widget maker, page-turn effects (10, Cylinder-style).
@@ -189,7 +190,7 @@ like iOS 26.
   built-in JIT can't run either (`ZCJITSpawner` needs the same extension).
 - Never test with a real Apple Account, and never ask the owner for the password or a code.
 
-## Terminal and Linux (5.3)
+## Terminal and Linux (5.4)
 
 - iPadOS doesn't let an app start other programs, so there is no shell to open. The Terminal app runs
   Alpine Linux (32-bit x86) on iSH's emulator instead, in Kestrel's own process, without JIT.
@@ -205,7 +206,7 @@ like iOS 26.
   "child" is the app's own process number on purpose, see the comment in `new_forkpty`. It does nothing in
   apps that never ask. Off switch: Terminal > Settings (`KestrelGuestLinuxOff` in the shared defaults).
 
-## Home menus (5.3)
+## Home menus (5.4)
 
 - `os.homeMenu` is `zcontainer` (default), `kestrel` or `livecontainer`. `KHomeMenuHost` wraps the
   springboard in `Home/Screen/HomeScreenView.swift` and keeps it mounted under the other two, because the
@@ -218,12 +219,46 @@ like iOS 26.
 - `Views/AppList/LiveContainerList/` is LiveContainer's own app list, from the commit before zContainer
   removed it.
 
-## The lock (5.3)
+## The lock (5.4)
 
 - It locks Kestrel only. The secret is one Keychain item for this device: a PBKDF2 hash of the passcode, and
   the points of the doodle and pattern (a drawing is never the same twice, so it can't be a hash).
 - The passcode is needed before a doodle can be set, always works, and is the only way after 5 wrong tries.
   Don't add anything that reads, skips or guesses it.
+
+## The Troubleshooter (5.3)
+
+**Report every error a person can see.** One call, from any thread:
+
+```swift
+KTrouble.report(.terminal, code: "ALPINE-START", message: error.localizedDescription,
+                fix: "Restart the terminal.",          // only if you know better than the general rules
+                app: nil, doing: "Starting Alpine Linux", details: ["exit code 127"])
+someView.reportsTrouble(.widget, code: "WIDGET-LOAD", problem)   // for a view with `@State var problem: String?`
+```
+
+- `code` is short and never changes; the same code, message and app count as one problem. `message` is the exact
+  error. Put facts in `details`, never passwords or codes, even though they are filtered when copied.
+- From a running app's process, TweakLoader, the signer or a Wine process, the Swift side isn't loaded. Use
+  `[NSClassFromString(@"KSRun") reportProblem:@{@"area": @"windowsApp", @"code": @"WINE-START", @"message": text}]`
+  (keys in `KSRun.h`). Kestrel reads it when it next comes to the front.
+- Areas are in `KProblemArea` (`Kestrel/Fix/KProblem.swift`). `terminal`, `widget` and `windowsApp` are there for
+  the parts that are being built.
+- To explain an error, add a rule to `KProblemGuide.rules` and a line to `known` in `Scripts/troubleshooter/main.swift`.
+  Rules run in order, most exact first, on `message` and `details`, never on log lines. Leave `cause` nil when it isn't known.
+- `Scripts/troubleshooter/test.sh` tests the rules, the privacy filter and the message on Linux
+  (workflow "Test the Troubleshooter's rules", under a minute). `KProblem`, `KProblemGuide`, `KRedactor` and
+  `KChatbotMessage` must stay free of SwiftUI for that. Anything private that slips through gets a line in `hidden`.
+
+How it knows about crashes: `LiveContainer/KSRun.m` keeps one small file-backed record per process (what runs, whether it's
+on screen, the signal, the library that crashed). The next start reads it. A run counts as a problem only if it crashed or
+ended while on screen. **Before Kestrel ends its own process on purpose, call `KSRunLeaving()`**, or the next start calls
+it a crash; `relaunchHostProcess` and `launchToGuestAppWithClassicMode:` already do. An app that sets its own signal
+handlers replaces ours, and iPadOS can kill a process without a signal; then it says "closed suddenly" and that the cause
+isn't known. `MetricKit` adds iPadOS's own report if one comes.
+
+Fix buttons (`KFixAction`, `KFixRunner`) never delete or revoke anything, and ask first when they change an app.
+Hidden apps are never named. Nothing is sent: only Copy and Share.
 
 ## What cannot work inside an app (and was told to the owner)
 
@@ -242,7 +277,7 @@ like iOS 26.
   show its own versions.
 - SourceBox itself stays in Chinese: its source is not public and has no license, so it was
   not modified.
-- Nothing in 4.0 to 5.1 has been tested on a real device by the agents; only CI builds pass.
+- Nothing in 4.0 to 5.4 has been tested on a real device by the agents; only CI builds pass.
   The owner tests on his iPad and reports bugs.
 
 ## Credits and license (keep these)

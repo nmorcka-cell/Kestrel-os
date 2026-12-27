@@ -10,6 +10,8 @@ struct KNote: Identifiable, Codable, Equatable {
     var body: String
     var date = Date()
     var read = false
+    /// Where in the app a tap leads, like a page of Settings.
+    var payload: String?
 
     var appID: AppID? { AppID(rawValue: app) }
 }
@@ -48,8 +50,8 @@ final class KNotificationStore: ObservableObject {
 
     /// Posts a notification: it lands in Notification Center and, unless a
     /// Focus is on or banners are off, shows as a banner.
-    func post(_ app: AppID, title: String, body: String) {
-        let note = KNote(app: app.rawValue, title: title, body: body)
+    func post(_ app: AppID, title: String, body: String, payload: String? = nil) {
+        let note = KNote(app: app.rawValue, title: title, body: body, payload: payload)
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) {
             notes.insert(note, at: 0)
             notes = Array(notes.prefix(100))
@@ -146,7 +148,7 @@ struct KBannerView: View {
             .padding(.horizontal, 16)
             .onTapGesture {
                 KNotificationStore.shared.dismissBanner()
-                if let app = note.appID { OSState.shared.open(app) }
+                if let app = note.appID { OSState.shared.open(app, payload: note.payload) }
             }
             .gesture(DragGesture(minimumDistance: 10).onEnded { value in
                 if value.translation.height < -20 { KNotificationStore.shared.dismissBanner() }
@@ -214,7 +216,7 @@ struct KNoteCard: View {
             .onTapGesture {
                 if let app = note.appID {
                     OSState.shared.unlock()
-                    OSState.shared.open(app)
+                    OSState.shared.open(app, payload: note.payload)
                 }
             }
             .accessibilityAction(named: "Clear") { KNotificationStore.shared.remove(note) }

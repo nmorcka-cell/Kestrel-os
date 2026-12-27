@@ -125,16 +125,28 @@ Each entry: **what you see** → why it happened → fix → how to avoid it nex
     the host from its lists (KSEngineID). Avoid: for each action a bundled engine offers, trace which
     bundle ID and app groups it sends, before the release and not after. (Dec 27 2026)
 
-32. **Node crashes on iSH's emulator in hot loops, and with `--jitless` still sometimes as it ends** →
+32. **No free Apple silicon Mac for an hour or more** → the arm64 runners were full, so builds waited
+    or ended with "not acquired". Fix: check that code compiles on `macos-15-intel`, which starts much
+    sooner, on a throwaway branch that is never merged. Its Xcode is older (26.3) and stops on code that
+    `macos-26` accepts, and its simulator needs StikJIT left out (it has no simulator version),
+    `ENABLE_MODULE_VERIFIER=NO` and `xcconfigs/Simulator.xcconfig`. Avoid: releasing from it. Only
+    `macos-26` makes releases. (Dec 27 2026, runs 52145175902, 52146551223)
+
+33. **Ending Kestrel's process on purpose looks like a crash** → the Troubleshooter keeps a record of
+    each run and reports the ones that ended without saying goodbye. Fix: call `KSRunLeaving()`
+    before any `exit`, `abort` or `kill` that is meant. Avoid: adding a new way to restart or close
+    the process without it. (Dec 27 2026)
+
+34. **Node crashes on iSH's emulator in hot loops, and with `--jitless` still sometimes as it ends** →
     it writes machine code as it goes, which the emulator can't always follow. Fix: `NODE_OPTIONS=--jitless`
     in Linux/, QuickJS for running JavaScript, and say so in the app. Avoid: test a language with a loop that runs
     long enough to be compiled, not with `6*7`. (Dec 27 2026)
 
-33. **A test build waited over an hour for a free Mac, with an old commit** → GitHub ran out of macOS arm64
+35. **A test build waited over an hour for a free Mac, with an old commit** → GitHub ran out of macOS arm64
     machines while several branches were building. Fix: the checkout step takes the test branch's newest code
     when the build's turn comes, so push with `[skip ci]` and keep one run queued. Avoid: starting a new run for
     each push. tree-sitter-swift (`pip install tree-sitter tree-sitter-swift`) finds syntax errors here at once.
     (Dec 27 2026)
 
-34. **SwiftTerm's `Color` clashes with SwiftUI's** → import it in one file only and give that view closures.
+36. **SwiftTerm's `Color` clashes with SwiftUI's** → import it in one file only and give that view closures.
     (Dec 27 2026)

@@ -5,7 +5,7 @@
 > is, what can't work inside an app, and the credits that must stay. The full numbered
 > feature list is in [docs/CHANGELOG.md](docs/CHANGELOG.md).
 
-Current release: **Kestrel OS 5.2**, 384 features.
+Current release: **Kestrel OS 5.4**, 440 features.
 
 Kestrel OS is an iPad and iPhone app with its own original design that feels like
 iOS 26 and iPadOS 26: Liquid Glass, a lock screen, Notification Center, Control

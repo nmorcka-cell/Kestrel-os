@@ -35,6 +35,7 @@
 		E1292C092DCA43510065E12D /* Localization.m in Sources */ = {isa = PBXBuildFile; fileRef = 172CA8592D9D721700CF6989 /* Localization.m */; };
 		E1292C0A2DCA43540065E12D /* utils.m in Sources */ = {isa = PBXBuildFile; fileRef = 172CA85E2D9D721700CF6989 /* utils.m */; };
 		4B5E57E100000000000000A3 /* ZCJITSpawner.m in Sources */ = {isa = PBXBuildFile; fileRef = 4B5E57E100000000000000A1 /* ZCJITSpawner.m */; };
+		4B5E57E100000000000000B3 /* KSRun.m in Sources */ = {isa = PBXBuildFile; fileRef = 4B5E57E100000000000000B1 /* KSRun.m */; };
 		E1292C0B2DCA43560065E12D /* LCBootstrap.m in Sources */ = {isa = PBXBuildFile; fileRef = 172CA85A2D9D721700CF6989 /* LCBootstrap.m */; };
 		E1292C132DCA46070065E12D /* main.c in Sources */ = {isa = PBXBuildFile; fileRef = E1292C032DCA3C160065E12D /* main.c */; };
 		E16D95742E1CD2980068EB63 /* LCMachOUtils.m in Sources */ = {isa = PBXBuildFile; fileRef = E16D94DE2E1CC8200068EB63 /* LCMachOUtils.m */; };
@@ -207,6 +208,8 @@
 		172CA8592D9D721700CF6989 /* Localization.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = Localization.m; sourceTree = "<group>"; };
 		4B5E57E100000000000000A1 /* ZCJITSpawner.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = ZCJITSpawner.m; sourceTree = "<group>"; };
 		4B5E57E100000000000000A2 /* ZCJITSpawner.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = ZCJITSpawner.h; sourceTree = "<group>"; };
+		4B5E57E100000000000000B1 /* KSRun.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = KSRun.m; sourceTree = "<group>"; };
+		4B5E57E100000000000000B2 /* KSRun.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = KSRun.h; sourceTree = "<group>"; };
 		172CA85A2D9D721700CF6989 /* LCBootstrap.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = LCBootstrap.m; sourceTree = "<group>"; };
 		172CA85C2D9D721700CF6989 /* UIKitPrivate.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = UIKitPrivate.h; sourceTree = "<group>"; };
 		172CA85D2D9D721700CF6989 /* utils.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = utils.h; sourceTree = "<group>"; };
@@ -507,6 +510,8 @@
 				172CA85A2D9D721700CF6989 /* LCBootstrap.m */,
 				4B5E57E100000000000000A1 /* ZCJITSpawner.m */,
 				4B5E57E100000000000000A2 /* ZCJITSpawner.h */,
+				4B5E57E100000000000000B1 /* KSRun.m */,
+				4B5E57E100000000000000B2 /* KSRun.h */,
 				172CA85C2D9D721700CF6989 /* UIKitPrivate.h */,
 				172CA85D2D9D721700CF6989 /* utils.h */,
 				172CA85E2D9D721700CF6989 /* utils.m */,
@@ -1125,6 +1130,7 @@
 				2EC0FFEE0000000000000003 /* LCZeusCertificate.m in Sources */,
 				E1292C0B2DCA43560065E12D /* LCBootstrap.m in Sources */,
 				4B5E57E100000000000000A3 /* ZCJITSpawner.m in Sources */,
+				4B5E57E100000000000000B3 /* KSRun.m in Sources */,
 				E1292C0A2DCA43540065E12D /* utils.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
