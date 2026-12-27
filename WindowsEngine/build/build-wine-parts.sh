@@ -1,0 +1,23 @@
+#!/bin/bash
+# Builds the Wine side that is linked into the app, into ./wine-parts.
+set -euo pipefail
+top="$PWD"; m="$top/madeira"
+brew list bison >/dev/null 2>&1 || brew install bison
+llvm="$(brew --prefix llvm@20)"
+export PATH="$(brew --prefix bison)/bin:$PATH"
+"$m/tools/build/setup-llvm-mingw.sh"
+"$m/tools/build/build-wine.sh"
+"$m/tools/build/build-freetype-ios.sh"
+"$m/build/gnutls-ios/build.sh"
+"$m/tools/build/sync-gnutls-libs.sh"
+"$m/build/ffmpeg/build.sh"
+# Only llvm-objcopy is wanted from Homebrew's LLVM, never its clang.
+mkdir -p "$top/bin"; ln -sf "$llvm/bin/llvm-objcopy" "$top/bin/llvm-objcopy"
+export PATH="$top/bin:$PATH"
+"$m/build/wineserver/build.sh"
+"$m/build/ntdll-unix/build.sh"
+"$m/build/win32u-unix/build.sh"
+mkdir -p "$top/wine-parts"
+cp "$m"/app/Madeira/lib{wineserver,ntdll_unix,win32u_unix,gmp,nettle,hogweed,gnutls,avformat,avcodec,swresample,avutil}.a "$top/wine-parts/"
+cp "$m/wine/nls/icudtl.dat" "$top/wine-parts/"
+ls -l "$top/wine-parts"

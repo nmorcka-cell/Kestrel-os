@@ -4,6 +4,9 @@ name: Windows engine
 # and DXMT from the open project Madeira (https://github.com/willfaust/Madeira,
 # GPL v3.0 or later), with Kestrel's own front end. Kestrel downloads the
 # result as a separate file, so the Kestrel .ipa stays small.
+#
+# It uses these tools and no others beyond what the Mac already has: Madeira
+# 0.3.23 (with its FEX, Wine and DXMT), LLVM, llvm-mingw, FreeType and Bison.
 
 on:
   push:
@@ -18,14 +21,110 @@ concurrency:
   group: windows-engine-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  MADEIRA_COMMIT: 8416072d9d65e5169fd330f4893a329d017474bc
+  DEVELOPER_DIR: /Applications/Xcode_26.6.app/Contents/Developer
+  HOMEBREW_NO_AUTO_UPDATE: '1'
+  HOMEBREW_NO_INSTALL_CLEANUP: '1'
+  # FEX pins an rpmalloc commit that only this copy still holds (see Madeira's
+  # tools/build/rpmalloc-mirror.sh). The pinned commit is the same.
+  GIT_CONFIG_COUNT: '1'
+  GIT_CONFIG_KEY_0: url.https://github.com/camhoc/Madeira.git.insteadOf
+  GIT_CONFIG_VALUE_0: https://github.com/willfaust/rpmalloc.git
+
 jobs:
-  look:
-    runs-on: macos-27
-    timeout-minutes: 10
+  llvm:
+    runs-on: macos-26
+    timeout-minutes: 350
     steps:
-      - run: |
-          sw_vers; sysctl -n hw.ncpu hw.memsize; df -h /
-          xcodebuild -version
-          for x in /Applications/Xcode*.app; do [ -L "$x" ] && continue; echo "== $x"; DEVELOPER_DIR="$x/Contents/Developer" xcrun --sdk iphoneos --show-sdk-version || true; DEVELOPER_DIR="$x/Contents/Developer" xcrun metal --version 2>&1 | head -2 || true; done
-          for t in cmake ninja pkg-config bison flex; do printf '%s: ' "$t"; command -v "$t" || echo none; done
-          brew list --versions | grep -i 'llvm\|bison'
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - run: bash WindowsEngine/build/get-madeira.sh
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          key: we1-llvm-15.0.7-x26.6
+          path: |
+            madeira/toolchains/llvm-ios-build/.madeira-cache.sha256
+            madeira/toolchains/llvm-ios-build/lib/*.a
+            madeira/toolchains/llvm-ios-build/include
+            madeira/toolchains/llvm-project/llvm/include
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: madeira/tools/build/build-llvm-ios.sh
+
+  fex:
+    runs-on: macos-26
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          key: we1-fex-${{ env.MADEIRA_COMMIT }}-x26.6
+          path: |
+            madeira/FEX/build-ios
+            !madeira/FEX/build-ios/**/*.o
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          bash WindowsEngine/build/get-madeira.sh FEX
+          madeira/tools/build/build-fex-ios.sh
+
+  wine:
+    runs-on: macos-26
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          key: we1-wine-${{ env.MADEIRA_COMMIT }}-x26.6-${{ hashFiles('WindowsEngine/build/build-wine-parts.sh') }}
+          path: wine-parts
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          bash WindowsEngine/build/get-madeira.sh wine
+          bash WindowsEngine/build/build-wine-parts.sh
+      - if: failure()
+        run: find madeira/build -name '*.err' -size +0 -o -name 'err-*.txt' -size +0 | head -5 | while read -r f; do echo "== $f"; head -30 "$f"; done
+      - uses: actions/upload-artifact@v4
+        with: { name: wine-parts, path: wine-parts, retention-days: 3, if-no-files-found: error }
+
+  graphics:
+    needs: llvm
+    runs-on: macos-26
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v6
+        with: { persist-credentials: false }
+      - id: cache
+        uses: actions/cache@v4
+        with:
+          key: we1-dxmt-${{ env.MADEIRA_COMMIT }}-x26.6
+          path: graphics-parts
+      - if: steps.cache.outputs.cache-hit != 'true'
+        run: bash WindowsEngine/build/get-madeira.sh dxmt
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/restore@v4
+        with:
+          key: we1-llvm-15.0.7-x26.6
+          fail-on-cache-miss: true
+          path: |
+            madeira/toolchains/llvm-ios-build/.madeira-cache.sha256
+            madeira/toolchains/llvm-ios-build/lib/*.a
+            madeira/toolchains/llvm-ios-build/include
+            madeira/toolchains/llvm-project/llvm/include
+      - if: steps.cache.outputs.cache-hit != 'true'
+        env:
+          # No Direct3D 12: it needs Apple's shader converter, which is not open.
+          MADEIRA_ALLOW_NO_D3D12: '1'
+        run: |
+          madeira/tools/build/build-shader-headers.sh
+          sed -i '' '/downloadComponent/d' madeira/tools/build/build-dxmt-ios.sh
+          madeira/tools/build/build-dxmt-ios.sh
+          mkdir -p graphics-parts
+          cp madeira/app/Madeira/libdxmt_combined.a graphics-parts/
+      - if: failure()
+        run: find madeira/build -name '*.err' -size +0 | head -5 | while read -r f; do echo "== $f"; head -30 "$f"; done
+      - uses: actions/upload-artifact@v4
+        with: { name: graphics-parts, path: graphics-parts, retention-days: 3, if-no-files-found: error }
