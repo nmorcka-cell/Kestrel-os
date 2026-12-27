@@ -118,3 +118,9 @@ Each entry: **what you see** → why it happened → fix → how to avoid it nex
     copy it, and check for it in the Layout step. Avoid: for every bundled part, add a layout check.
     Built-in JIT has the same shape: it needs an extension the 1 App ID version leaves out.
     (Dec 27 2026)
+
+31. **A bundled signer that "refreshes" its host app can lie about it** → 5.1's SideStore engine
+    took its host for `app.reiko.zcontainer`, so refreshing Kestrel OS would have renewed an app ID
+    nobody uses and shown 7 new days. Found by reading the refresh path after the release. Fix: hide
+    the host from its lists (KSEngineID). Avoid: for each action a bundled engine offers, trace which
+    bundle ID and app groups it sends, before the release and not after. (Dec 27 2026)
