@@ -350,6 +350,11 @@ enum KProblemGuide {
                            steps: ["Wait until the oldest one runs out. The signer shows when.", "Meanwhile, run the app inside Kestrel OS, which uses none."], actions: [.openSigner])
         },
         { c in
+            guard c.isIn(.signer), c.has("entitlements couldn't be written") else { return nil }
+            return KAdvice(title: "The app's entitlements couldn't be changed", what: "Your choices on its Entitlements page couldn't be written into the app, so it wasn't installed.", cause: nil,
+                           steps: ["Open the app's Entitlements page in Kestrel Sign and tap Reset This App.", "Install it again as it is."], actions: [.openSigner])
+        },
+        { c in
             guard c.isIn(.signer), c.has("anisette") else { return nil }
             return KAdvice(title: "The anisette server didn't work", what: "Apple's sign-in needs a small piece of data from an anisette server, and it didn't come.", cause: "The server is down or overloaded.",
                            steps: ["Pick another server in Kestrel Sign > Home Screen > Anisette and test it.", "Or make anisette on the iPad."], actions: [.openSigner])

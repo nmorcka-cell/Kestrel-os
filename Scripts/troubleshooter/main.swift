@@ -134,6 +134,7 @@ let known: [(KProblemArea, String, String)] = [
     (.tweak, "Couldn't find a package list at this address. Check that it's a Cydia or Sileo repo.", "isn't a tweak source"),
     (.tweak, "Fix is built only for arm64e, which apps in Kestrel can't load.", "jailbreak"),
     (.signer, "The maximum number of App IDs has been reached.", "out of app IDs"),
+    (.signer, "The entitlements couldn't be written into this app. Reset them on its Entitlements page to install it as it is.", "entitlements"),
     (.signer, "The anisette server didn't answer.", "anisette")
 ]
 for (area, message, wanted) in known {
