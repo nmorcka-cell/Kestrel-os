@@ -3,7 +3,9 @@
 set -euo pipefail
 top="$PWD"; m="$top/madeira"
 brew list bison >/dev/null 2>&1 || brew install bison
-llvm="$(brew --prefix llvm@20)"
+# Homebrew's LLVM where the Mac has one, or else the one from llvm-mingw.
+llvm="$(ls -d "$(brew --prefix)"/opt/llvm@* 2>/dev/null | sort -V | tail -n 1)"
+[ -x "$llvm/bin/llvm-objcopy" ] || llvm="$m/toolchains/llvm-mingw-20260421-ucrt-macos-universal"
 export PATH="$(brew --prefix bison)/bin:$PATH"
 "$m/tools/build/setup-llvm-mingw.sh"
 "$m/tools/build/build-wine.sh"
