@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 import Foundation
 import SQLite3
 import SwiftUI
@@ -165,7 +166,7 @@ enum KEntitlements {
         }
     }
 
-    private static func unpacked<Result>(_ ipa: URL, _ work: (_ app: URL, _ info: [String: Any], _ program: URL) throws -> Result) throws -> Result {
+    static func unpacked<Result>(_ ipa: URL, _ work: (_ app: URL, _ info: [String: Any], _ program: URL) throws -> Result) throws -> Result {
         let fm = FileManager.default
         guard fm.fileExists(atPath: ipa.path) else { throw KSignError.missingFile }
         let folder = fm.temporaryDirectory.appending(path: "Entitlements-" + UUID().uuidString, directoryHint: .isDirectory)

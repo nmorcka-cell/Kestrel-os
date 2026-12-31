@@ -1,4 +1,4 @@
-name: Kestrel OS V2
+name: Kestrel OS V2.1
 on:
   push:
     branches: [kestrel-v2]
@@ -29,11 +29,11 @@ jobs:
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
 
-      - name: Run drawing and web app tests
+      - name: Test drawing, web apps, repositories, pairing and renewal checks
         run: |
           set -eu
           src=LiveContainerSwiftUI/Kestrel/Creative
-          xcrun swiftc "$src/PixelGrid.swift" "$src/WebPin.swift" Scripts/KestrelV2Tests/main.swift -o "$RUNNER_TEMP/kestrel-tests"
+          xcrun swiftc "$src/PixelGrid.swift" "$src/WebPin.swift" "$src/../Upgrade/KV2Rules.swift" Scripts/KestrelV2Tests/main.swift -o "$RUNNER_TEMP/kestrel-tests"
           "$RUNNER_TEMP/kestrel-tests"
 
       - name: Fetch the pinned ZCJIT sources (as zContainer's own build does)
@@ -83,6 +83,7 @@ jobs:
           echo "BUILD_NUMBER=$NUMBER" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "IPA=KestrelOS-$VERSION.ipa" >> "$GITHUB_ENV"
+          echo "JIT_IPA=KestrelOS-$VERSION-JIT.ipa" >> "$GITHUB_ENV"
 
       - name: Package the .ipa
         run: |
@@ -94,8 +95,10 @@ jobs:
             || /usr/libexec/PlistBuddy -c "Set :KestrelBuild $BUILD_NUMBER" "$PLIST"
           /usr/libexec/PlistBuddy -c "Add :KestrelVersion string $VERSION" "$PLIST" \
             || /usr/libexec/PlistBuddy -c "Set :KestrelVersion $VERSION" "$PLIST"
-          # One app ID: no extensions (window mode, share sheet and launch
-          # extension), so it fits a free account.
+          /usr/libexec/PlistBuddy -c "Add :KestrelRevision string $GITHUB_SHA" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :KestrelEdition string standard" "$PLIST"
+          # Save the single required helper for the optional JIT archive.
+          mv Payload/LiveContainer.app/PlugIns/LiveProcess.appex "$RUNNER_TEMP/LiveProcess.appex"
           rm -rf Payload/LiveContainer.app/PlugIns Payload/LiveContainer.app/Extensions
           # Kestrel Sign's engine: SideStore, as LiveContainer builds it (see
           # Scripts/signer_provenance.py). The checksum stops a changed file.
@@ -104,7 +107,11 @@ jobs:
           cp -R "$ENGINE" Payload/LiveContainer.app/Frameworks/
           chmod 755 Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
           zip -qr "$IPA" Payload -x "._*" -x ".DS_Store" -x "__MACOSX"
-          ls -lh "$IPA"
+          mkdir -p Payload/LiveContainer.app/PlugIns
+          mv "$RUNNER_TEMP/LiveProcess.appex" Payload/LiveContainer.app/PlugIns/
+          /usr/libexec/PlistBuddy -c "Set :KestrelEdition jit" "$PLIST"
+          zip -qr "$JIT_IPA" Payload -x "._*" -x ".DS_Store" -x "__MACOSX"
+          ls -lh "$IPA" "$JIT_IPA"
 
       - name: Check the .ipa layout and entitlements
         run: |
@@ -120,16 +127,31 @@ jobs:
           test "$(python3 -c 'import json;print(json.load(open("docs/signer-source.json"))["apps"][0]["versions"][0]["version"])')" = "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/LiveContainer.app/Info.plist)"
           /usr/libexec/PlistBuddy -c "Print :KestrelVersion" -c "Print :KestrelBuild" Payload/LiveContainer.app/Info.plist
           codesign -d --entitlements - Payload/LiveContainer.app 2>/dev/null | grep -c "app.reiko.zcontainer.shared" || true
-          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' Payload/LiveContainer.app/Info.plist)" = "Kestrel OS V2"
-          test "$(/usr/libexec/PlistBuddy -c 'Print :KestrelVersion' Payload/LiveContainer.app/Info.plist)" = V2
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' Payload/LiveContainer.app/Info.plist)" = "Kestrel OS V2.1"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :KestrelVersion' Payload/LiveContainer.app/Info.plist)" = V2.1
+          unzip -Z1 "$JIT_IPA" > jit-layout.txt
+          grep -q '/PlugIns/LiveProcess.appex/Info.plist$' jit-layout.txt
+          grep -q '/PlugIns/LiveProcess.appex/LiveProcess$' jit-layout.txt
+          grep -q '/ZCJIT.framework/ZCJIT$' jit-layout.txt
+          grep -q '/StikJIT.framework/StikJIT$' jit-layout.txt
+          if grep '\.appex/' jit-layout.txt | grep -v '/PlugIns/LiveProcess.appex/'; then exit 1; fi
           unzip -tq "$IPA"
-          shasum -a 256 "$IPA"
+          unzip -tq "$JIT_IPA"
+          shasum -a 256 "$IPA" "$JIT_IPA"
           echo "Layout OK"
 
       - name: Upload the .ipa
         uses: actions/upload-artifact@v6
         with:
-          name: KestrelOS-V2
+          name: KestrelOS-V2.1
           compression-level: 0
           path: ${{ env.IPA }}
+          if-no-files-found: error
+
+      - name: Upload the JIT edition
+        uses: actions/upload-artifact@v6
+        with:
+          name: KestrelOS-V2.1-JIT
+          compression-level: 0
+          path: ${{ env.JIT_IPA }}
           if-no-files-found: error

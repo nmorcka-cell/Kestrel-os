@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -28,15 +29,16 @@ struct KSideloadPage: View {
     @State private var question: Question?
     @State private var problem: String?
 
-    /// Kestrel OS is left out: it's refreshed where it was installed from.
+    /// The running app has its own profile check, separate from the signer database.
     private var signed: [SignedApp] {
-        SigningWidgetState.shared.apps.filter { $0.id != Bundle.main.bundleIdentifier && !$0.id.hasPrefix("app.reiko.zcontainer") }
+        SigningWidgetState.shared.apps.filter { !KV2Rules.isHost($0.id, signedID: Bundle.main.bundleIdentifier) }
     }
 
     var body: some View {
         Form {
             if signer.isAvailable {
                 hero
+                KRenewalSection()
                 setUp
                 install
                 if !signed.isEmpty { installed }
@@ -175,7 +177,7 @@ struct KSideloadPage: View {
         } header: {
             Text("Signed by Kestrel Sign")
         } footer: {
-            Text("Tap Refresh All in My Apps there. The 1 App ID version of Kestrel OS can't refresh by itself in the background, so do it before the days run out. Kestrel OS itself isn't listed: refresh it where you installed it from, like SideStore. Kestrel reminds you if expiry warnings are on.")
+            Text("Choose My Apps → Refresh All in the signer before apps expire. Check the separate Kestrel OS section above to verify this app’s own expiry.")
         }
     }
 
@@ -183,7 +185,7 @@ struct KSideloadPage: View {
         Section("With a Free Apple Account") {
             Label("Apps work for 7 days, then need a refresh.", systemImage: "calendar")
             Label("3 of these apps can be on your iPad at once. Kestrel OS and SideStore each count as one.", systemImage: "3.circle")
-            Label("10 app IDs in 7 days. An app with extensions uses more than one.", systemImage: "number")
+            Label("Kestrel Standard has no extensions. Each separate app installed on the iPad Home Screen needs its own App ID. Apps installed inside Kestrel use the host.", systemImage: "number")
         }
     }
 
@@ -191,7 +193,7 @@ struct KSideloadPage: View {
         Section {
             DisclosureGroup("Where your sign-in goes") {
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Your password and the two-factor code go to Apple, and to nobody else. Kestrel's log leaves such lines out.")
+                    Text("Sign in only in the embedded SideStore interface. Only run apps and tweaks you trust in Kestrel. They share the host’s security boundary. Never share passwords, codes or pairing files.")
                     Text("The signer keeps your Apple Account address, password and session in this iPad's Keychain, so it can refresh apps later. If iCloud Keychain is on, iCloud may carry them to your other devices, encrypted.")
                     Text("Apps you run inside Kestrel OS run with Kestrel's own rights, so one made to do harm could read what Kestrel saves. Only run apps you trust, and sign out when you don't need the signer. Tweaks from Perch are never loaded into it.")
                 }

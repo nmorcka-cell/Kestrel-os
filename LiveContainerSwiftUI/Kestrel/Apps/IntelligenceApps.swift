@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 import SwiftUI
 import Translation
 import FoundationModels
@@ -131,9 +132,14 @@ struct KChatMessage: Identifiable, Equatable {
 /// the Foundation Models framework. Nothing leaves the iPad.
 @available(iOS 26.0, *)
 struct KAssistantApp: View {
+    private static let guidance = """
+    You are Kestrel Assist, an on-device helper on iPad. Answer briefly. Kestrel Store installs trusted IPA files inside Kestrel from HTTPS AltStore or SideStore sources. Settings → App Manager changes a guest name, icon or bundle ID. Kestrel Sign → Apps edits a copy of an IPA. Kestrel Sign → Home Screen opens embedded SideStore to sign separate iPad apps that require distinct App IDs. Manual refresh is experimental. Check the installed profile expiry. Perch manages guest tweaks only. The JIT edition needs LiveProcess, a matching pairing file, developer files and app support. Never request passwords, authentication codes, pairing contents or private keys. You can describe steps but cannot see installed data or take actions.
+    """
     @State private var messages: [KChatMessage] = []
+    @State private var reply: Task<Void, Never>?
+
     @State private var draft = ""
-    @State private var session = LanguageModelSession(instructions: "You are Kestrel Assist, a friendly helper inside Kestrel OS on an iPad. Answer clearly and briefly.")
+    @State private var session = LanguageModelSession(instructions: KAssistantApp.guidance)
     @State private var thinking = false
     @FocusState private var focused: Bool
 
@@ -153,6 +159,17 @@ struct KAssistantApp: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
+                if messages.isEmpty {
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 8) {
+                            shortcut("Store", "bag", .store)
+                            shortcut("Sign & Refresh", "signature", .sign, "sideload")
+                            shortcut("Edit Apps", "square.and.pencil", .settings, "apps")
+                            shortcut("JIT", "bolt", .settings, "jit")
+                            shortcut("Perch", "puzzlepiece.extension", .perch)
+                        }.padding(.horizontal).padding(.vertical, 8)
+                    }.scrollIndicators(.hidden)
+                }
                 if let availability {
                     ContentUnavailableView("Kestrel Assist", systemImage: "sparkles", description: Text(availability))
                 } else {
@@ -164,7 +181,7 @@ struct KAssistantApp: View {
                                         Image(systemName: "sparkles").font(.system(size: 44)).foregroundStyle(.linearGradient(colors: AppID.assistant.colors, startPoint: .top, endPoint: .bottom))
                                         Text("Ask me anything").font(.title2.bold())
                                         Text("Runs on your iPad with Apple Intelligence.").foregroundStyle(.secondary)
-                                        ForEach(["Plan a study schedule for this week", "Write a short poem about kestrels", "Explain how black holes work"], id: \.self) { idea in
+                                        ForEach(["How do I add an app repo?", "How do I refresh Kestrel OS?", "What do I need for JIT?", "Plan a study schedule for this week"], id: \.self) { idea in
                                             Button(idea) { draft = idea; send() }.buttonStyle(.glass)
                                         }
                                     }
@@ -212,11 +229,21 @@ struct KAssistantApp: View {
             .kPage()
             .toolbar {
                 Button("New Chat", systemImage: "square.and.pencil") {
+                    reply?.cancel()
+                    reply = nil
+                    thinking = false
+                    draft = ""
                     messages = []
-                    session = LanguageModelSession(instructions: "You are Kestrel Assist, a friendly helper inside Kestrel OS on an iPad. Answer clearly and briefly.")
+                    session = LanguageModelSession(instructions: KAssistantApp.guidance)
                 }
             }
         }
+    }
+
+    private func shortcut(_ name: String, _ icon: String, _ app: AppID, _ payload: String? = nil) -> some View {
+        Button(name, systemImage: icon) {
+            KestrelBridge.shared.openKestrelApp(app, payload: payload, newWindow: false)
+        }.buttonStyle(.glass)
     }
 
     private func send() {
@@ -225,12 +252,15 @@ struct KAssistantApp: View {
         draft = ""
         messages.append(KChatMessage(fromUser: true, text: prompt))
         thinking = true
-        Task {
+        let chat = session
+        reply = Task {
             do {
-                let response = try await session.respond(to: prompt)
+                let response = try await chat.respond(to: prompt)
+                guard !Task.isCancelled else { return }
                 messages.append(KChatMessage(fromUser: false, text: response.content))
             } catch {
-                messages.append(KChatMessage(fromUser: false, text: "Sorry, I couldn't answer that: \(error.localizedDescription)"))
+                guard !Task.isCancelled else { return }
+                messages.append(KChatMessage(fromUser: false, text: "I couldn’t answer that. \(error.localizedDescription)"))
             }
             thinking = false
         }

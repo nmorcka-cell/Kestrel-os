@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 //  Modified for Kestrel OS on 2026-12-25.
 import Foundation
 
@@ -169,7 +170,7 @@ class LCAppModel: ObservableObject, Hashable {
     
     public var displayName: String {
         get {
-            return appInfo.displayName() ?? "?"
+            return kestrelLabel ?? appInfo.displayName() ?? "?"
         }
     }
     

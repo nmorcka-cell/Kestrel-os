@@ -2,6 +2,16 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
+## V2.1 test build
+
+1. The standard IPA has one app target. The JIT IPA also includes LiveProcess. Use one edition at a time. The helper must survive signing to use built-in JIT. Import the device's own Remote Pairing file in Settings → JIT. Both editions check pairing fields before replacing the previous record.
+2. Kestrel Store reads HTTPS AltStore and SideStore sources, supports relative links and older entries, shows version choices and available updates, and checks advertised bundle IDs and SHA-256 values before handing downloads to LiveContainer. Only add trusted sources. Guests and tweaks share host privileges.
+3. Settings → App Manager edits guest display names and icons. Kestrel Sign → Apps → Edit a Copy makes separate IPA files with name, icon and bundle ID changes. Apps with nested targets retain their original IDs.
+4. Kestrel Sign → Home Screen opens the embedded SideStore for Apple Account sign-in, separate iPad apps and foreground refresh. Each independent iPad app needs its own ID. Keep a backup and your original installer.
+5. Manual renewal of Kestrel itself is experimental. Choose this exact build's trusted original IPA and the original signing team. After relaunch, check that the actual profile expiry advanced for the same app and team. If it did not, refresh through the original installer. There is no automatic renewal promise.
+6. Kestrel Assist includes local help for Store, Sign, JIT and Perch, with shortcuts even when Apple Intelligence is unavailable. Liquid Glass respects Reduce Transparency and Increase Contrast.
+7. Perch tweaks apply to guest apps. No device jailbreak, direct pairing over USB, or Android runtime is included.
+
 ## V2 test build
 
 1. Pixel Pad draws pixel art on a 16, 32 or 64 pixel canvas with mirrored strokes, flood fill and PNG export.

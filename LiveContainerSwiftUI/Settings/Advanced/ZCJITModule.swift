@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 //  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //  Modified for Kestrel OS on 2026-12-26 (find the bundled JIT module, report errors).
 //
@@ -66,6 +67,15 @@ final class ZCJITStatus: ObservableObject {
 }
 
 enum ZCJITModule {
+    static var hasHelper: Bool {
+        guard let plugins = Bundle.main.builtInPlugInsURL,
+              let helper = Bundle(url: plugins.appendingPathComponent("LiveProcess.appex")),
+              let executable = helper.executableURL else { return false }
+        return helper.bundleIdentifier != nil && FileManager.default.fileExists(atPath: executable.path)
+    }
+
+    static let helperHint = "Built-in JIT requires the JIT edition with LiveProcess kept during signing. The standard edition has no extensions."
+
     static let seededKey = "ZCJITModuleSeeded"
     /// Kestrel OS: why the last restore or toggle failed, for the JIT page.
     nonisolated(unsafe) static var lastError: String?
@@ -438,30 +448,23 @@ enum ZCJITModule {
         return "Not found. Import one."
     }
 
-    /// Imports a pairing file the person picked into
-    /// ZCModules/StikJIT/pairingFile.plist. Returns a warning
-    /// when the file is not RPPairing format (StikJIT 2.0.1
-    /// needs it on iOS 26.4+), nil on a clean import.
+    /// Check structure before replacing a working pairing record.
     static func importPairingFile(from url: URL) -> String? {
         let fm = FileManager.default
         let accessed = url.startAccessingSecurityScopedResource()
-        defer {
-            if accessed {
-                url.stopAccessingSecurityScopedResource()
-            }
-        }
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
         do {
+            let size = try url.resourceValues(forKeys: [.fileSizeKey]).fileSize ?? 0
+            guard (1...2_097_152).contains(size),
+                  let data = try? Data(contentsOf: url),
+                  let dict = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+                  KV2Rules.pairingType(dict) == "remote" else {
+                return "Choose a Remote Pairing file for this iPad. The previous pairing file was kept."
+            }
             try fm.createDirectory(at: pairingImportURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? fm.removeItem(at: pairingImportURL)
-            try fm.copyItem(at: url, to: pairingImportURL)
+            try data.write(to: pairingImportURL, options: [.atomic, .completeFileProtection])
         } catch {
-            return "Import failed: \(error.localizedDescription)"
-        }
-        guard let data = try? Data(contentsOf: pairingImportURL),
-              let obj = try? PropertyListSerialization.propertyList(from: data, options: [], format: nil),
-              let dict = obj as? [String: Any],
-              dict["private_key"] != nil, dict["public_key"] != nil, dict["identifier"] != nil else {
-            return "Imported, but this isn't an RPPairing file, which iOS 26.4 and later need. Make a new one with iloader."
+            return "Import failed. \(error.localizedDescription)"
         }
         LCUtils.zcLog("[ZC] JITBuiltin pairing file imported")
         return nil

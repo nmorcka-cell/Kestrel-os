@@ -1,42 +1,13 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 import SwiftUI
-
-/// Kestrel Store: browse app sources in the common JSON source format (the one
-/// SideStore and AltStore read), add your own, and install an app onto the
-/// Home Screen with Kestrel's installer. Kestrel's own design.
-struct KSourceFile: Decodable {
-    struct App: Decodable, Identifiable, Hashable {
-        struct Version: Decodable, Hashable {
-            let version: String?
-            let downloadURL: String?
-            let size: Int?
-            let localizedDescription: String?
-        }
-        let name: String
-        let bundleIdentifier: String?
-        let developerName: String?
-        let subtitle: String?
-        let localizedDescription: String?
-        let iconURL: String?
-        let tintColor: String?
-        let version: String?
-        let downloadURL: String?
-        let size: Int?
-        let versions: [Version]?
-
-        var id: String { (bundleIdentifier ?? name) + (latestVersion ?? "") }
-        var latestURL: URL? { URL(string: versions?.first?.downloadURL ?? downloadURL ?? "") }
-        var latestVersion: String? { versions?.first?.version ?? version }
-        var latestSize: Int? { versions?.first?.size ?? size }
-    }
-    let name: String?
-    let apps: [App]?
-}
+import CryptoKit
 
 struct KSource: Identifiable, Hashable {
     let url: String
     var name: String
     var apps: [KSourceFile.App]
     var problem: String?
+    var skipped = 0
     var id: String { url }
 }
 
@@ -53,41 +24,58 @@ final class KStoreModel: ObservableObject {
         set { UserDefaults.standard.set(newValue, forKey: "store.sources") }
     }
 
+    private var reloadID = UUID()
+    private var pending = Set<String>()
+
     func reload() async {
+        let ticket = UUID()
+        reloadID = ticket
         loading = true
-        defer { loading = false }
+        let addresses = urls
         var result: [KSource] = []
-        for url in urls {
-            result.append(await fetch(url))
+        for address in addresses {
+            let row = await fetch(address)
+            guard ticket == reloadID else { return }
+            if urls.contains(address) { result.append(row) }
         }
-        sources = result
+        let added = sources.filter { !addresses.contains($0.url) && urls.contains($0.url) }
+        sources = result.filter { urls.contains($0.url) } + added
+        loading = false
     }
 
     private func fetch(_ address: String) async -> KSource {
-        guard let url = URL(string: address) else { return KSource(url: address, name: address, apps: [], problem: "Not a web address.") }
+        guard let url = KRepositoryURL.source(address) else {
+            return KSource(url: address, name: address, apps: [], problem: "Use an HTTPS source address.")
+        }
         do {
             var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
             request.setValue("application/json", forHTTPHeaderField: "Accept")
             let (data, response) = try await URLSession.shared.data(for: request)
-            if let code = (response as? HTTPURLResponse)?.statusCode, code != 200 {
-                return KSource(url: address, name: address, apps: [], problem: "The source answered with error \(code).")
+            guard let response = response as? HTTPURLResponse, response.statusCode == 200,
+                  let final = KRepositoryURL.resolve(response.url?.absoluteString) else {
+                throw KStoreDownload.Problem("The server didn't return a source over HTTPS.")
             }
-            let file = try JSONDecoder().decode(KSourceFile.self, from: data)
-            return KSource(url: address, name: file.name ?? url.host ?? address, apps: file.apps ?? [])
+            let file = try await Task.detached(priority: .userInitiated) {
+                try KSourceFile(data: data, base: final)
+            }.value
+            guard !file.apps.isEmpty else { throw KStoreDownload.Problem("No apps with usable HTTPS downloads were found.") }
+            return KSource(url: address, name: file.name, apps: file.apps, skipped: file.skipped)
         } catch {
-            return KSource(url: address, name: url.host ?? address, apps: [], problem: "Couldn't read this source: \(error.localizedDescription)")
+            return KSource(url: address, name: url.host ?? address, apps: [], problem: error.localizedDescription)
         }
     }
 
     func add(_ address: String) async {
-        var text = address.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !text.hasPrefix("http") { text = "https://" + text }
-        guard !urls.contains(text) else { message = "That source is already added."; return }
-        let source = await fetch(text)
-        if let problem = source.problem {
-            message = problem
+        guard let sourceURL = KRepositoryURL.source(address) else {
+            message = "Enter an HTTPS JSON source or an AltStore or SideStore source link."
             return
         }
+        let text = sourceURL.absoluteString
+        guard !urls.contains(where: { KRepositoryURL.source($0) == sourceURL }),
+              pending.insert(text).inserted else { message = "This source is already in your list."; return }
+        defer { pending.remove(text) }
+        let source = await fetch(text)
+        if let problem = source.problem { message = problem; return }
         urls.append(text)
         sources.append(source)
         message = "Added \(source.name) with \(source.apps.count) apps."
@@ -98,59 +86,54 @@ final class KStoreModel: ObservableObject {
         sources.removeAll { $0.url == source.url }
     }
 
-    /// Downloads the app's .ipa and hands it to Kestrel's installer, which
-    /// puts it on the Home Screen.
+    @available(iOS 26.0, *)
     func install(_ app: KSourceFile.App) async {
-        guard let url = app.latestURL, url.scheme == "https" || url.scheme == "http" else {
-            message = "This app has no download link."
+        guard downloading == nil, let url = app.latestURL else { return }
+        guard let installer = KestrelBridge.shared.installIPAs else {
+            message = "Open Kestrel’s Home Screen first, then try again."
             return
         }
         downloading = app.id
         defer { downloading = nil }
         do {
             let (temp, response) = try await URLSession.shared.download(from: url)
-            if let code = (response as? HTTPURLResponse)?.statusCode, code != 200 {
-                message = "The download failed with error \(code)."
-                return
+            defer { try? FileManager.default.removeItem(at: temp) }
+            guard let http = response as? HTTPURLResponse, http.statusCode == 200,
+                  KRepositoryURL.resolve(response.url?.absoluteString) != nil else {
+                throw KStoreDownload.Problem("The server didn't return an IPA over HTTPS.")
             }
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("KestrelStore", isDirectory: true)
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let safe = app.name.replacingOccurrences(of: "/", with: "-")
-            let target = folder.appendingPathComponent("\(safe).ipa")
-            try? FileManager.default.removeItem(at: target)
-            try FileManager.default.moveItem(at: temp, to: target)
-            // An .ipa is a zip, so it starts with "PK". A source that sends an
-            // error page instead would otherwise fail later with no reason.
-            let handle = try FileHandle(forReadingFrom: target)
-            let head = try handle.read(upToCount: 2) ?? Data()
-            try? handle.close()
-            guard head == Data([0x50, 0x4B]) else {
-                try? FileManager.default.removeItem(at: target)
-                message = "\(app.name) didn't download as an app. The source's link may be broken or need a sign-in."
-                return
-            }
-            if #available(iOS 26.0, *), let installer = KestrelBridge.shared.installIPAs {
-                installer([target])
-                message = "Installing \(app.name). It appears on your Home Screen when it's done."
-            } else {
-                message = "Kestrel's installer isn't ready. Open the Home Screen once and try again."
-            }
-        } catch {
-            message = "Download failed: \(error.localizedDescription)"
-        }
+            let target = try await Task.detached(priority: .userInitiated) {
+                try KStoreDownload.verified(temp, for: app)
+            }.value
+            installer([target])
+            message = "\(app.name) was sent to Kestrel’s installer. Check the Home Screen for progress or a replacement prompt."
+        } catch { message = error.localizedDescription }
     }
+
 }
 
 @available(iOS 26.0, *)
 struct KStoreApp: View {
     @StateObject private var store = KStoreModel()
     @State private var search = ""
+    @ObservedObject private var library = DataManager.shared.model
+    @State private var updatesOnly = false
+
+    private func include(_ app: KSourceFile.App) -> Bool {
+        guard app.matches(search) else { return false }
+        guard updatesOnly else { return true }
+        guard let bundle = app.bundleIdentifier, let release = app.latestVersion else { return false }
+        return library.apps.contains {
+            $0.bundleIdentifier.caseInsensitiveCompare(bundle) == .orderedSame &&
+            release.compare($0.version, options: .numeric) == .orderedDescending
+        }
+    }
     @State private var adding = false
     @State private var newSource = ""
 
     private var allApps: [(KSource, KSourceFile.App)] {
         store.sources.flatMap { source in source.apps.map { (source, $0) } }
-            .filter { search.isEmpty || $0.1.name.localizedCaseInsensitiveContains(search) || ($0.1.developerName ?? "").localizedCaseInsensitiveContains(search) }
+            .filter { include($0.1) }
     }
 
     var body: some View {
@@ -160,11 +143,33 @@ struct KStoreApp: View {
                     if store.loading && store.sources.isEmpty {
                         ProgressView("Loading sources…").frame(maxWidth: .infinity).padding(.top, 60)
                     }
-                    if let featured = allApps.first, search.isEmpty {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Label("Inside Kestrel", systemImage: "square.grid.2x2.fill").font(.headline)
+                            Text("\(store.sources.count) sources · \(allApps.count) results").font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Picker("Show", selection: $updatesOnly) {
+                            Text("All").tag(false)
+                            Text("Updates").tag(true)
+                        }.pickerStyle(.segmented).frame(maxWidth: 190)
+                    }
+                    .padding(14)
+                    .kestrelGlass(RoundedRectangle(cornerRadius: 24))
+                    if allApps.isEmpty && !store.loading && store.sources.allSatisfy({ $0.problem == nil }) {
+                        ContentUnavailableView {
+                            Label(updatesOnly ? "No updates found" : "No matching apps", systemImage: "square.stack.3d.up")
+                        } description: {
+                            Text("Search by name, developer or bundle ID, or add an AltStore or SideStore source.")
+                        } actions: {
+                            Button("Add Source") { adding = true }.buttonStyle(.glass)
+                        }
+                    }
+                    if let featured = allApps.first, search.isEmpty, !updatesOnly {
                         KStoreFeatured(app: featured.1, source: featured.0.name, store: store)
                     }
                     ForEach(store.sources) { source in
-                        let apps = source.apps.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }
+                        let apps = source.apps.filter { include($0) }
                         if !apps.isEmpty || source.problem != nil {
                             VStack(alignment: .leading, spacing: 10) {
                                 HStack {
@@ -175,8 +180,12 @@ struct KStoreApp: View {
                                     }
                                     Spacer()
                                     Menu {
+                                        Button("Copy Source Link", systemImage: "link") { UIPasteboard.general.string = source.url }
                                         Button("Remove Source", systemImage: "trash", role: .destructive) { store.remove(source) }
                                     } label: { Image(systemName: "ellipsis.circle").font(.title3) }
+                                }
+                                if source.skipped > 0 {
+                                    Text("\(source.skipped) duplicate or unavailable entries skipped.").font(.caption).foregroundStyle(.secondary)
                                 }
                                 if let problem = source.problem {
                                     Text(problem).font(.footnote).foregroundStyle(.secondary)
@@ -250,10 +259,11 @@ struct KStoreIcon: View {
 struct KStoreGetButton: View {
     let app: KSourceFile.App
     @ObservedObject var store: KStoreModel
+    @State private var confirm = false
 
     var body: some View {
         Button {
-            Task { await store.install(app) }
+            confirm = true
         } label: {
             if store.downloading == app.id {
                 ProgressView().frame(width: 64)
@@ -261,8 +271,14 @@ struct KStoreGetButton: View {
                 Text("Get").font(.subheadline.weight(.bold)).frame(width: 64, height: 32)
             }
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
+        .alert("Install in Kestrel?", isPresented: $confirm) {
+            Button("Cancel", role: .cancel) {}
+            Button("Install") { Task { await store.install(app) } }
+        } message: {
+            Text("\(app.name) · \(app.latestVersion ?? "Current")\n\(app.sourceName) · \(app.chosen.downloadURL.host ?? "")\n\nOnly install apps you trust. Guests share Kestrel’s storage permissions.")
+        }
         .disabled(store.downloading != nil || app.latestURL == nil)
     }
 }
@@ -324,8 +340,15 @@ struct KStoreDetail: View {
     let app: KSourceFile.App
     @ObservedObject var store: KStoreModel
     @Environment(\.dismiss) private var dismiss
+    @State private var selected = 0
+    private var selection: KSourceFile.App {
+        var candidate = app
+        if candidate.versions.indices.contains(selected) { candidate.index = selected }
+        return candidate
+    }
 
     var body: some View {
+        let app = selection
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
@@ -342,16 +365,27 @@ struct KStoreDetail: View {
                         if let size = app.latestSize { info("Size", ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)) }
                         if let id = app.bundleIdentifier { info("Bundle ID", id) }
                     }
+                    if app.versions.count > 1 {
+                        Picker("Version to install", selection: $selected) {
+                            ForEach(app.versions.indices, id: \.self) { index in
+                                Text(app.versions[index].version ?? "Build \(index + 1)").tag(index)
+                            }
+                        }
+                    }
+                    Label(app.chosen.sha256 == nil ? "No checksum supplied" : "SHA-256 checked on download",
+                          systemImage: app.chosen.sha256 == nil ? "info.circle" : "checkmark.shield")
+                        .font(.footnote).foregroundStyle(.secondary)
                     if let text = app.localizedDescription {
                         Text(text).font(.body)
                     }
-                    if let notes = app.versions?.first?.localizedDescription, !notes.isEmpty {
+                    if let notes = app.chosen.localizedDescription, !notes.isEmpty {
                         Text("What's New").font(.title3.weight(.semibold))
                         Text(notes).foregroundStyle(.secondary)
                     }
                 }
                 .padding(24)
             }
+            .onChange(of: store.downloading) { _, next in if next == app.id { dismiss() } }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
     }

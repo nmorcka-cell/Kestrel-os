@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 import SwiftUI
 
 /// An .ipa kept in Kestrel Sign.
@@ -13,6 +14,7 @@ struct KIPA: Codable, Identifiable, Equatable {
     var added = Date.now
     /// Nil when the check couldn't tell.
     var isEncrypted: Bool?
+    var isEditedCopy: Bool? = nil
 
     @available(iOS 26.0, *)
     var url: URL { KIPALibrary.folder.appending(path: file) }
@@ -63,14 +65,18 @@ final class KIPALibrary: ObservableObject {
     }
 
     /// Copies .ipa files in and reads them. Returns what went wrong, by file.
-    func add(_ urls: [URL]) async -> [String] {
+    func add(_ urls: [URL], keepingOriginal: Bool = false) async -> [String] {
         var problems: [String] = []
         importing = urls.count
         for url in urls {
             do {
-                let item = try await Task.detached(priority: .userInitiated) { try Self.bringIn(url) }.value
+                var item = try await Task.detached(priority: .userInitiated) { try Self.bringIn(url) }.value
                 // The same version again replaces the copy that was here.
-                for old in items where old.bundleID == item.bundleID && old.version == item.version && old.build == item.build { remove(old) }
+                item.isEditedCopy = keepingOriginal
+                if !keepingOriginal {
+                    let matching = items.filter { $0.isEditedCopy != true && $0.bundleID == item.bundleID && $0.version == item.version && $0.build == item.build }
+                    for old in matching { remove(old) }
+                }
                 withAnimation(.snappy) { items.insert(item, at: 0) }
                 save()
                 if item.isEncrypted == true { problems.append(KSignError.encrypted(item.name).localizedDescription) }

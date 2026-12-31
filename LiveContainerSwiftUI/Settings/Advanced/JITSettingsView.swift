@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 //  Modified for Kestrel OS on 2026-12-26 (English text).
 //
 //  JITSettingsView.swift
@@ -37,7 +38,7 @@ struct JITSettingsView: View {
     @State private var restartPrompt: String?
 
     private var builtInUsable: Bool {
-        moduleAvailable
+        moduleAvailable && ZCJITModule.hasHelper
     }
 
     var body: some View {
@@ -56,7 +57,9 @@ struct JITSettingsView: View {
                 Text("lc.settings.jitEnabler".loc)
                 .settingsSectionHeader()
             } footer: {
-                if builtInUsable {
+                if !ZCJITModule.hasHelper {
+                    Text(ZCJITModule.helperHint)
+                } else if builtInUsable {
                     Text("lc.settings.JitDesc".loc)
                 } else {
                     Text("The StikJIT module is \(moduleDisabled ? "Off" : "missing"). Restore it to choose it. \( "lc.settings.JitDesc".loc)")
@@ -182,6 +185,7 @@ struct JITSettingsView: View {
         .navigationTitle("zc.settings.advanced.jit".loc)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
+            if enabler == .BuiltIn && !ZCJITModule.hasHelper { enabler = .off }
             refreshStatus()
             // Opening JIT settings is a point of use
             // (2.0.0.50): warm the tunnel here rather

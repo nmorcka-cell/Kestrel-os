@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 import SwiftUI
 import UniformTypeIdentifiers
 import AVFAudio
@@ -88,7 +89,8 @@ struct KAppManagerPage: View {
         let all = shared.apps
         guard !search.isEmpty else { return all }
         return all.filter {
-            $0.appInfo.displayName().localizedCaseInsensitiveContains(search)
+            $0.displayName.localizedCaseInsensitiveContains(search)
+                || $0.appInfo.displayName().localizedCaseInsensitiveContains(search)
                 || $0.appInfo.bundleIdentifier().localizedCaseInsensitiveContains(search)
         }
     }
@@ -123,12 +125,11 @@ struct KAppManagerRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(uiImage: app.appInfo.iconIsDarkIcon(false))
-                .resizable()
+            HomeAppIconImage(app: app, isDark: false)
                 .frame(width: 40, height: 40)
                 .clipShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
-                Text(app.appInfo.displayName())
+                Text(app.displayName)
                 Text(app.appInfo.bundleIdentifier())
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -150,7 +151,7 @@ struct KAppManagerDetail: View {
     var body: some View {
         Form {
             Section {
-                LabeledContent("Name", value: app.appInfo.displayName())
+                LabeledContent("Name", value: app.displayName)
                 LabeledContent("Version", value: app.appInfo.version())
                 LabeledContent("Bundle ID", value: app.appInfo.bundleIdentifier())
                 if let original = app.appInfo.kestrelOriginalBundleIdentifier(), original != app.appInfo.bundleIdentifier() {
@@ -158,6 +159,7 @@ struct KAppManagerDetail: View {
                 }
             }
 
+            KGuestAppearance(app: app)
             Section {
                 Button("Change Bundle ID") {
                     newID = app.appInfo.bundleIdentifier()
@@ -212,7 +214,7 @@ struct KAppManagerDetail: View {
                 Text("Export saves a .zip of this app's data in Files > Exports. Clear Data signs you out of the app and removes its saved files and settings.")
             }
         }
-        .navigationTitle(app.appInfo.displayName())
+        .navigationTitle(app.displayName)
         .kPage()
         .alert("New Bundle ID", isPresented: $editingID) {
             TextField("com.example.app", text: $newID)
@@ -242,8 +244,29 @@ struct KAppManagerDetail: View {
     }
 
     private func changeID(to value: String) {
+        let next = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        let before = app.bundleIdentifier
+        guard next != before else { return }
+        guard !app.isAppRunning, !app.isSigningInProgress else { idMessage = "Close the app and wait for signing to finish."; return }
+        guard KV2Rules.validBundleID(next), !KV2Rules.isHost(next, signedID: Bundle.main.bundleIdentifier) else {
+            idMessage = "Choose a unique bundle ID like com.example.reader."
+            return
+        }
+        let shared = DataManager.shared.model
+        let restoring = next == app.appInfo.kestrelOriginalBundleIdentifier()
+        if !restoring && (shared.apps + shared.hiddenApps).contains(where: {
+            $0 !== app && $0.bundleIdentifier.caseInsensitiveCompare(next) == .orderedSame
+        }) { idMessage = "That identifier is unavailable. Pick another one."; return }
+        let originalKey = app.homeKey
         var problem: NSString?
-        if app.appInfo.kestrelSetBundleIdentifier(value, error: &problem) {
+        if app.appInfo.kestrelSetBundleIdentifier(next, error: &problem) {
+            let revision = UserDefaults.standard.integer(forKey: KStudio.revisionKey)
+            if let png = KStudio.iconImage(for: before, revision: revision)?.pngData(),
+               KStudio.iconImage(for: next, revision: revision) == nil { _ = KStudio.setIcon(png, for: next) }
+            if let originalKey, let newKey = app.homeKey {
+                NotificationCenter.default.post(name: .kestrelGuestIdentityChanged, object: nil,
+                                                userInfo: ["was": originalKey, "now": newKey])
+            }
             app.objectWillChange.send()
             idMessage = "Bundle ID changed. Open the app to sign it again."
         } else {
@@ -320,7 +343,7 @@ struct KJITPage: View {
     @State private var downloading = false
     @State private var progress: String?
 
-    private var builtInOn: Bool { enabler == .BuiltIn && available }
+    private var builtInOn: Bool { enabler == .BuiltIn && available && ZCJITModule.hasHelper }
     private var pairingFound: Bool { pairing.hasPrefix("Found") }
     private var ddiReady: Bool { ddi.hasPrefix("Downloaded") }
 
@@ -340,6 +363,11 @@ struct KJITPage: View {
                     enabler = .off
                 }
             }))
+            .disabled(!ZCJITModule.hasHelper)
+            LabeledContent("LiveProcess", value: ZCJITModule.hasHelper ? "Included" : "Missing")
+            if !ZCJITModule.hasHelper {
+                Label(ZCJITModule.helperHint, systemImage: "info.circle").foregroundStyle(.secondary)
+            }
             LabeledContent("Status", value: statusText)
             if let line = status.lastProgressLine, !line.isEmpty {
                 Text(line).font(.caption).foregroundStyle(.secondary)
@@ -347,12 +375,12 @@ struct KJITPage: View {
         } header: {
             Text("JIT")
         } footer: {
-            Text("JIT lets emulators and other apps that need it run fast. Kestrel OS turns it on by itself when you open an app that has Launch with JIT on.")
+            Text("With built-in JIT enabled, Kestrel requests JIT when you open a compatible app with Launch with JIT turned on. Pairing alone does not enable JIT.")
         }
 
         Section {
             step(1, "Turn on Developer Mode", "Settings app on your iPad > Privacy & Security > Developer Mode, then restart.", done: nil)
-            step(2, "Get a pairing file", "Make one on a computer with iloader (or a similar tool) and save it to Files.", done: pairingFound)
+            step(2, "Get a pairing file", "Import the Remote Pairing file created for this iPad on your computer. Kestrel also checks the signer for an existing pairing. Keep this file private.", done: pairingFound)
             Button { importing = true } label: { Label("Import Pairing File", systemImage: "doc.badge.plus") }
             step(3, "Connect LocalDevVPN", "Get LocalDevVPN from the App Store, open it and tap Connect. Leave it on while you use JIT.", done: nil)
             step(4, "Download developer files", "About 17 MB, once.", done: ddiReady)
@@ -382,7 +410,7 @@ struct KJITPage: View {
             switch result {
             case .success(let url):
                 let warning = ZCJITModule.importPairingFile(from: url)
-                message = warning == nil ? "Pairing file imported." : "Imported, but this doesn't look like an RPPairing file, which iPadOS 26.4 and later need. Make a new one with iloader."
+                message = warning ?? "Pairing file imported."
                 refresh()
             case .failure(let error):
                 message = "Import failed: \(error.localizedDescription)"
@@ -392,14 +420,19 @@ struct KJITPage: View {
             Button("OK", role: .cancel) {}
         }
         .onAppear {
+            if enabler == .BuiltIn && !ZCJITModule.hasHelper { enabler = .off }
             refresh()
-            ZCJITModule.warmUpForUse()
+            if ZCJITModule.hasHelper { ZCJITModule.warmUpForUse() }
         }
     }
 
     private var statusText: String {
         switch status.state {
-        case .idle: return builtInOn ? "Ready" : "Off"
+        case .idle:
+            guard builtInOn else { return "Off" }
+            if !pairingFound { return "Pairing needed" }
+            if !ddiReady { return "Developer files needed" }
+            return "Configured"
         case .downloadingDDI: return "Downloading developer files"
         case .attaching: return "Turning on JIT…"
         case .attached: return "JIT is on"

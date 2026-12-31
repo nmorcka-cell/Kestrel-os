@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -153,7 +154,7 @@ struct KIPAManager: View {
                 }
                 KIPAIcon(ipa: item)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(item.name).font(.headline).lineLimit(1)
+                    Text(item.name + (item.isEditedCopy == true ? " · Edited" : "")).font(.headline).lineLimit(1)
                     Text("\(item.version) · \(item.size.formatted(.byteCount(style: .file)))").font(.caption).foregroundStyle(.secondary)
                     Text(status.label).font(.caption.weight(.medium)).foregroundStyle(status.color)
                 }
@@ -265,6 +266,11 @@ struct KIPADetail: View {
                 .textSelection(.enabled)
                 Section {
                     if status != .encrypted {
+                        if !KV2Rules.isHost(ipa.bundleID, signedID: Bundle.main.bundleIdentifier) {
+                            NavigationLink { KIPACopyEditor(ipa: ipa) } label: {
+                                Label("Edit Name, Icon or Bundle ID", systemImage: "pencil.and.outline")
+                            }
+                        }
                         Button("Install on the iPad's Home Screen", systemImage: "apps.ipad") {
                             dismiss()
                             showHomeScreen()

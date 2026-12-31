@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 import Foundation
 import Security
 import SQLite3
@@ -76,7 +77,7 @@ final class KSigner: ObservableObject {
     /// Opens the engine, with an .ipa to sign and install if there is one.
     func open(installing ipa: URL? = nil, as edits: KEntitlementEdits = KEntitlementEdits()) async throws {
         guard let coordinator = KSignQueue.shared.installer else { throw KSignError.notReady }
-        guard !isBusy else { return }
+        guard !isBusy else { throw KSignError.engine("The signer is already opening.") }
         isBusy = true
         defer { isBusy = false }
         Self.hasWarned = true
@@ -247,9 +248,9 @@ final class KSigner: ObservableObject {
             throw KSignError.engine("This isn't a pairing file.")
         }
         let target: URL
-        if plist["private_key"] != nil, plist["public_key"] != nil, plist["identifier"] != nil {
+        if KV2Rules.pairingType(plist) == "remote" {
             target = Self.remoteFile
-        } else if plist["HostID"] != nil, plist["HostPrivateKey"] != nil, plist["DeviceCertificate"] != nil {
+        } else if KV2Rules.pairingType(plist) == "lockdown" {
             target = Self.lockdownFile
         } else {
             throw KSignError.engine("This file has no pairing keys in it. Make a new one with iloader on a computer.")
@@ -257,7 +258,7 @@ final class KSigner: ObservableObject {
         // The engine reads it as text.
         let xml = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
         try FileManager.default.createDirectory(at: Self.documents, withIntermediateDirectories: true)
-        try xml.write(to: target, options: .atomic)
+        try xml.write(to: target, options: [.atomic, .completeFileProtection])
         pairing = Self.findPairing()
     }
 

@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 import SwiftUI
 
 /// The state of signing at a glance: the certificate in use, when things
@@ -50,6 +51,10 @@ struct KSignDashboard: View {
         ScrollView {
             VStack(spacing: 16) {
                 hero
+                Button { page = .sideload } label: {
+                    Label("Home Screen · Sign & Refresh", systemImage: "arrow.triangle.2.circlepath")
+                        .frame(maxWidth: .infinity).padding(.vertical, 6)
+                }.buttonStyle(.glassProminent)
                 if !queue.pending.isEmpty { KSignQueueCard() }
                 tiles
                 if !issues.isEmpty { issueCard }
@@ -126,7 +131,7 @@ struct KSignDashboard: View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 150), spacing: 16)], spacing: 16) {
             tile("Installed Apps", "\(shared.apps.count)", "square.grid.2x2.fill", .blue, .apps)
             tile("Imported IPAs", "\(library.items.count)", "shippingbox.fill", .purple, .apps)
-            tile("On the Home Screen", "\(SigningWidgetState.shared.apps.count)", "apps.ipad", .teal, .sideload)
+            tile("On the Home Screen", "\(SigningWidgetState.shared.apps.filter { !KV2Rules.isHost($0.id, signedID: Bundle.main.bundleIdentifier) }.count)", "apps.ipad", .teal, .sideload)
             tile("Signed", "\(queue.history.filter(\.succeeded).count)", "signature", .green, .activity)
             tile("Storage", storage?.total.formatted(.byteCount(style: .file)) ?? "…", "internaldrive.fill", .orange, .options)
         }

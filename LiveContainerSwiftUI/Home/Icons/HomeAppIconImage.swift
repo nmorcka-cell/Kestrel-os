@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 //
 //  HomeAppIconImage.swift
 //  LiveContainerSwiftUI
@@ -17,10 +18,13 @@ struct HomeAppIconImage: View {
     @ObservedObject var app: LCAppModel
     /// Whether the icon shows in its dark version.
     let isDark: Bool
+    @AppStorage(KStudio.revisionKey) private var revision = 0
 
     var body: some View {
         ZStack {
-            if let icon = app.homeScreenIcon(isDark: isDark) {
+            if #available(iOS 26.0, *), let custom = KStudio.iconImage(for: app.bundleIdentifier, revision: revision) {
+                Image(uiImage: custom).resizable().scaledToFill()
+            } else if let icon = app.homeScreenIcon(isDark: isDark) {
                 Image(uiImage: icon)
                     .resizable()
                     .scaledToFill()

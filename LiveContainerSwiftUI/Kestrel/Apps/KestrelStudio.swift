@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 import SwiftUI
 import UniformTypeIdentifiers
 import CoreText
@@ -34,7 +35,13 @@ enum KStudio {
     nonisolated(unsafe) private static var cacheRevision = -1
 
     /// The pack's picture for a bundle ID or Kestrel app id, if any.
+    private static func safeIconKey(_ key: String) -> Bool {
+        !key.isEmpty && key.utf8.count <= 255 && !key.hasPrefix(".") && !key.contains("/") && !key.contains("\\") &&
+        key.rangeOfCharacter(from: .controlCharacters) == nil
+    }
+
     static func iconImage(for key: String, revision: Int) -> UIImage? {
+        guard safeIconKey(key) else { return nil }
         if revision != cacheRevision {
             cache.removeAll()
             cacheRevision = revision
@@ -78,6 +85,7 @@ enum KStudio {
         for case let file as URL in walker where file.pathExtension.lowercased() == "png" {
             var key = key(fromFileName: file.lastPathComponent)
             if let id = names[key] { key = id }
+            guard safeIconKey(key) else { continue }
             let target = iconsFolder.appendingPathComponent(key + ".png")
             try? fm.removeItem(at: target)
             if (try? fm.copyItem(at: file, to: target)) != nil { count += 1 }
@@ -89,6 +97,7 @@ enum KStudio {
 
     /// Sets one app's icon from a picture.
     static func setIcon(_ data: Data, for key: String) -> Bool {
+        guard safeIconKey(key) else { return false }
         guard let image = UIImage(data: data), let png = image.pngData() else { return false }
         let target = iconsFolder.appendingPathComponent(key.lowercased() + ".png")
         let ok = (try? png.write(to: target, options: .atomic)) != nil
@@ -97,6 +106,7 @@ enum KStudio {
     }
 
     static func removeIcon(for key: String) {
+        guard safeIconKey(key) else { return }
         try? FileManager.default.removeItem(at: iconsFolder.appendingPathComponent(key.lowercased() + ".png"))
         bump()
     }

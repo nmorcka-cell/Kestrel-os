@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 import SwiftUI
 
 /// How Liquid Glass looks across Kestrel OS. Picked in Settings > Liquid Glass.
@@ -74,13 +75,21 @@ struct KestrelGlass<S: Shape>: ViewModifier {
     var tint: Color? = nil
     var interactive: Bool = false
     @AppStorage(SettingsKey.glassLook) var look = 0
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
-        content.glassEffect(makeGlass(), in: shape)
+        if reduceTransparency {
+            content.background(Color(uiColor: .secondarySystemBackground), in: shape)
+                .background((tint ?? Color.clear).opacity(0.1), in: shape)
+                .overlay(shape.stroke(Color.primary.opacity(0.2), lineWidth: 1))
+        } else {
+            content.glassEffect(makeGlass(), in: shape)
+        }
     }
 
     private func makeGlass() -> Glass {
-        var glass = (GlassLook(rawValue: look) ?? .frosted).glass
+        var glass: Glass = contrast == .increased ? .regular : (GlassLook(rawValue: look) ?? .frosted).glass
         if let tint {
             glass = glass.tint(tint)
         }

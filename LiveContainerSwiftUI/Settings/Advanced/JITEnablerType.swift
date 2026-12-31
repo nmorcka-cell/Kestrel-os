@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 //  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
 //  JITEnablerType.swift
@@ -31,7 +32,8 @@ enum JITEnablerType: Int, CaseIterable, Identifiable {
         guard defaults.object(forKey: storageKey) != nil else {
             return .off
         }
-        return JITEnablerType(rawValue: defaults.integer(forKey: storageKey)) ?? .off
+        let requested = JITEnablerType(rawValue: defaults.integer(forKey: storageKey)) ?? .off
+        return requested == .BuiltIn && !ZCJITModule.hasHelper ? .off : requested
     }
 
     /// The app group defaults key the choice is saved under.

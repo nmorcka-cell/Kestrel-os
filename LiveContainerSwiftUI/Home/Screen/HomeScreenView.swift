@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 // Modified for Kestrel OS V2 on 2026-12-31.
 //  Modified for Kestrel OS on 2026-12-26 (zContainer's own settings and Zeus screens removed).
 //
@@ -274,6 +275,7 @@ struct HomeScreenView: View {
         .homePresentations(zoomNamespace: zoomNamespace)
         .homeRouting(router, onRoute: model.handle)
         .onReceive(model.appsPublisher, perform: model.syncApps)
+        .onReceive(NotificationCenter.default.publisher(for: .kestrelGuestIdentityChanged)) { update in model.remapGuest(update) }
         .onReceive(NotificationCenter.default.publisher(for: KWebPin.changed)) { _ in
             model.syncApps(model.sharedModel.apps)
         }

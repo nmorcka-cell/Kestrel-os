@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 import SwiftUI
 import UserNotifications
 
@@ -27,7 +28,7 @@ enum KSignWarnings {
         if let profile = KProfileStore.shared.kestrels, let date = profile.expires {
             list.append(Deadline(id: "kestrel", name: "Kestrel OS", date: date, advice: "Refresh Kestrel OS in SideStore or in Kestrel Sign > Home Screen, or it stops opening."))
         }
-        for app in SigningWidgetState.shared.apps where app.id != Bundle.main.bundleIdentifier && !app.id.hasPrefix("app.reiko.zcontainer") {
+        for app in SigningWidgetState.shared.apps where !KV2Rules.isHost(app.id, signedID: Bundle.main.bundleIdentifier) {
             list.append(Deadline(id: "app." + app.id, name: app.name, date: app.expirationDate, advice: "Refresh it in Kestrel Sign > Home Screen, or it stops opening."))
         }
         return list
