@@ -1,0 +1,150 @@
+name: Kestrel OS V2
+on:
+  push:
+    branches: [kestrel-v2]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 10
+    outputs:
+      package: ${{ steps.tests.outputs.package }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Run drawing and web app tests
+        id: tests
+        run: |
+          set -eu
+          src=LiveContainerSwiftUI/Kestrel/Creative
+          xcrun swiftc "$src/PixelGrid.swift" "$src/WebPin.swift" Scripts/KestrelV2Tests/main.swift -o "$RUNNER_TEMP/kestrel-tests"
+          "$RUNNER_TEMP/kestrel-tests"
+          if [ "$(cat KESTREL_VERSION)" = V2 ]; then
+            echo "package=yes" >> "$GITHUB_OUTPUT"
+          fi
+  ipa:
+    if: needs.test.outputs.package == 'yes'
+    needs: test
+    runs-on: macos-26
+    timeout-minutes: 60
+    env:
+      scheme: LiveContainer
+      archive_path: archive
+    steps:
+      - name: Check out the code (with submodules)
+        uses: actions/checkout@v6
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Pick the newest Xcode on the runner
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          XCODE="$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -v -i beta | sort -V | tail -n 1)"
+          if [ -z "$XCODE" ]; then
+            XCODE="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -v -i beta | sort -V | tail -n 1)"
+          fi
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+
+      - name: Fetch the pinned ZCJIT sources (as zContainer's own build does)
+        run: |
+          COMMIT="$(awk '$1 == "commit" { print $2 }' Scripts/zc/zcjit-pin.txt)"
+          mkdir -p ZCJIT
+          for f in ZCJIT.swift ZCJIT-Bridging-Header.h ZCJIT.framework.module.json; do
+            curl -sSfL "https://raw.githubusercontent.com/Jonny-Zhou/LCTweaks/$COMMIT/ZCJIT/$f" -o "ZCJIT/$f"
+            want="$(awk -v f="$f" '$1 == f { print $2 }' Scripts/zc/zcjit-pin.txt)"
+            got="$(shasum -a 256 "ZCJIT/$f" | cut -d' ' -f1)"
+            test "$want" = "$got" || { echo "Checksum mismatch for $f"; exit 1; }
+          done
+
+      - name: Archive
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -archivePath "$archive_path" \
+            -scheme "$scheme" \
+            -project LiveContainer.xcodeproj \
+            -sdk iphoneos \
+            -arch arm64 \
+            -configuration Release \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            ENABLE_MODULE_VERIFIER=NO \
+            2>&1 | tee build.log | awk '/error:|warning: .*Kestrel|ARCHIVE (SUCCEEDED|FAILED)/ { print }'
+          test -d "$archive_path.xcarchive/Products/Applications/LiveContainer.app"
+
+      - name: Show the first errors if the build failed
+        if: failure()
+        run: |
+          grep -n -E "error:|fatal error|Command .* failed" build.log | head -80 || true
+          tail -n 60 build.log || true
+
+      - name: Work out the version and build number
+        run: |
+          # The build number follows the newest release, not the workflow's own
+          # counter: the weekly auto-update has another counter, and Kestrel's
+          # Software Update only offers higher numbers. A test build keeps the
+          # newest release's number, so the next release still shows as newer.
+          LAST="$(git ls-remote --tags origin 'build-*' | sed -nE 's#.*refs/tags/build-([0-9]+)$#\1#p' | sort -n | tail -n 1)"
+          LAST="${LAST:-0}"
+          if [ "$RELEASE" = "true" ]; then NUMBER=$((LAST + 1)); else NUMBER="$LAST"; fi
+          VERSION="$(tr -d '[:space:]' < KESTREL_VERSION)"
+          test -n "$VERSION"
+          echo "BUILD_NUMBER=$NUMBER" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "IPA=KestrelOS-$VERSION.ipa" >> "$GITHUB_ENV"
+        env:
+          RELEASE: 'false'
+
+      - name: Package the .ipa
+        run: |
+          rm -rf Payload ./*.ipa
+          mv "$archive_path.xcarchive/Products/Applications" Payload
+          # Software Update in Kestrel compares this with the newest release.
+          PLIST=Payload/LiveContainer.app/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :KestrelBuild integer $BUILD_NUMBER" "$PLIST" \
+            || /usr/libexec/PlistBuddy -c "Set :KestrelBuild $BUILD_NUMBER" "$PLIST"
+          /usr/libexec/PlistBuddy -c "Add :KestrelVersion string $VERSION" "$PLIST" \
+            || /usr/libexec/PlistBuddy -c "Set :KestrelVersion $VERSION" "$PLIST"
+          # One app ID: no extensions (window mode, share sheet and launch
+          # extension), so it fits a free account.
+          rm -rf Payload/LiveContainer.app/PlugIns Payload/LiveContainer.app/Extensions
+          # Kestrel Sign's engine: SideStore, as LiveContainer builds it (see
+          # Scripts/signer_provenance.py). The checksum stops a changed file.
+          ENGINE=Resources/Frameworks/SideStoreApp.framework
+          echo "3c92a0f72cd5782ad6969d4be83c12ebfd808b139236b87730268bc8e9d9da31  $ENGINE/SideStore" | shasum -a 256 -c -
+          cp -R "$ENGINE" Payload/LiveContainer.app/Frameworks/
+          chmod 755 Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
+          zip -qr "$IPA" Payload -x "._*" -x ".DS_Store" -x "__MACOSX"
+          ls -lh "$IPA"
+
+      - name: Check the .ipa layout and entitlements
+        run: |
+          unzip -l "$IPA" > layout.txt
+          grep -E "Payload/LiveContainer.app/(Info.plist|LiveContainer)$" layout.txt
+          grep -q "Frameworks/LiveContainerSwiftUI.framework/LiveContainerSwiftUI$" layout.txt
+          test "$(grep -c 'LiveContainerSwiftUI.framework/KArt-' layout.txt)" -eq 56
+          ! grep -q "\.appex/" layout.txt
+          grep -q "Frameworks/SideStoreApp.framework/SideStore$" layout.txt
+          grep -q "Frameworks/SideStoreSupport.framework/SideStoreSupport$" layout.txt
+          ! grep -q "SideStoreTranslator" layout.txt
+          # The engine's feed must not offer another app as an update.
+          test "$(python3 -c 'import json;print(json.load(open("docs/signer-source.json"))["apps"][0]["versions"][0]["version"])')" = "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/LiveContainer.app/Info.plist)"
+          /usr/libexec/PlistBuddy -c "Print :KestrelVersion" -c "Print :KestrelBuild" Payload/LiveContainer.app/Info.plist
+          codesign -d --entitlements - Payload/LiveContainer.app 2>/dev/null | grep -c "app.reiko.zcontainer.shared" || true
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' Payload/LiveContainer.app/Info.plist)" = "Kestrel OS V2"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :KestrelVersion' Payload/LiveContainer.app/Info.plist)" = V2
+          unzip -tq "$IPA"
+          shasum -a 256 "$IPA"
+          echo "Layout OK"
+
+      - name: Upload the .ipa
+        uses: actions/upload-artifact@v6
+        with:
+          name: KestrelOS-V2
+          path: ${{ env.IPA }}
+          if-no-files-found: error
