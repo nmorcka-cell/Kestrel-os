@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2 on 2026-12-31.
 //
 //  KestrelHomeItems.swift
 //  Kestrel OS
@@ -23,8 +24,11 @@ extension KestrelHomeApps {
     /// Opens a Kestrel app in a Kestrel OS window over the Home Screen.
     @MainActor
     static func open(_ id: String, newWindow: Bool = false) {
-        if #available(iOS 26.0, *), let app = AppID(rawValue: id) {
+        guard #available(iOS 26.0, *) else { return }
+        if let app = AppID(rawValue: id) {
             KestrelBridge.shared.openKestrelApp(app, payload: nil, newWindow: newWindow)
+        } else if let pin = KWebPin.get(id), let url = KWebPin.normalize(pin.address) {
+            KestrelBridge.shared.openKestrelApp(.browser, payload: url, newWindow: newWindow)
         }
     }
 
@@ -55,7 +59,7 @@ extension KestrelHomeApps {
         if #available(iOS 26.0, *), let app = AppID(rawValue: id) {
             return app.name
         }
-        return id.capitalized
+        return KWebPin.get(id)?.title ?? id.capitalized
     }
 
     /// What VoiceOver calls a Kestrel widget.
@@ -71,6 +75,7 @@ extension KestrelHomeApps {
 
 /// A Kestrel app's icon artwork, at any size.
 struct KestrelHomeArtwork: View {
+    @AppStorage(KWebPin.revisionKey) private var pinRevision = 0
     let id: String
     let size: Double
     let cornerRadius: Double
@@ -79,6 +84,8 @@ struct KestrelHomeArtwork: View {
         Group {
             if #available(iOS 26.0, *), let app = AppID(rawValue: id) {
                 AppIcon(app: app, size: size)
+            } else if #available(iOS 26.0, *), let pin = KWebPin.get(id) {
+                WebAppTile(pin: pin, size: size).id(pinRevision)
             } else {
                 RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                     .fill(.gray.opacity(0.4))
@@ -90,6 +97,7 @@ struct KestrelHomeArtwork: View {
 
 /// A Kestrel app's icon on the Home Screen, with its name under it.
 struct KestrelHomeIcon: View {
+    @AppStorage(KWebPin.revisionKey) private var pinRevision = 0
     let id: String
     let metrics: HomeMetrics
     let showsLabel: Bool
@@ -105,7 +113,7 @@ struct KestrelHomeIcon: View {
                         .offset(x: 9, y: -9)
                 }
             if showsLabel && !UserDefaults.standard.bool(forKey: KStudio.labelsKey) {
-                HomeIconLabel(title: KestrelHomeApps.title(id))
+                HomeIconLabel(title: KestrelHomeApps.title(id)).id(pinRevision)
             }
         }
     }
@@ -148,8 +156,17 @@ struct KestrelHomeIconMenuItems: View {
         Button("Open", systemImage: "arrow.up.forward.app") {
             KestrelHomeApps.open(id)
         }
-        Button("Open in New Window", systemImage: "macwindow.badge.plus") {
-            KestrelHomeApps.open(id, newWindow: true)
+        if #available(iOS 26.0, *) {
+            if AppID(rawValue: id)?.allowsManyWindows != false {
+                Button("Open in New Window", systemImage: "macwindow.badge.plus") {
+                    KestrelHomeApps.open(id, newWindow: true)
+                }
+            }
+            if id.hasPrefix("web-") {
+                Button("Edit Web App", systemImage: "pencil") {
+                    KestrelBridge.shared.openKestrelApp(.webApps, payload: id, newWindow: true)
+                }
+            }
         }
     }
 }

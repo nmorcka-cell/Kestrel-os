@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2 on 2026-12-31.
 //  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeLayout.swift
@@ -624,6 +625,8 @@ struct HomeLayout: Codable, Equatable, Sendable {
     /// alias alone, in the alias's place.
     mutating func reconcile(withAppKeys keys: [String]) {
         let shown = Set(keys.filter { !BundledSourceBox.isGuestKey($0) })
+        let desktopIDs = KestrelHomeApps.shown
+        let onDesktop = Set(desktopIDs)
         var placed = Set<HomeItem>()
         let savedFolders = folders
         var keptFolders: [String: HomeFolder] = [:]
@@ -639,7 +642,7 @@ struct HomeLayout: Codable, Equatable, Sendable {
             case .sidestore:
                 ZCSideStoreSupport.showsIcon && placed.insert(item).inserted
             case .kestrel(let id):
-                KestrelHomeApps.shown.contains(id) && placed.insert(item).inserted
+                onDesktop.contains(id) && placed.insert(item).inserted
             case .folder, .widget:
                 false
             }
@@ -655,7 +658,7 @@ struct HomeLayout: Codable, Equatable, Sendable {
             case .sidestore:
                 return ZCSideStoreSupport.showsIcon && placed.insert(item).inserted
             case .kestrel(let id):
-                return KestrelHomeApps.shown.contains(id) && placed.insert(item).inserted
+                return onDesktop.contains(id) && placed.insert(item).inserted
             case .widget(let id) where KestrelHomeApps.isKestrelWidget(id):
                 return KestrelHomeApps.isEnabled && placed.insert(item).inserted
             case .widget:
@@ -747,7 +750,7 @@ struct HomeLayout: Codable, Equatable, Sendable {
         }
         // Kestrel OS: its own apps join the pages the way Settings comes
         // back, unless the person took them off the Home Screen.
-        for id in KestrelHomeApps.shown where placed.insert(.kestrel(id)).inserted {
+        for id in desktopIDs where placed.insert(.kestrel(id)).inserted {
             append(.kestrel(id))
         }
     }

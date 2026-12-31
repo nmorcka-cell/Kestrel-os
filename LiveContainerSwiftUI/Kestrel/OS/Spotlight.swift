@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2 on 2026-12-31.
 import SwiftUI
 
 /// Spotlight: one search for Kestrel apps, settings, notes, reminders,
@@ -43,7 +44,12 @@ struct KSpotlightView: View {
             Action(id: "windows", title: "Show All Windows", symbol: "rectangle.3.group") { os.toggleExpose() }
         ]
         guard !lower.isEmpty else { return [] }
-        return all.filter { $0.title.lowercased().contains(lower) }
+        let web = KWebPin.all().filter { $0.title.localizedCaseInsensitiveContains(q) }.map { pin in
+            Action(id: pin.homeID, title: pin.title, symbol: pin.symbol) {
+                KestrelHomeApps.open(pin.homeID)
+            }
+        }
+        return web + all.filter { $0.title.lowercased().contains(lower) }
     }
 
     private var notes: [KNoteDoc] {

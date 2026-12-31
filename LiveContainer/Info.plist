@@ -13,7 +13,7 @@
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
 	<key>CFBundleDisplayName</key>
-	<string>Kestrel OS</string>
+	<string>Kestrel OS V2</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

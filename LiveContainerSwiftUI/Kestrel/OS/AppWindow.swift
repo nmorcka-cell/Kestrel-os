@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2 on 2026-12-31.
 import SwiftUI
 
 @available(iOS 26.0, *)
@@ -48,6 +49,11 @@ extension AppID {
         case .library: EmptyView()
         case .sign: KSignApp()
         case .arcade: KArcadeApp()
+        case .pixelPad: PixelPadApp()
+        case .iconLab: IconLabApp()
+        case .sketchPad: KSketchPadApp()
+        case .focusRoom: KFocusRoom()
+        case .webApps: KWebAppsView()
         }
     }
 }

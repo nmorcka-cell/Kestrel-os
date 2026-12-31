@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2 on 2026-12-31.
 //  Modified for Kestrel OS on 2026-12-26 (Kestrel OS items on the Home Screen).
 //
 //  HomeEditMenu.swift
@@ -55,6 +56,12 @@ struct HomeEditMenu: View {
                 }
             }
             Section {
+                if #available(iOS 26.0, *), KestrelHomeApps.isEnabled {
+                    Button("Add Web App", systemImage: "plus.app") {
+                        model.endEditing()
+                        KestrelBridge.shared.openKestrelApp(.webApps, payload: "new", newWindow: true)
+                    }
+                }
                 Button("lc.appList.installFromIpa".loc, systemImage: "doc.badge.plus", action: model.chooseIPA)
                     .disabled(coordinator.isInstalling)
                 Button("lc.appList.installFromUrl".loc, systemImage: "link.badge.plus", action: model.askForInstallURL)

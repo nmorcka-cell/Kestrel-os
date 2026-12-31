@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2 on 2026-12-31.
 import SwiftUI
 
 /// The Clock app's timer and stopwatch and the Toolbox focus timer. They
@@ -125,15 +126,17 @@ final class KTimers: ObservableObject {
     }
 
     /// Ends this part and starts the next, as when its time is up.
-    func skipFocus() {
+    func skipFocus() { advanceFocus(completed: false) }
+
+    private func advanceFocus(completed: Bool) {
         let d = UserDefaults.standard
-        if !onBreak { d.set(d.integer(forKey: "tool.focus.done") + 1, forKey: "tool.focus.done") }
+        if completed && !onBreak { d.set(d.integer(forKey: "tool.focus.done") + 1, forKey: "tool.focus.done") }
         onBreak.toggle()
         let wasRunning = focusEnds != nil
         focusEnds = nil
         focusPaused = nil
         KDevice.tap()
-        KNotificationStore.shared.post(.toolbox, title: onBreak ? "Time for a break" : "Back to focus",
+        KNotificationStore.shared.post(.focusRoom, title: onBreak ? "Time for a break" : "Back to focus",
                                        body: onBreak ? "Take \(minutes("tool.focus.break", 5)) minutes." : "Next \(minutes("tool.focus.work", 25))-minute session.")
         if wasRunning { runFocus(for: focusLength) }
     }
@@ -147,7 +150,7 @@ final class KTimers: ObservableObject {
                 try? await Task.sleep(for: .seconds(min(1, max(0.05, ends.timeIntervalSinceNow))))
             }
             guard !Task.isCancelled, focusEnds != nil else { return }
-            skipFocus()
+            advanceFocus(completed: true)
         }
     }
 }

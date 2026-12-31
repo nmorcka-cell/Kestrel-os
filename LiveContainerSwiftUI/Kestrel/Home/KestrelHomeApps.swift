@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2 on 2026-12-31.
 //
 //  KestrelHomeApps.swift
 //  Kestrel OS
@@ -14,7 +15,9 @@ enum KestrelHomeApps {
     /// The Kestrel apps that get an icon on the Home Screen, in the order
     /// they are first placed. "apps" is not one: the Home Screen is the apps.
     static let ids: [String] = [
-        "store", "perch", "settings", "files", "photos", "camera", "music", "browser",
+        "store", "perch", "settings", "files",
+        "pixelPad", "iconLab", "sketchPad", "focusRoom", "webApps",
+        "photos", "camera", "music", "browser",
         "notes", "reminders", "calendar", "clock", "weather", "calculator",
         "maps", "translate", "assistant", "studio", "journal", "memos",
         "preview", "toolbox", "tinker", "credits", "library", "sign", "arcade"
@@ -37,7 +40,7 @@ enum KestrelHomeApps {
     }
 
     static func isKnown(_ id: String) -> Bool {
-        ids.contains(id)
+        ids.contains(id) || KWebPin.get(id) != nil
     }
 
     /// Whether a widget item's id is one of Kestrel's.
@@ -69,6 +72,7 @@ enum KestrelHomeApps {
     static var shown: [String] {
         guard isEnabled else { return [] }
         let hiddenNow = hidden
-        return ids.filter { !hiddenNow.contains($0) }
+        let items = ids + KWebPin.all().map(\.homeID)
+        return items.filter { !hiddenNow.contains($0) }
     }
 }

@@ -2,6 +2,14 @@
 
 Every line is a real, separate feature you can see or use. Small variations of one thing (like each color of the same picker) are not counted twice. Numbers restart in each section.
 
+## V2 test build
+
+1. Pixel Pad draws pixel art on a 16, 32 or 64 pixel canvas with mirrored strokes, flood fill and PNG export.
+2. Icon Lab designs a symbol or monogram on a colored background, applies it inside Kestrel and exports PNGs.
+3. Sketch Pad uses PencilKit, saves one drawing locally and exports a full-resolution image.
+4. Focus Room shares its timer with Toolbox and Kestrel Island. Skipping a session no longer counts as finishing it.
+5. Web Apps pins HTTPS sites to the desktop. Search for one in Spotlight or hold its icon to edit it.
+
 ## 5.2
 
 1. An Entitlements page for each .ipa: what it asks for, and what Apple allows your account.

@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2 on 2026-12-31.
 import SwiftUI
 
 /// Kestrel's own icon artwork, drawn for Kestrel OS by `Scripts/icons/draw.py`.
@@ -53,7 +54,10 @@ struct AppIcon: View {
             } else {
                 switch style {
                 case .standard:
-                    if let art = KIconArt.full(app) {
+                    if let ink = app.creativeInk {
+                        IconArtwork(pair: ink, glyph: app.symbol, initials: "", fraction: 0.54, shine: true, size: size)
+                            .clipShape(shape)
+                    } else if let art = KIconArt.full(app) {
                         picture(art)
                             .clipShape(shape)
                     } else {

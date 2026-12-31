@@ -5,28 +5,7 @@ on:
 permissions:
   contents: read
 jobs:
-  test:
-    runs-on: macos-26
-    timeout-minutes: 10
-    outputs:
-      package: ${{ steps.tests.outputs.package }}
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          persist-credentials: false
-      - name: Run drawing and web app tests
-        id: tests
-        run: |
-          set -eu
-          src=LiveContainerSwiftUI/Kestrel/Creative
-          xcrun swiftc "$src/PixelGrid.swift" "$src/WebPin.swift" Scripts/KestrelV2Tests/main.swift -o "$RUNNER_TEMP/kestrel-tests"
-          "$RUNNER_TEMP/kestrel-tests"
-          if [ "$(cat KESTREL_VERSION)" = V2 ]; then
-            echo "package=yes" >> "$GITHUB_OUTPUT"
-          fi
   ipa:
-    if: needs.test.outputs.package == 'yes'
-    needs: test
     runs-on: macos-26
     timeout-minutes: 60
     env:
@@ -49,6 +28,13 @@ jobs:
           echo "Using $XCODE"
           sudo xcode-select -s "$XCODE/Contents/Developer"
           xcodebuild -version
+
+      - name: Run drawing and web app tests
+        run: |
+          set -eu
+          src=LiveContainerSwiftUI/Kestrel/Creative
+          xcrun swiftc "$src/PixelGrid.swift" "$src/WebPin.swift" Scripts/KestrelV2Tests/main.swift -o "$RUNNER_TEMP/kestrel-tests"
+          "$RUNNER_TEMP/kestrel-tests"
 
       - name: Fetch the pinned ZCJIT sources (as zContainer's own build does)
         run: |
@@ -91,14 +77,12 @@ jobs:
           # newest release's number, so the next release still shows as newer.
           LAST="$(git ls-remote --tags origin 'build-*' | sed -nE 's#.*refs/tags/build-([0-9]+)$#\1#p' | sort -n | tail -n 1)"
           LAST="${LAST:-0}"
-          if [ "$RELEASE" = "true" ]; then NUMBER=$((LAST + 1)); else NUMBER="$LAST"; fi
+          NUMBER="$LAST"
           VERSION="$(tr -d '[:space:]' < KESTREL_VERSION)"
           test -n "$VERSION"
           echo "BUILD_NUMBER=$NUMBER" >> "$GITHUB_ENV"
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
           echo "IPA=KestrelOS-$VERSION.ipa" >> "$GITHUB_ENV"
-        env:
-          RELEASE: 'false'
 
       - name: Package the .ipa
         run: |
@@ -128,10 +112,10 @@ jobs:
           grep -E "Payload/LiveContainer.app/(Info.plist|LiveContainer)$" layout.txt
           grep -q "Frameworks/LiveContainerSwiftUI.framework/LiveContainerSwiftUI$" layout.txt
           test "$(grep -c 'LiveContainerSwiftUI.framework/KArt-' layout.txt)" -eq 56
-          ! grep -q "\.appex/" layout.txt
+          if grep -q "\.appex/" layout.txt; then exit 1; fi
           grep -q "Frameworks/SideStoreApp.framework/SideStore$" layout.txt
           grep -q "Frameworks/SideStoreSupport.framework/SideStoreSupport$" layout.txt
-          ! grep -q "SideStoreTranslator" layout.txt
+          if grep -q "SideStoreTranslator" layout.txt; then exit 1; fi
           # The engine's feed must not offer another app as an update.
           test "$(python3 -c 'import json;print(json.load(open("docs/signer-source.json"))["apps"][0]["versions"][0]["version"])')" = "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Payload/LiveContainer.app/Info.plist)"
           /usr/libexec/PlistBuddy -c "Print :KestrelVersion" -c "Print :KestrelBuild" Payload/LiveContainer.app/Info.plist
@@ -146,5 +130,6 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: KestrelOS-V2
+          compression-level: 0
           path: ${{ env.IPA }}
           if-no-files-found: error

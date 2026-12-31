@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2 on 2026-12-31.
 import SwiftUI
 import Combine
 
@@ -8,6 +9,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
     case files, photos, camera, music, browser, notes, calculator, clock
     case weather, reminders, calendar, journal, memos, maps, translate
     case assistant, studio, preview, toolbox, tinker, store, library, sign, arcade
+    case pixelPad, iconLab, sketchPad, focusRoom, webApps
 
     var id: String { rawValue }
 
@@ -41,6 +43,11 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .library: return "App Library"
         case .sign: return "Kestrel Sign"
         case .arcade: return "Arcade"
+        case .pixelPad: return "Pixel Pad"
+        case .iconLab: return "Icon Lab"
+        case .sketchPad: return "Sketch Pad"
+        case .focusRoom: return "Focus Room"
+        case .webApps: return "Web Apps"
         }
     }
 
@@ -74,6 +81,11 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .library: return "square.grid.3x3.square"
         case .sign: return "signature"
         case .arcade: return "gamecontroller.fill"
+        case .pixelPad: return "square.grid.3x3.fill"
+        case .iconLab: return "square.on.square.fill"
+        case .sketchPad: return "pencil.tip"
+        case .focusRoom: return "timer"
+        case .webApps: return "globe"
         }
     }
 
@@ -107,6 +119,11 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         case .store: return [c(0.10, 0.55, 0.95), c(0.05, 0.30, 0.70)]
         case .library: return [c(0.30, 0.80, 0.72), c(0.10, 0.40, 0.55)]
         case .sign: return [c(0.16, 0.62, 0.45), c(0.06, 0.28, 0.42)]
+        case .pixelPad: return [c(0.31, 0.70, 0.94), c(0.22, 0.22, 0.87)]
+        case .iconLab: return [c(0.80, 0.45, 0.98), c(0.48, 0.18, 0.82)]
+        case .sketchPad: return [c(0.02, 0.69, 0.59), c(0.05, 0.35, 0.49)]
+        case .focusRoom: return [c(0.92, 0.45, 0.19), c(0.88, 0.21, 0.20)]
+        case .webApps: return [c(0.22, 0.56, 0.96), c(0.07, 0.27, 0.77)]
         case .arcade: return [c(0.62, 0.36, 0.98), c(0.98, 0.36, 0.62)]
         }
     }
@@ -116,8 +133,8 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
         switch self {
         case .apps, .perch, .credits, .tinker, .store, .library, .sign: return "Containers"
         case .settings, .clock, .calculator, .translate, .files, .toolbox: return "Utilities"
-        case .notes, .reminders, .calendar, .journal, .preview: return "Productivity"
-        case .photos, .camera, .studio, .memos: return "Creativity"
+        case .notes, .reminders, .calendar, .journal, .preview, .focusRoom, .webApps: return "Productivity"
+        case .photos, .camera, .studio, .memos, .pixelPad, .iconLab, .sketchPad: return "Creativity"
         case .music, .browser, .maps, .weather, .arcade: return "Information & Entertainment"
         case .assistant: return "Intelligence"
         }
@@ -126,7 +143,7 @@ enum AppID: String, CaseIterable, Identifiable, Codable {
     /// Apps that can have more than one window at a time.
     var allowsManyWindows: Bool {
         switch self {
-        case .camera, .apps, .library: return false
+        case .camera, .apps, .library, .pixelPad, .iconLab, .sketchPad, .focusRoom: return false
         default: return true
         }
     }
