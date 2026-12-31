@@ -1,6 +1,5 @@
 // Modified for Kestrel OS V2.1 on 2026-12-31.
 import SwiftUI
-import CryptoKit
 
 struct KSource: Identifiable, Hashable {
     let url: String
@@ -170,7 +169,7 @@ struct KStoreApp: View {
                     }
                     ForEach(store.sources) { source in
                         let apps = source.apps.filter { include($0) }
-                        if !apps.isEmpty || source.problem != nil {
+                        if !apps.isEmpty || source.problem != nil || (search.isEmpty && !updatesOnly) {
                             VStack(alignment: .leading, spacing: 10) {
                                 HStack {
                                     Text(source.name).font(.title2.weight(.bold))
@@ -198,7 +197,7 @@ struct KStoreApp: View {
                             }
                         }
                     }
-                    Text("Kestrel Store shows what each source lists. Kestrel doesn't check the apps in sources you add, so only add sources you trust.")
+                    Text("A matching checksum verifies a download against its source. It cannot tell you whether the app is safe. Only add sources you trust.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 .padding(20)
@@ -224,7 +223,7 @@ struct KStoreApp: View {
                     Task { await store.add(text) }
                 }
             } message: {
-                Text("Paste the link of an app source (the kind SideStore and AltStore use).")
+                Text("Paste an HTTPS repo address or a SideStore or AltStore source link. Apps from this store install inside Kestrel.")
             }
             .alert(store.message ?? "", isPresented: Binding(get: { store.message != nil }, set: { if !$0 { store.message = nil } })) {
                 Button("OK", role: .cancel) {}
@@ -240,7 +239,7 @@ struct KStoreIcon: View {
     let size: CGFloat
 
     var body: some View {
-        AsyncImage(url: URL(string: url ?? "")) { phase in
+        AsyncImage(url: KRepositoryURL.resolve(url)) { phase in
             if let image = phase.image {
                 image.resizable().scaledToFill()
             } else {

@@ -185,10 +185,13 @@ struct KAppManagerDetail: View {
 
             Section {
                 PerchLocalInstallButton()
+                Button("Open Perch", systemImage: "puzzlepiece.extension") {
+                    KestrelBridge.shared.openKestrelApp(.perch, payload: nil, newWindow: false)
+                }
             } header: {
                 Text("Tweaks")
             } footer: {
-                Text("Pick a .deb or .dylib from Files, then choose which apps get it.")
+                Text("Only install compatible tweaks you trust. Perch manages tweaks for apps inside Kestrel. It cannot jailbreak or modify iPadOS.")
             }
 
             Section {
@@ -404,7 +407,7 @@ struct KJITPage: View {
             LabeledContent("Developer files", value: ddiReady ? "Downloaded" : "Not yet")
             NavigationLink("Advanced JIT Settings") { JITSettingsView() }
         } footer: {
-            Text("On iPadOS 26 with newer chips (like M5), JIT only works for apps that support iOS 26's script-based JIT, and some iPadOS updates (26.4 and later) may break it until StikJIT is updated. Built-in JIT uses StikJIT (MPL-2.0); see Credits.")
+            Text("On iPadOS 26 with newer chips (like M5), JIT only works for apps that support iOS 26's script-based JIT, and some iPadOS updates (26.4 and later) may break it until StikJIT is updated. Built-in JIT uses StikJIT (MPL-2.0). See Credits.")
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .propertyList, .item]) { result in
             switch result {

@@ -105,7 +105,13 @@ jobs:
           ENGINE=Resources/Frameworks/SideStoreApp.framework
           echo "3c92a0f72cd5782ad6969d4be83c12ebfd808b139236b87730268bc8e9d9da31  $ENGINE/SideStore" | shasum -a 256 -c -
           cp -R "$ENGINE" Payload/LiveContainer.app/Frameworks/
-          chmod 755 Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore
+          # Prebuilt framework binaries can arrive from git with mode 0644.
+          # Set execution bits on binaries only. The signed bytes stay intact.
+          APP=Payload/LiveContainer.app
+          chmod 755 "$APP/Frameworks/SideStoreApp.framework/SideStore" \
+            "$APP/Frameworks/SideStoreApp.framework/Frameworks/OpenSSL.framework/OpenSSL" \
+            "$APP/ZCJIT.framework/Frameworks/StikJIT.framework/StikJIT" \
+            "$APP/Frameworks/CydiaSubstrate.framework/CydiaSubstrate"
           zip -qr "$IPA" Payload -x "._*" -x ".DS_Store" -x "__MACOSX"
           mkdir -p Payload/LiveContainer.app/PlugIns
           mv "$RUNNER_TEMP/LiveProcess.appex" Payload/LiveContainer.app/PlugIns/
@@ -135,6 +141,21 @@ jobs:
           grep -q '/ZCJIT.framework/ZCJIT$' jit-layout.txt
           grep -q '/StikJIT.framework/StikJIT$' jit-layout.txt
           if grep '\.appex/' jit-layout.txt | grep -v '/PlugIns/LiveProcess.appex/'; then exit 1; fi
+          python3 - "$IPA" "$JIT_IPA" <<'PYTHON'
+          import os, plistlib, sys, zipfile
+          for path, variant in zip(sys.argv[1:], ["standard", "jit"]):
+              with zipfile.ZipFile(path) as archive:
+                  info = plistlib.loads(archive.read("Payload/LiveContainer.app/Info.plist"))
+                  assert info["KestrelEdition"] == variant and info["KestrelRevision"] == os.environ["GITHUB_SHA"]
+                  for plist in archive.namelist():
+                      if not plist.endswith("/Info.plist") or not plist.rsplit("/", 1)[0].endswith((".app", ".framework", ".appex")):
+                          continue
+                      metadata = plistlib.loads(archive.read(plist))
+                      if "CFBundleExecutable" in metadata:
+                          program = plist.rsplit("/", 1)[0] + "/" + metadata["CFBundleExecutable"]
+                          assert (archive.getinfo(program).external_attr >> 16) & 0o111, program
+                  print(variant, "bundle executable checks passed")
+          PYTHON
           unzip -tq "$IPA"
           unzip -tq "$JIT_IPA"
           shasum -a 256 "$IPA" "$JIT_IPA"

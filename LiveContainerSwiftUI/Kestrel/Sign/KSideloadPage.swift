@@ -144,7 +144,8 @@ struct KSideloadPage: View {
                     HStack(spacing: 14) {
                         KIPAIcon(ipa: item, size: 44)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(item.name).font(.headline).lineLimit(1)
+                            Text(item.name + (item.isEditedCopy == true ? " · Edited" : "")).font(.headline).lineLimit(1)
+                            Text(item.bundleID).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                             Text("\(item.version) · \(item.size.formatted(.byteCount(style: .file)))").font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 0)

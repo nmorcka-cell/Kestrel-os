@@ -51,7 +51,7 @@ struct KIPACopyEditor: View {
             }
             Section {
                 Button(action: makeCopy) {
-                    HStack { if busy { ProgressView() }; Text(busy ? "Preparing…" : "Save Copy to IPAs") }
+                    HStack { if busy { ProgressView() }; Text(busy ? "Preparing…" : "Save Copy to Apps") }
                         .frame(maxWidth: .infinity)
                 }.buttonStyle(.glassProminent).disabled(!valid || busy)
             } footer: {
@@ -84,7 +84,7 @@ struct KIPACopyEditor: View {
                 let errors = await KIPALibrary.shared.add([target], keepingOriginal: true)
                 guard errors.isEmpty else { notice = errors.joined(separator: "\n"); return }
                 saved = true
-                notice = "\(newName) is ready in IPAs. Open the copy to choose its install destination."
+                notice = "\(newName) is ready in the Apps tab. Open the copy to choose its install destination."
             } catch { notice = error.localizedDescription }
         }
     }

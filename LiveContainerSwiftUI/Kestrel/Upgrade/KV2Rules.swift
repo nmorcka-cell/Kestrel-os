@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 // Modified for Kestrel OS on 2026-12-31. SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 
@@ -45,7 +46,7 @@ enum KV2Rules {
     static func pairingType(_ dictionary: [String: Any]) -> String? {
         func present(_ key: String) -> Bool {
             if let data = dictionary[key] as? Data { return !data.isEmpty }
-            if let text = dictionary[key] as? String { return !text.isEmpty }
+            if let text = dictionary[key] as? String { return !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
             return false
         }
         if ["private_key", "public_key", "identifier"].allSatisfy(present) { return "remote" }
@@ -138,8 +139,12 @@ struct KSourceFile {
             let builds: [App.Version] = records.compactMap { version in
                 guard let url = KRepositoryURL.resolve(text(version, "downloadURL"), from: base) else { return nil }
                 let size = (version["size"] as? Int) ?? text(version,"size").flatMap(Int.init)
-                let checksum = text(version, "sha256") ??
-                    (text(item, "downloadURL").flatMap { KRepositoryURL.resolve($0, from: base) } == url ? text(item, "sha256") : nil)
+                let sameFile = text(item, "downloadURL").flatMap { KRepositoryURL.resolve($0, from: base) } == url
+                let rawHash = version["sha256"] ?? (sameFile ? item["sha256"] : nil)
+                let checksum = (rawHash as? String)?.trimmingCharacters(in: .whitespacesAndNewlines)
+                if rawHash != nil {
+                    guard let checksum, checksum.utf8.count == 64, checksum.allSatisfy({ $0.isHexDigit }) else { return nil }
+                }
                 return .init(version: text(version, "version"), downloadURL: url, size: size,
                              localizedDescription: text(version, "localizedDescription"), sha256: checksum?.lowercased())
             }

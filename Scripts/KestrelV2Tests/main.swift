@@ -1,3 +1,4 @@
+// Modified for Kestrel OS V2.1 on 2026-12-31.
 // Kestrel OS V2 • 2026-12-31. SPDX-License-Identifier: AGPL-3.0-only
 import Foundation
 
@@ -82,17 +83,18 @@ for address in ["http://example.org", "file:///x", "sidestore://install?url=http
 }
 let sample = Data(#"""
 {"name":"My apps","apps":[
- {"name":"One","bundleIdentifier":"com.example.one","developerName":"Sky Systems","versions":[{"version":"3","downloadURL":"./one.ipa","size":"1200","sha256":"AABB"},{"version":"2","downloadURL":"/old.ipa"}]},
+ {"name":"One","bundleIdentifier":"com.example.one","developerName":"Sky Systems","versions":[{"version":"3","downloadURL":"./one.ipa","size":"1200","sha256":"AABBAABBAABBAABBAABBAABBAABBAABBAABBAABBAABBAABBAABBAABBAABBAABB"},{"version":"2","downloadURL":"/old.ipa"}]},
  {"name":"Two","version":"1.0","downloadURL":"https://example.org/two.ipa"},
  {"name":"Wrong","downloadURL":"file:///bad.ipa"},
+ {"name":"Malformed","downloadURL":"/fake.ipa","sha256":"1234"},
  {"name":"One again","bundleIdentifier":"com.example.one","downloadURL":"https://example.org/other.ipa"},null
 ]}
 """#.utf8)
 let feed = try KSourceFile(data: sample, base: repo)
-check(feed.apps.count == 2 && feed.skipped == 3, "mixed legacy and modern feed")
+check(feed.apps.count == 2 && feed.skipped == 4, "mixed legacy and modern feed")
 var entry = feed.apps[0]
 check(entry.matches("SKY") && entry.matches("example.one") && !entry.matches("Two"), "developer search")
-check(entry.chosen.size == 1200 && entry.chosen.sha256 == "aabb", "version metadata")
+check(entry.chosen.size == 1200 && entry.chosen.sha256 == String(repeating: "aabb", count: 16), "version metadata")
 check(entry.latestURL?.absoluteString == "https://example.org/feed/one.ipa", "relative URL")
 entry.index = 1
 check(entry.latestURL?.absoluteString == "https://example.org/old.ipa" && entry.latestVersion == "2", "version picker")
